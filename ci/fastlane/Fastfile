@@ -28,6 +28,9 @@ APP_IDENTIFIER = "org.pecha.app"
 # How long to wait for Apple; the job itself allows 90 minutes.
 PROCESSING_TIMEOUT_SECONDS = 60 * 60
 
+# Tries at giving a processed build to testers, 30 seconds apart: 10 minutes.
+HAND_OUT_TRIES = 21
+
 # deliver looks a given build number up once and fails if Apple does not list
 # it yet, or is still processing it. So wait for that exact build first.
 def wait_for_build(version:, build_number:)
@@ -49,6 +52,23 @@ def wait_for_build(version:, build_number:)
   return build if state == Spaceship::ConnectAPI::Build::ProcessingState::VALID
 
   UI.user_error!("Apple did not accept build #{version} (#{build_number}): #{state}. See App Store Connect.")
+end
+
+# Just after processing ends, Apple can still answer that the build does not
+# exist (build 186, 22 Dec 2026). Only that answer is tried again.
+def give_to_groups(build, groups)
+  tries = 0
+  begin
+    tries += 1
+    build.add_beta_groups(beta_groups: groups)
+  rescue Spaceship::UnexpectedResponse => e
+    raise unless e.message.to_s.include?("There is no resource of type 'builds'")
+    raise if tries >= HAND_OUT_TRIES
+
+    UI.important("Apple does not know the build yet (try #{tries} of #{HAND_OUT_TRIES}); trying again in 30 seconds")
+    sleep(30)
+    retry
+  end
 end
 
 def connect_api_key
@@ -78,7 +98,7 @@ platform :ios do
     missing = names - groups.map(&:name)
     UI.user_error!("No TestFlight group named #{missing.join(', ')} on App Store Connect") unless missing.empty?
 
-    build.add_beta_groups(beta_groups: groups)
+    give_to_groups(build, groups)
     UI.success("Build #{ENV.fetch('VERSION_NAME')} (#{ENV.fetch('BUILD_NUMBER')}) given to: #{names.join(', ')}")
   end
 
