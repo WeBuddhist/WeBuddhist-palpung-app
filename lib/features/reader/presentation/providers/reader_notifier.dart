@@ -114,8 +114,20 @@ class ReaderNotifier extends StateNotifier<ReaderState>
   Timer? _highlightTimer;
   Timer? _backgroundTimer;
   bool _isDisposed = false;
-  bool _openTracked = false;
   int _pagesFetched = 0;
+
+  /// The opened text, held until it is on screen and `reader_opened` is
+  /// sent. A page of several texts loads them all ahead of the reading.
+  TextDetail? _openedText;
+  bool _openTracked = false;
+
+  /// Whether the page shows this text now, and whether it ever has.
+  bool _onScreen = false;
+  bool _wasOnScreen = false;
+
+  /// `reader_page_loaded` events of pages fetched before the text was first
+  /// on screen. Dropped with the reader when it never is.
+  final List<VoidCallback> _heldPageLoads = [];
 
   /// Tracks the `versionId` used for the current/last fetch so we can decide
   /// when a settings change actually warrants a reload. Starts `null` —
@@ -156,7 +168,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
       fireImmediately: false,
     );
     WidgetsBinding.instance.addObserver(this);
-    _session.start();
     Future<void>(_initialize).whenComplete(_firstLoad.complete);
   }
 
@@ -274,7 +285,8 @@ class ReaderNotifier extends StateNotifier<ReaderState>
         hasPreviousPage: window.hasPreviousPage,
       );
       // The edition the user opened, not the original it is shown under.
-      _trackOpened(state.openedText ?? response.textDetail);
+      _openedText = state.openedText ?? response.textDetail;
+      _trackOpened();
       _keepOffline(response.content.id);
 
       // `version_id` in this API is just the loaded text's id. Capture it so
@@ -1021,10 +1033,35 @@ class ReaderNotifier extends StateNotifier<ReaderState>
     );
   }
 
-  /// Fired once, when the first page is on screen, so the loaded text's
-  /// title, language and version are known.
-  void _trackOpened(TextDetail textDetail) {
-    if (_openTracked) return;
+  /// The page tells whether this text is on screen. Only a text that has
+  /// been counts as opened, and its session runs only while it is: a page of
+  /// several texts loads the ones further down, read or not.
+  void setOnScreen(bool onScreen) {
+    if (_isDisposed) return;
+    _onScreen = onScreen;
+    if (!onScreen) {
+      _session.offScreen();
+      return;
+    }
+    if (_session.isActive) {
+      _session.onScreen();
+    } else {
+      _session.start();
+    }
+    if (_wasOnScreen) return;
+    _wasOnScreen = true;
+    for (final send in _heldPageLoads) {
+      send();
+    }
+    _heldPageLoads.clear();
+    _trackOpened();
+  }
+
+  /// Fired once, when the text is loaded and on screen, so its title,
+  /// language and version are known.
+  void _trackOpened() {
+    final textDetail = _openedText;
+    if (_openTracked || !_wasOnScreen || textDetail == null) return;
     _openTracked = true;
     final layout = readerLayoutFor(
       _ref.read(readerDualSettingsProvider(_params.settingsScope)),
@@ -1053,13 +1090,23 @@ class ReaderNotifier extends StateNotifier<ReaderState>
 
   void _trackPageLoaded(ReaderResponse response, int loadMs) {
     if (_isDisposed) return;
-    _session.pageLoaded();
-    _analytics.readerPageLoaded(
-      textId: _params.textId,
-      pageNumber: ++_pagesFetched,
-      segmentCount: _countSegments(response.content.sections),
-      loadMs: loadMs,
-    );
+    final pageNumber = ++_pagesFetched;
+    final segmentCount = _countSegments(response.content.sections);
+    void send() {
+      _session.pageLoaded();
+      _analytics.readerPageLoaded(
+        textId: _params.textId,
+        pageNumber: pageNumber,
+        segmentCount: segmentCount,
+        loadMs: loadMs,
+      );
+    }
+
+    if (_wasOnScreen) {
+      send();
+    } else {
+      _heldPageLoads.add(send);
+    }
   }
 
   int _countSegments(List<Section> sections) {
@@ -1129,7 +1176,7 @@ class ReaderNotifier extends StateNotifier<ReaderState>
     }
     if (_session.isActive) {
       _session.foreground();
-    } else {
+    } else if (_onScreen) {
       _session.start();
     }
   }

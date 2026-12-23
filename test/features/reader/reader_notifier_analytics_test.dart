@@ -91,7 +91,8 @@ void main() {
     );
   });
 
-  test('the first page fires reader_page_loaded then reader_opened', () async {
+  test('on screen, the first page fires reader_page_loaded then '
+      'reader_opened', () async {
     final sub = container.listen(readerNotifierProvider(params), (_, __) {});
     addTearDown(sub.close);
     await _settle();
@@ -99,6 +100,10 @@ void main() {
       container.read(readerNotifierProvider(params)).status,
       ReaderStatus.loaded,
     );
+    final notifier = container.read(readerNotifierProvider(params).notifier);
+    notifier.setOnScreen(true);
+    notifier.setOnScreen(false);
+    notifier.setOnScreen(true);
 
     expect(service.eventNames, [
       AnalyticsEvents.readerPageLoaded,
@@ -123,11 +128,41 @@ void main() {
     container.dispose();
   });
 
+  test('a text loaded but never on screen counts as nothing', () async {
+    final sub = container.listen(readerNotifierProvider(params), (_, __) {});
+    addTearDown(sub.close);
+    await _settle();
+    final notifier = container.read(readerNotifierProvider(params).notifier);
+    notifier.setOnScreen(false);
+    notifier.didChangeAppLifecycleState(AppLifecycleState.paused);
+    notifier.didChangeAppLifecycleState(AppLifecycleState.resumed);
+
+    container.dispose();
+
+    expect(service.eventNames, isEmpty);
+  });
+
+  test('on screen before it loads, a text is opened once it has', () async {
+    final sub = container.listen(readerNotifierProvider(params), (_, __) {});
+    addTearDown(sub.close);
+    container.read(readerNotifierProvider(params).notifier).setOnScreen(true);
+    expect(service.eventNames, isEmpty);
+
+    await _settle();
+
+    expect(service.eventNames, [
+      AnalyticsEvents.readerPageLoaded,
+      AnalyticsEvents.readerOpened,
+    ]);
+    container.dispose();
+  });
+
   test('disposing the reader ends the session with its reach', () async {
     final sub = container.listen(readerNotifierProvider(params), (_, __) {});
     addTearDown(sub.close);
     await _settle();
     final notifier = container.read(readerNotifierProvider(params).notifier);
+    notifier.setOnScreen(true);
     notifier.markSegmentSeen('a');
     notifier.markSegmentReached(6, segmentId: 'f');
     notifier.markSegmentReached(2, segmentId: 'b');
