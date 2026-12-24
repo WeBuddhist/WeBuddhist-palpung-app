@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/analytics/analytics_service.dart';
 import 'package:flutter_pecha/core/analytics/app_open_analytics.dart';
+import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_notifier.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
@@ -26,6 +27,8 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_prayer_requests_tab.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
+import 'package:flutter_pecha/features/reader/data/models/reader_version_detail.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_pecha/features/recitation/data/datasource/recitation_live_client.dart';
 import 'package:flutter_pecha/features/recitation/data/models/recitation_live_position.dart';
 import 'package:flutter_pecha/features/recitation/presentation/providers/recitation_live_notifier.dart';
@@ -145,6 +148,7 @@ EventRoomText _text({PlanTextItem? next}) => EventRoomText(
     currentTextIndex: 0,
     eventId: 'e1',
   ),
+  languages: const ['en'],
 );
 
 class _Room {
@@ -177,6 +181,8 @@ Future<_Room> _pump(
   List<String> languages = const ['en'],
   double width = 390,
   Future<Either<Failure, GroupEvent>> Function()? fetch,
+  // The other editions of the text the operator is on.
+  Future<List<ReaderVersionDetail>>? versions,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
@@ -240,6 +246,12 @@ Future<_Room> _pump(
         eventLastViewProvider.overrideWithValue(lastView),
         groupProfileRepositoryProvider.overrideWithValue(repository),
         recitationLiveProvider.overrideWith((ref, id) => live),
+        if (versions != null)
+          readerVersionsProvider.overrideWith(
+            () => AutoDisposeScreenCacheFamilyNotifier(
+              (ref, query, bind) => versions,
+            ),
+          ),
         groupEventInLanguageProvider.overrideWith(
           () => GroupEventInLanguageNotifier(
             (ref, key, bind) => fetch?.call() ?? Future.value(Right(event)),
@@ -417,6 +429,40 @@ void main() {
     expect(_chantText, findsOneWidget);
 
     // Back to following the text, it goes where the operator is.
+    await tester.tap(find.byIcon(AppAssets.bookOpenText));
+    await _settle(tester);
+    expect(room.live.state.isFollowing, isTrue);
+    expect(_chantText, findsNothing);
+  });
+
+  testWidgets('someone who stops following while the text is looked up stays', (
+    tester,
+  ) async {
+    final versions = Completer<List<ReaderVersionDetail>>();
+    final room = await _pump(
+      tester,
+      online: false,
+      event: _event(),
+      nextText: PlanTextItem.sourceReference(textId: 't2', title: 'Refuge'),
+      versions: versions.future,
+    );
+    expect(room.live.state.isFollowing, isTrue);
+
+    // The operator reads another edition of the next text.
+    room.live.at('t2-hindi');
+    await _settle(tester);
+    await tester.tap(find.byIcon(AppAssets.monitorPlay));
+    await _settle(tester);
+    await tester.tap(_tab('Text'));
+    await _settle(tester);
+    expect(room.live.state.isFollowing, isFalse);
+
+    versions.complete(const [
+      ReaderVersionDetail(id: 't2', title: 'Refuge', language: 'en'),
+    ]);
+    await _settle(tester);
+    expect(_chantText, findsOneWidget);
+
     await tester.tap(find.byIcon(AppAssets.bookOpenText));
     await _settle(tester);
     expect(room.live.state.isFollowing, isTrue);
