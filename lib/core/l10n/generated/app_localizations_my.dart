@@ -6289,5 +6289,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get event_room_plan => 'သင်ခန်းစာအစီအစဉ်';
 
   @override
+  String get event_room_chants_missing => 'ရွတ်ဆိုရန်စာအချို့ကို ဖွင့်၍ မရပါ';
+
+  @override
   String get event_room_day_empty => 'ဤရက်တွင် ဘာမျှမရှိပါ';
 }

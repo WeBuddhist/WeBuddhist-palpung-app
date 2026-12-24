@@ -2748,5 +2748,6 @@
   "onboarding_choose_another_event": "कोई दूसरा इवेंट चुनें",
   "onboarding_event_over": "यह इवेंट समाप्त हो गया है।",
   "event_room_plan": "योजना",
+  "event_room_chants_missing": "कुछ पाठ लोड नहीं हो सके",
   "event_room_day_empty": "इस दिन कुछ नहीं है"
 }

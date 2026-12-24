@@ -6282,5 +6282,8 @@ class AppLocalizationsMn extends AppLocalizations {
   String get event_room_plan => 'Төлөвлөгөө';
 
   @override
+  String get event_room_chants_missing => 'Зарим уншлагыг ачаалж чадсангүй';
+
+  @override
   String get event_room_day_empty => 'Энэ өдөр юу ч байхгүй';
 }

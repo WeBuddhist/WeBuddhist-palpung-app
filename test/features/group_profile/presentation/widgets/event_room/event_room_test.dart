@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/analytics/analytics_service.dart';
 import 'package:flutter_pecha/core/analytics/app_open_analytics.dart';
+import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_notifier.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
@@ -26,7 +27,10 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_prayer_requests_tab.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
+import 'package:flutter_pecha/features/reader/data/models/reader_version_detail.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_pecha/features/recitation/data/datasource/recitation_live_client.dart';
+import 'package:flutter_pecha/features/recitation/data/models/recitation_live_position.dart';
 import 'package:flutter_pecha/features/recitation/presentation/providers/recitation_live_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +81,28 @@ class _Repository extends Fake implements GroupProfileRepositoryInterface {
   }
 }
 
+class _Live extends RecitationLiveNotifier {
+  _Live()
+    : super(
+        eventId: 'e1',
+        restBaseUrl: 'https://api.example.com/api/v1',
+        getToken: () async => null,
+        clientFactory: RecitationLiveClient.new,
+        observeLifecycle: false,
+      );
+
+  /// The operator is on [textId], as the room first says.
+  void at(String textId) =>
+      state = state.copyWith(
+        position: RecitationLivePosition(
+          eventId: 'e1',
+          textId: textId,
+          segmentId: '$textId-1',
+          revision: 1,
+        ),
+      );
+}
+
 class _SignedOut extends StateNotifier<AuthState> implements AuthNotifier {
   _SignedOut() : super(const AuthState(isLoggedIn: false));
 
@@ -114,20 +140,21 @@ final _chant = PlanTextItem.inlineText(
   title: 'Praises to Tara',
 );
 
-EventRoomText _text() => EventRoomText(
+EventRoomText _text({PlanTextItem? next}) => EventRoomText(
   item: _chant,
   context: NavigationContext(
     source: NavigationSource.plan,
-    planTextItems: [_chant],
+    planTextItems: [_chant, if (next != null) next],
     currentTextIndex: 0,
     eventId: 'e1',
   ),
+  languages: const ['en'],
 );
 
 class _Room {
   _Room(this.live, this.day, this.lastView, this.joined);
 
-  final RecitationLiveNotifier live;
+  final _Live live;
 
   /// What the person last picked for the event, as kept on the phone.
   final EventLastView lastView;
@@ -142,6 +169,8 @@ Future<_Room> _pump(
   required bool online,
   required GroupEvent event,
   bool text = true,
+  // The day's text after the one the room opens.
+  PlanTextItem? nextText,
   bool textLoading = false,
   bool withDay = true,
   bool readOnly = false,
@@ -152,18 +181,14 @@ Future<_Room> _pump(
   List<String> languages = const ['en'],
   double width = 390,
   Future<Either<Failure, GroupEvent>> Function()? fetch,
+  // The other editions of the text the operator is on.
+  Future<List<ReaderVersionDetail>>? versions,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   FakeInAppWebViewPlatform.install();
-  final live = RecitationLiveNotifier(
-    eventId: 'e1',
-    restBaseUrl: 'https://api.example.com/api/v1',
-    getToken: () async => null,
-    clientFactory: RecitationLiveClient.new,
-    observeLifecycle: false,
-  );
+  final live = _Live();
   if (leftOnVideo) live.stopFollowing();
   final lastView = EventLastView(FakeLocalStorage());
   if (last != null) lastView.save('e1', last);
@@ -191,7 +216,7 @@ Future<_Room> _pump(
               readOnly: readOnly,
               cover: const SizedBox.expand(),
               replaysOf: (_, _) => const [],
-              text: text ? _text() : null,
+              text: text ? _text(next: nextText) : null,
               textLoading: textLoading,
               day:
                   withDay
@@ -221,6 +246,12 @@ Future<_Room> _pump(
         eventLastViewProvider.overrideWithValue(lastView),
         groupProfileRepositoryProvider.overrideWithValue(repository),
         recitationLiveProvider.overrideWith((ref, id) => live),
+        if (versions != null)
+          readerVersionsProvider.overrideWith(
+            () => AutoDisposeScreenCacheFamilyNotifier(
+              (ref, query, bind) => versions,
+            ),
+          ),
         groupEventInLanguageProvider.overrideWith(
           () => GroupEventInLanguageNotifier(
             (ref, key, bind) => fetch?.call() ?? Future.value(Right(event)),
@@ -377,6 +408,65 @@ void main() {
     expect(_tab('Plan'), findsOneWidget);
     expect(_requestsTab, findsOneWidget);
     expect(room.live.state.isFollowing, isTrue);
+  });
+
+  testWidgets('the room\'s first word moves only someone who follows', (
+    tester,
+  ) async {
+    final room = await _pump(
+      tester,
+      online: true,
+      event: _event(),
+      nextText: PlanTextItem.sourceReference(textId: 't2', title: 'Refuge'),
+    );
+    // Reading under the video.
+    await tester.tap(_tab('Text'));
+    await _settle(tester);
+    expect(_chantText, findsOneWidget);
+
+    room.live.at('t2');
+    await _settle(tester);
+    expect(_chantText, findsOneWidget);
+
+    // Back to following the text, it goes where the operator is.
+    await tester.tap(find.byIcon(AppAssets.bookOpenText));
+    await _settle(tester);
+    expect(room.live.state.isFollowing, isTrue);
+    expect(_chantText, findsNothing);
+  });
+
+  testWidgets('someone who stops following while the text is looked up stays', (
+    tester,
+  ) async {
+    final versions = Completer<List<ReaderVersionDetail>>();
+    final room = await _pump(
+      tester,
+      online: false,
+      event: _event(),
+      nextText: PlanTextItem.sourceReference(textId: 't2', title: 'Refuge'),
+      versions: versions.future,
+    );
+    expect(room.live.state.isFollowing, isTrue);
+
+    // The operator reads another edition of the next text.
+    room.live.at('t2-hindi');
+    await _settle(tester);
+    await tester.tap(find.byIcon(AppAssets.monitorPlay));
+    await _settle(tester);
+    await tester.tap(_tab('Text'));
+    await _settle(tester);
+    expect(room.live.state.isFollowing, isFalse);
+
+    versions.complete(const [
+      ReaderVersionDetail(id: 't2', title: 'Refuge', language: 'en'),
+    ]);
+    await _settle(tester);
+    expect(_chantText, findsOneWidget);
+
+    await tester.tap(find.byIcon(AppAssets.bookOpenText));
+    await _settle(tester);
+    expect(room.live.state.isFollowing, isTrue);
+    expect(_chantText, findsNothing);
   });
 
   testWidgets('back in the text soon after the video, it follows again', (

@@ -3705,6 +3705,10 @@
   "@event_room_plan": {
     "description": "Tab inside a joined event that shows the event's plan, day by day. Keep it very short."
   },
+  "event_room_chants_missing": "Some chants couldn't be loaded",
+  "@event_room_chants_missing": {
+    "description": "Message, with a Retry button, when one or more of an event's chant collections did not load"
+  },
   "event_room_day_empty": "Nothing on this day",
   "@event_room_day_empty": {
     "description": "Inside a joined event, in place of the task list on a day that has no tasks"

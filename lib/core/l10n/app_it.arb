@@ -3502,5 +3502,6 @@
   "onboarding_choose_another_event": "Scegli un altro evento",
   "onboarding_event_over": "Questo evento è terminato.",
   "event_room_plan": "Piano",
+  "event_room_chants_missing": "Impossibile caricare alcuni canti",
   "event_room_day_empty": "Niente in questo giorno"
 }

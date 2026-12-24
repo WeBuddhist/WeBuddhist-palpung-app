@@ -2748,5 +2748,6 @@
   "onboarding_choose_another_event": "Өөр арга хэмжээ сонгох",
   "onboarding_event_over": "Энэ арга хэмжээ дууссан.",
   "event_room_plan": "Төлөвлөгөө",
+  "event_room_chants_missing": "Зарим уншлагыг ачаалж чадсангүй",
   "event_room_day_empty": "Энэ өдөр юу ч байхгүй"
 }

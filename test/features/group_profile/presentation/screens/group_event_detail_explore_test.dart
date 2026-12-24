@@ -305,6 +305,8 @@ Future<void> _pumpEventPage(
   bool enter = false,
   // Holds the series enrollment open until it completes.
   Future<void>? enrollGate,
+  // What a chant collection loads as; the one collection without it.
+  Either<Failure, GroupRecitationCollection> Function(String id)? collection,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -390,8 +392,9 @@ Future<void> _pumpEventPage(
           () => ScreenCacheFamilyNotifier.fixed(Right(_series.plans.first)),
         ),
         groupRecitationCollectionDetailProvider.overrideWith(
-          () => GroupRecitationCollectionDetailNotifier.fixed(
-            const Right(_collection),
+          () => GroupRecitationCollectionDetailNotifier(
+            (ref, key, bind) async =>
+                collection?.call(key.collectionId) ?? const Right(_collection),
           ),
         ),
         seriesListFutureProvider.overrideWith(
@@ -751,6 +754,136 @@ void main() {
     expect(joins, isEmpty);
     expect(_planDetails(tester).showLiveStream, isTrue);
     expect(_planDetails(tester).readOnly, isFalse);
+  });
+
+  group('an event with several chant collections', () {
+    final event = GroupEvent(
+      id: _eventId,
+      groupId: 'group-1',
+      title: 'Green Tara Puja',
+      startDate: DateTime.now().add(const Duration(days: 1)),
+      endDate: DateTime.now().add(const Duration(days: 2)),
+      isJoined: true,
+      eventFormat: 'offline',
+      groupRecitationCollections: const [
+        GroupEventPracticeRef(
+          id: 'c1',
+          name: 'Morning',
+        ),
+        GroupEventPracticeRef(
+          id: 'c2',
+          name: 'Evening',
+        ),
+      ],
+    );
+    const missing = "Some chants couldn't be loaded";
+
+    GroupRecitationCollection chants(String id) => GroupRecitationCollection(
+      id: id,
+      groupId: 'group-1',
+      name: id,
+      items: [
+        GroupRecitationCollectionItem(
+          id: 'chant-$id',
+          textId: 'text-$id',
+          title: 'Praises',
+          language: 'en',
+          type: 'chant',
+          displayOrder: 1,
+        ),
+      ],
+    );
+    List<String> opened() => [
+      for (final source
+          in (_opened! as GroupEventCollectionLiveArgs)
+              .navigationContext!
+              .currentItem!
+              .sources)
+        source.textId,
+    ];
+    Future<void> retry(WidgetTester tester) async {
+      // The message slides in before it can be tapped.
+      await tester.pump(const Duration(milliseconds: 400));
+      await _tapAndEnter(tester, 'Retry');
+    }
+
+    testWidgets('says when one did not load, and opens whole on Retry', (
+      tester,
+    ) async {
+      var online = false;
+      await _pumpEventPage(
+        tester,
+        event: event,
+        enrollments: [],
+        joins: [],
+        collection:
+            (id) =>
+                id == 'c2' && !online
+                    ? const Left(NetworkFailure('offline'))
+                    : Right(chants(id)),
+      );
+      await _tapAndEnter(tester, 'Continue');
+      expect(find.text('The room'), findsNothing);
+      expect(find.text(missing), findsOneWidget);
+
+      online = true;
+      await retry(tester);
+      expect(find.text('The room'), findsOneWidget);
+      expect(find.text(missing), findsNothing);
+      expect(opened(), ['text-c1', 'text-c2']);
+    });
+
+    testWidgets('one that keeps failing does not keep anyone out', (
+      tester,
+    ) async {
+      await _pumpEventPage(
+        tester,
+        event: event,
+        enrollments: [],
+        joins: [],
+        collection:
+            (id) =>
+                id == 'c2'
+                    ? const Left(ServerFailure('broken'))
+                    : Right(chants(id)),
+      );
+      await _tapAndEnter(tester, 'Continue');
+      await retry(tester);
+      expect(find.text('The room'), findsOneWidget);
+      expect(opened(), ['text-c1']);
+    });
+
+    testWidgets('one that is gone is left out without a word', (tester) async {
+      await _pumpEventPage(
+        tester,
+        event: event,
+        enrollments: [],
+        joins: [],
+        collection:
+            (id) =>
+                id == 'c2'
+                    ? const Left(NotFoundFailure('gone'))
+                    : Right(chants(id)),
+      );
+      await _tapAndEnter(tester, 'Continue');
+      expect(find.text('The room'), findsOneWidget);
+      expect(find.text(missing), findsNothing);
+      expect(opened(), ['text-c1']);
+    });
+
+    testWidgets('none loading never opens it empty', (tester) async {
+      await _pumpEventPage(
+        tester,
+        event: event,
+        enrollments: [],
+        joins: [],
+        collection: (_) => const Left(NetworkFailure('offline')),
+      );
+      await _tapAndEnter(tester, 'Continue');
+      await retry(tester);
+      expect(find.text('The room'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+    });
   });
 
   group('tapped on Home or on a row', () {

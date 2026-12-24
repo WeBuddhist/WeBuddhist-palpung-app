@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_practice.dart';
@@ -23,7 +24,7 @@ Future<void> fetchEventCollectionsAhead(
   if (auth.isGuest || !auth.isLoggedIn) return;
   final List<GroupRecitationCollection> collections;
   try {
-    collections = await loadEventCollections(container, event);
+    (:collections, missing: _) = await loadEventCollections(container, event);
   } catch (_) {
     // Fetched when the reader opens instead.
     return;
@@ -36,12 +37,14 @@ Future<void> fetchEventCollectionsAhead(
 }
 
 /// [event]'s chant collections, in order, but those that have no text or do
-/// not load. Throws when none loads because of an unexpected error.
-Future<List<GroupRecitationCollection>> loadEventCollections(
+/// not load. `missing` says that some did not load and may the next time: not
+/// one that is gone.
+Future<({List<GroupRecitationCollection> collections, bool missing})>
+loadEventCollections(
   ProviderContainer container,
   GroupEvent event,
 ) async {
-  Object? error;
+  var missing = false;
   final loaded = await Future.wait([
     for (final collectionId in event.practiceCollectionIds)
       () async {
@@ -57,9 +60,12 @@ Future<List<GroupRecitationCollection>> loadEventCollections(
         );
         try {
           final either = await detail.read();
-          return either.fold((_) => null, (collection) => collection);
-        } catch (e) {
-          error = e;
+          return either.fold((failure) {
+            if (failure is! NotFoundFailure) missing = true;
+            return null;
+          }, (collection) => collection);
+        } catch (_) {
+          missing = true;
           return null;
         } finally {
           detail.close();
@@ -70,6 +76,5 @@ Future<List<GroupRecitationCollection>> loadEventCollections(
     for (final collection in loaded)
       if (collection != null && collection.items.isNotEmpty) collection,
   ];
-  if (collections.isEmpty && error != null) throw error!;
-  return collections;
+  return (collections: collections, missing: missing);
 }
