@@ -121,6 +121,7 @@ Future<_Room> _pump(
   bool textLoading = false,
   bool withDay = true,
   bool readOnly = false,
+  bool leftOnVideo = false,
   Future<Either<Failure, GroupEvent>> Function()? fetch,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -134,6 +135,7 @@ Future<_Room> _pump(
     clientFactory: RecitationLiveClient.new,
     observeLifecycle: false,
   );
+  if (leftOnVideo) live.stopFollowing();
   final day = PlanEmbeddedController();
   addTearDown(day.dispose);
   final router = GoRouter(
@@ -245,6 +247,18 @@ void main() {
     expect(_tab('Text'), findsOneWidget);
     expect(_tab('Day 3'), findsOneWidget);
     expect(_requestsTab, findsOneWidget);
+    expect(room.live.state.isFollowing, isTrue);
+  });
+
+  testWidgets('back in the text soon after the video, it follows again', (
+    tester,
+  ) async {
+    final room = await _pump(
+      tester,
+      online: false,
+      event: _event(),
+      leftOnVideo: true,
+    );
     expect(room.live.state.isFollowing, isTrue);
   });
 

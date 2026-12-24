@@ -132,8 +132,8 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   /// True until the day is known to have a chant or not.
   bool roomTextLoading = true;
 
-  /// False while every day is, or may be, only the same one chant: a list
-  /// of days would add nothing to the text itself.
+  /// False while every day is, or may be, only the same one chant and no
+  /// other day has recordings: a list of days would add nothing to the text.
   bool roomShowsDays = true;
 
   /// The task [roomText] opens, for a tap on it in the day's list.
@@ -143,10 +143,6 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
 
   /// Longer plans are not looked through; their days simply show.
   static const _maxDaysCompared = 31;
-
-  /// Called once it is certain that the days are not shown, so the chant can
-  /// be marked done here: there is no list to tick it in.
-  void onRoomDaysHidden(EventRoomText text) {}
 
   /// Call from build with the day the room opened on: null [day] while it
   /// loads, or, with [settled], when it is locked or failed.
@@ -215,12 +211,7 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
         from: dayNumber,
         totalDays: totalDays,
       );
-      if (!mounted) return;
-      if (same) {
-        onRoomDaysHidden(text);
-      } else {
-        setState(() => roomShowsDays = true);
-      }
+      if (mounted && !same) setState(() => roomShowsDays = true);
     });
   }
 
@@ -267,8 +258,9 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     );
   }
 
-  /// Whether every other day holds [content] and nothing else. Looks at one
-  /// day at a time and stops at the first that differs or cannot be read.
+  /// Whether every other day holds [content] and nothing else, recordings
+  /// included: those are reached by picking their day. Looks at one day at a
+  /// time and stops at the first that differs or cannot be read.
   Future<bool> _everyDayHolds(
     String content, {
     required String planId,
@@ -286,7 +278,8 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       try {
         final day = (await request.read()).fold((_) => null, (day) => day);
         final tasks = day?.tasks;
-        if (!mounted || tasks == null) return false;
+        if (!mounted || day == null || tasks == null) return false;
+        if (day.videos.isNotEmpty) return false;
         final contents =
             EventRoomDayTasks.ofPlan(tasks, audioUrl: null).contents;
         if (contents.length != 1 || contents.single != content) return false;

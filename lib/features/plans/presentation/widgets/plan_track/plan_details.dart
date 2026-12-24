@@ -346,15 +346,6 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
 
   bool _isClosed(DayLock? lock) => lock != null && lock.isClosedByAuthor();
 
-  /// With no list to tick it in, reading along is what completes the day.
-  @override
-  void onRoomDaysHidden(EventRoomText text) {
-    if (widget.readOnly) return;
-    unawaited(
-      ref.read(planSubtaskCompletionProvider).completeCurrent(text.context),
-    );
-  }
-
   /// The selected day's recordings (issue #869 copies the event's YouTube
   /// links onto the day), minus [liveVideoIds], the streams that are live
   /// right now. Null while the day is still loading. A locked day offers

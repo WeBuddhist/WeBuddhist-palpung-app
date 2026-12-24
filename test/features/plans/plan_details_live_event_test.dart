@@ -37,6 +37,9 @@ import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigatio
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/activity_list.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/missed_days_badge.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/plan_details.dart';
+import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_subtask_completion.dart';
+import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
+import 'package:flutter_pecha/features/recitation/presentation/providers/recitation_live_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -111,14 +114,52 @@ class _FakeStorage implements LocalStorageService {
   Future<bool> containsKey(String key) async => false;
 }
 
-UserPlansModel _makePlan() => UserPlansModel(
+/// Notes what is marked as read instead of sending it.
+class _Completions extends PlanSubtaskCompletionService {
+  _Completions(super.ref, this.completed);
+
+  final List<String> completed;
+
+  @override
+  Future<void> completeCurrent(NavigationContext? navContext) async =>
+      completed.addAll(navContext?.currentItem?.subtaskIds ?? const []);
+}
+
+/// A day that is one chant and nothing else.
+final _chantDay = UserPlanDayDetailResponse(
+  id: 'day-1',
+  dayNumber: 1,
+  videos: const [],
+  tasks: [
+    UserTasksDto(
+      id: 'task-1',
+      title: 'Tara chant',
+      estimatedTime: null,
+      displayOrder: 1,
+      isCompleted: false,
+      subTasks: [
+        UserSubtasksDto(
+          id: 'sub-1',
+          isCompleted: false,
+          contentType: 'SOURCE_REFERENCE',
+          content: '',
+          sourceTextId: 'tara',
+          segmentIds: const ['tara-1'],
+        ),
+      ],
+    ),
+  ],
+  isCompleted: false,
+);
+
+UserPlansModel _makePlan({int totalDays = 21}) => UserPlansModel(
   id: 'plan-1',
   title: 'Green Tara',
   description: 'Test plan',
   language: 'en',
   difficultyLevel: null,
   startedAt: DateTime.now(),
-  totalDays: 21,
+  totalDays: totalDays,
   tags: null,
 );
 
@@ -213,6 +254,11 @@ Future<void> _pumpLiveEventDetails(
   bool readOnly = false,
   bool taskCompleted = false,
   bool withAccumulationTask = false,
+  // Wins over the day the options above make.
+  UserPlanDayDetailResponse? planDay,
+  int totalDays = 21,
+  // Filled with the subtasks marked as read.
+  List<String>? completed,
   // Languages of the event's YouTube links, for the language menu.
   List<String> streamLanguages = const ['en', 'bo', 'zh'],
   // The language list as it changes; wins over [streamLanguages].
@@ -228,11 +274,13 @@ Future<void> _pumpLiveEventDetails(
   // A live stream or a replay mounts the YouTube player's WebView.
   FakeInAppWebViewPlatform.install();
 
-  final day = _makeDay(
-    videos: videos,
-    taskCompleted: taskCompleted,
-    withAccumulationTask: withAccumulationTask,
-  );
+  final day =
+      planDay ??
+      _makeDay(
+        videos: videos,
+        taskCompleted: taskCompleted,
+        withAccumulationTask: withAccumulationTask,
+      );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -270,6 +318,19 @@ Future<void> _pumpLiveEventDetails(
                     ? AsyncData(streamLanguages)
                     : ref.watch(languageList),
           ),
+        if (completed != null)
+          planSubtaskCompletionProvider.overrideWith(
+            (ref) => _Completions(ref, completed),
+          ),
+        // Signed out of the room's socket: a text opens without following.
+        recitationLiveProvider.overrideWith(
+          (ref, eventId) => RecitationLiveNotifier(
+            eventId: eventId,
+            restBaseUrl: 'https://api.example.com/api/v1',
+            getToken: () async => null,
+            observeLifecycle: false,
+          ),
+        ),
         userPlanDayContentFutureProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(Right(day)),
         ),
@@ -291,7 +352,7 @@ Future<void> _pumpLiveEventDetails(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: PlanDetails(
-          plan: _makePlan(),
+          plan: _makePlan(totalDays: totalDays),
           selectedDay: 1,
           startDate: startDate ?? DateTime.now(),
           eventId: eventId,
@@ -399,6 +460,26 @@ void main() {
     await _settle(tester);
     expect(find.text('Tara of the day'), findsOneWidget);
     expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
+  });
+
+  testWidgets('opening an event that is one chant does not mark it read', (
+    tester,
+  ) async {
+    final completed = <String>[];
+    await _pumpLiveEventDetails(
+      tester,
+      fetch: () async => Right(_liveEvent()),
+      planDay: _chantDay,
+      totalDays: 1,
+      completed: completed,
+    );
+    for (var i = 0; i < 5; i++) {
+      await _settle(tester);
+    }
+    // The chant is found, and is all there is.
+    expect(find.text('Text'), findsOneWidget);
+    expect(find.text('Day 1'), findsNothing);
+    expect(completed, isEmpty);
   });
 
   testWidgets('the slim top row slides away on scroll down, back on up', (
