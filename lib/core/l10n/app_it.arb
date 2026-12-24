@@ -676,8 +676,6 @@
   "connect_events_filter_empty_hybrid": "Nessun evento ibrido",
   "connect_event_fallback_title": "Evento",
   "connect_group_fallback_title": "Spazio",
-  "connect_event_view_in_person": "Vista di persona",
-  "connect_event_view_online": "Vista online",
   "connect_event_accumulation_online": "Online",
   "connect_event_accumulation_in_person": "Di persona",
   "connect_event_has_ended": "Questo evento è terminato",

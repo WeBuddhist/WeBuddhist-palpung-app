@@ -25,6 +25,8 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_not_started_card.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_prayer_requests_tab.dart';
+import 'package:flutter_pecha/features/plans/presentation/utils/event_replays.dart';
+import 'package:flutter_pecha/features/plans/data/models/plan_video_model.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_version_detail.dart';
@@ -114,6 +116,7 @@ GroupEvent _event({
   String format = 'hybrid',
   bool stream = true,
   bool chat = true,
+  bool joined = false,
   DateTime? start,
   DateTime? end,
 }) => GroupEvent(
@@ -122,6 +125,7 @@ GroupEvent _event({
   title: 'Tara Puja',
   eventFormat: format,
   chatEnabled: chat,
+  isJoined: joined,
   startDate: start,
   endDate: end,
   youtube: [
@@ -179,6 +183,7 @@ Future<_Room> _pump(
   GroupEvent? known,
   GroupEventMode? last,
   List<String> languages = const ['en'],
+  List<EventReplay> replays = const [],
   double width = 390,
   Future<Either<Failure, GroupEvent>> Function()? fetch,
   // The other editions of the text the operator is on.
@@ -215,7 +220,7 @@ Future<_Room> _pump(
               event: known,
               readOnly: readOnly,
               cover: const SizedBox.expand(),
-              replaysOf: (_, _) => const [],
+              replaysOf: (_, _) => replays,
               text: text ? _text(next: nextText) : null,
               textLoading: textLoading,
               day:
@@ -876,12 +881,88 @@ void main() {
     expect(find.text('The day list'), findsNothing);
   });
 
-  testWidgets('explored without joining, there are no prayer requests', (
-    tester,
-  ) async {
-    await _pump(tester, online: false, event: _event(), readOnly: true);
-    expect(_requestsTab, findsNothing);
-    expect(_tab('Text'), findsOneWidget);
+  group('a finished event', () {
+    GroupEvent over({required bool joined}) => _event(
+      joined: joined,
+      start: DateTime.now().subtract(const Duration(days: 3)),
+      end: DateTime.now().subtract(const Duration(days: 1)),
+    );
+    final recording = EventReplays.of([
+      PlanVideoModel(
+        id: 'v1',
+        url: 'https://youtu.be/aaaaaaaaaaa',
+        videoId: 'aaaaaaaaaaa',
+        displayOrder: 1,
+      ),
+    ], dayNumber: 1);
+
+    testWidgets('plays its recording over the text, with the plan and the '
+        'prayer requests beside it', (tester) async {
+      final room = await _pump(
+        tester,
+        online: true,
+        event: over(joined: true),
+        readOnly: true,
+        replays: recording,
+      );
+      expect(_switch(tester).mode, GroupEventMode.video);
+      expect(_player(tester).videoId, 'aaaaaaaaaaa');
+      expect(_player(tester).isLive, isFalse);
+      expect(_chantText, findsOneWidget);
+      expect(_tab('Plan'), findsOneWidget);
+
+      await tester.tap(_requestsTab);
+      await _settle(tester);
+      expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
+      expect(room.joined, isEmpty);
+    });
+
+    testWidgets('keeps the prayer requests to those who joined', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        online: true,
+        event: over(joined: false),
+        readOnly: true,
+        replays: recording,
+      );
+      expect(_requestsTab, findsNothing);
+      expect(_tab('Text'), findsOneWidget);
+    });
+
+    testWidgets('without a recording is only the text', (tester) async {
+      await _pump(
+        tester,
+        online: false,
+        event: over(joined: true),
+        readOnly: true,
+      );
+      expect(find.byType(GroupEventModeSwitch), findsNothing);
+      expect(find.byType(GroupEventNotStartedCard), findsNothing);
+      expect(_chantText, findsOneWidget);
+    });
+
+    testWidgets('without a plan offers the languages of its links', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        online: true,
+        event: over(joined: true),
+        readOnly: true,
+        withDay: false,
+        replays: recording,
+        languages: const ['en', 'zh'],
+      );
+      GroupEventLanguageDropdown dropdown() =>
+          tester.widget(find.byType(GroupEventLanguageDropdown));
+      expect(dropdown().languages, ['en', 'zh']);
+      expect(dropdown().language, 'en');
+      dropdown().onChanged('zh');
+      await _settle(tester);
+      expect(dropdown().language, 'zh');
+    });
   });
 
   testWidgets('before the start, online shows the countdown', (tester) async {

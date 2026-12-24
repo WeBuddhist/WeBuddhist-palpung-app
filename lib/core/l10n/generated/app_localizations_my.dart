@@ -1051,12 +1051,6 @@ class AppLocalizationsMy extends AppLocalizations {
   String get connect_group_fallback_title => 'အဖွဲ့';
 
   @override
-  String get connect_event_view_in_person => 'ကိုယ်တိုင်တက်ရောက်သူ မြင်ကွင်း';
-
-  @override
-  String get connect_event_view_online => 'အွန်လိုင်း မြင်ကွင်း';
-
-  @override
   String get connect_event_accumulation_online => 'အွန်လိုင်း';
 
   @override

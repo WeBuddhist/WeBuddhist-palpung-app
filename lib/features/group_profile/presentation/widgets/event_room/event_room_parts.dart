@@ -42,6 +42,19 @@ class EventRoomText {
   }
 }
 
+/// The languages a finished event's recordings can be watched in.
+class EventRoomLanguages {
+  const EventRoomLanguages({
+    required this.selected,
+    required this.available,
+    required this.onChanged,
+  });
+
+  final String selected;
+  final List<String> available;
+  final ValueChanged<String> onChanged;
+}
+
 /// An event room's Plan tab: a plan's days and the selected day's tasks.
 class EventRoomDay {
   const EventRoomDay({required this.controller, required this.builder});

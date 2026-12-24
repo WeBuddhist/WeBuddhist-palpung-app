@@ -4,11 +4,8 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/group_ev
 
 /// A button in the event page's action row.
 enum GroupEventAction {
-  /// Opens the in-person plan page read-only, without joining.
-  viewInPerson,
-
-  /// Opens the online plan page (live stream on top) read-only.
-  viewOnline,
+  /// Opens a finished event read-only, to watch and read what it had.
+  view,
 
   /// Joins an event with nothing to open yet; the person stays on the page.
   join,
@@ -38,21 +35,13 @@ bool canContinueGroupEvent(GroupEvent event, DateTime now) =>
 /// The event page's buttons, in display order. Before joining there is one
 /// Join, which goes straight in; once joined, Continue opens the event
 /// again. How to follow it is picked inside. After the event, everyone gets
-/// view buttons that open the plan read-only. Leaving lives in the ⋮ menu.
+/// one View, which opens it read-only. Leaving lives in the ⋮ menu.
 List<GroupEventAction> groupEventActionsFor(
   GroupEvent event, {
   required bool isAttending,
   required bool isPast,
 }) {
-  if (isPast) {
-    final hybrid = isGroupEventHybrid(event);
-    final online = hybrid || isGroupEventOnline(event);
-    final inPerson = hybrid || !isGroupEventOnline(event);
-    return [
-      if (event.hasPuja && inPerson) GroupEventAction.viewInPerson,
-      if (event.hasPuja && online) GroupEventAction.viewOnline,
-    ];
-  }
+  if (isPast) return [if (event.hasPuja) GroupEventAction.view];
 
   if (!canEnterGroupEvent(event)) {
     return isAttending ? const [] : const [GroupEventAction.join];

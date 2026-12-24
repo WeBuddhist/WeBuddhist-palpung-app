@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/theme/font_config.dart';
 import 'package:flutter_pecha/core/utils/tibetan_numerals.dart';
@@ -73,6 +75,38 @@ abstract final class EventReplays {
       );
     }
     return replays;
+  }
+
+  /// How long [firstRecordedDay] may keep someone waiting for the event.
+  static const _searchLimit = Duration(seconds: 5);
+
+  /// Days asked for at a time, as each is a request of its own.
+  static const _daysAtOnce = 4;
+
+  /// The first of the days 1 to [totalDays] with a recording, or null when
+  /// there is none or it takes too long to find. [videosOf] gives a day's
+  /// videos; [otherwise] is looked through when no day has any in those.
+  static Future<int?> firstRecordedDay(
+    int totalDays,
+    Future<List<PlanVideoModel>> Function(int day) videosOf, {
+    Future<List<PlanVideoModel>> Function(int day)? otherwise,
+  }) async {
+    final waited = Stopwatch()..start();
+    for (final source in [videosOf, if (otherwise != null) otherwise]) {
+      for (var first = 1; first <= totalDays; first += _daysAtOnce) {
+        final left = _searchLimit - waited.elapsed;
+        if (left <= Duration.zero) return null;
+        final last = math.min(first + _daysAtOnce - 1, totalDays);
+        final days = await Future.wait([
+          for (var day = first; day <= last; day++) source(day),
+        ]).timeout(left, onTimeout: () => const []);
+        final found = days.indexWhere(
+          (videos) => videos.any((video) => videoIdOf(video) != null),
+        );
+        if (found >= 0) return first + found;
+      }
+    }
+    return null;
   }
 
   /// Row label: the CMS title when there is one, else "Day 1 · Session 2".

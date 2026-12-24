@@ -15,6 +15,7 @@ import 'package:flutter_pecha/features/group_profile/domain/repositories/group_p
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_ended_card.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participants_drawer.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_events_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_providers.dart';
@@ -24,14 +25,17 @@ import 'package:flutter_pecha/features/home/domain/entities/series.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_enrollment_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_provider.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_days_model.dart';
+import 'package:flutter_pecha/features/plans/data/models/plan_video_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/response/user_plan_day_detail_response.dart';
 import 'package:flutter_pecha/features/plans/data/models/user/user_plans_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/user/user_subtasks_dto.dart';
 import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dart';
 import 'package:flutter_pecha/features/plans/domain/entities/plan.dart';
+import 'package:flutter_pecha/features/plans/domain/repositories/plan_days_repository.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/my_plans_paginated_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
+import 'package:flutter_pecha/features/plans/presentation/providers/use_case_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/activity_list.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/plan_details.dart';
@@ -207,6 +211,44 @@ class _RecordingEventList extends StateNotifier<ConnectEventsState>
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Recordings on [recorded] days of the plan, and on [inChinese] days of
+/// the series' Chinese one.
+class _Days implements PlanDaysRepositoryInterface {
+  _Days(this.recorded, this.inChinese, this.gate);
+
+  final Set<int> recorded;
+  final Set<int> inChinese;
+
+  /// Holds every day back until it completes.
+  final Future<void>? gate;
+
+  @override
+  Future<Either<Failure, PlanDaysModel>> refreshDayContent(
+    String planId,
+    int dayNumber,
+  ) async {
+    await gate;
+    return Right(_dayOf(planId, dayNumber));
+  }
+
+  PlanDaysModel _dayOf(String planId, int dayNumber) => PlanDaysModel(
+    id: 'day-$dayNumber',
+    dayNumber: dayNumber,
+    videos: [
+      if ((planId == 'plan-zh' ? inChinese : recorded).contains(dayNumber))
+        PlanVideoModel(
+          id: 'v1',
+          url: 'https://youtu.be/aaaaaaaaaaa',
+          videoId: 'aaaaaaaaaaa',
+          displayOrder: 1,
+        ),
+    ],
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Not enrolled in anything, so the catalog plan is what opens.
 class _NoMyPlans extends StateNotifier<MyPlansState>
     implements MyPlansNotifier {
@@ -307,6 +349,12 @@ Future<void> _pumpEventPage(
   Future<void>? enrollGate,
   // What a chant collection loads as; the one collection without it.
   Either<Failure, GroupRecitationCollection> Function(String id)? collection,
+  // Days of the plan with a recording.
+  Set<int> recorded = const {},
+  // The same for the series' Chinese plan.
+  Set<int> recordedInChinese = const {},
+  // Holds the days back until it completes.
+  Future<void>? daysGate,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -428,6 +476,24 @@ Future<void> _pumpEventPage(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(
             const Right({1: false}),
           ),
+        ),
+        planDaysDomainRepositoryProvider.overrideWithValue(
+          _Days(recorded, recordedInChinese, daysGate),
+        ),
+        seriesPlansByLanguageProvider.overrideWith(
+          (ref, id) async => {
+            'en': _series.plans.first,
+            if (recordedInChinese.isNotEmpty)
+              'zh': const Plan(
+                id: 'plan-zh',
+                title: '綠度母',
+                description: '',
+                authorId: 'author-1',
+                totalDays: 21,
+                difficulty: DifficultyLevel.beginner,
+                language: 'zh',
+              ),
+          },
         ),
         planDaysByPlanIdFutureProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(const Right(<PlanDaysModel>[])),
@@ -552,12 +618,8 @@ void main() {
                 !over && joined && opens ? findsOneWidget : findsNothing,
               );
               expect(
-                find.text('In-person view'),
-                views && format != 'online' ? findsOneWidget : findsNothing,
-              );
-              expect(
-                find.text('Online view'),
-                views && format != 'offline' ? findsOneWidget : findsNothing,
+                find.text('View'),
+                views ? findsOneWidget : findsNothing,
               );
               if (over || joined && !opens) return;
 
@@ -927,7 +989,7 @@ void main() {
     });
   });
 
-  testWidgets('a past event keeps the view buttons, drops Join, and shows '
+  testWidgets('a past event has one View, no Join, and shows '
       'the last day', (tester) async {
     final end = DateTime.now().subtract(const Duration(days: 1));
     final event = GroupEvent(
@@ -950,8 +1012,12 @@ void main() {
       joins: [],
     );
 
-    expect(find.text('Online view'), findsOneWidget);
-    expect(find.text('In-person view'), findsOneWidget);
+    expect(find.text('View'), findsOneWidget);
+    // Under the card that says it is over.
+    expect(
+      tester.getTopLeft(find.text('View')).dy,
+      greaterThan(tester.getBottomLeft(find.byType(EventEndedCard)).dy),
+    );
     expect(find.text('Join'), findsNothing);
     expect(find.text('Continue'), findsNothing);
     expect(find.text('12 attended'), findsOneWidget);
@@ -968,5 +1034,134 @@ void main() {
     expect(find.byType(GroupEventParticipantsDrawer), findsOneWidget);
     expect(find.text('12 attended'), findsNWidgets(2));
     expect(find.text('12 participants'), findsNothing);
+  });
+
+  group('View on a past event', () {
+    final end = DateTime.now().subtract(const Duration(days: 1));
+    GroupEvent past({bool series = false, bool collection = false}) =>
+        GroupEvent(
+          id: _eventId,
+          groupId: 'group-1',
+          title: 'Green Tara Puja',
+          startDate: end.subtract(const Duration(days: 20)),
+          endDate: end,
+          eventFormat: 'hybrid',
+          seriesId: series ? _seriesId : null,
+          planId: series || collection ? null : 'plan-1',
+          series:
+              series
+                  ? const GroupEventPracticeRef(
+                    id: _seriesId,
+                    name: 'Green Tara',
+                  )
+                  : null,
+          plan:
+              series || collection
+                  ? null
+                  : const GroupEventPracticeRef(
+                    id: 'plan-1',
+                    name: 'Green Tara',
+                  ),
+          groupRecitationCollectionId: collection ? 'collection-1' : null,
+        );
+
+    testWidgets('opens the first day with a recording, joining nothing', (
+      tester,
+    ) async {
+      final enrollments = <String>[];
+      final joins = <String>[];
+      await _pumpEventPage(
+        tester,
+        event: past(series: true),
+        enrollments: enrollments,
+        joins: joins,
+        recorded: {2, 3},
+      );
+      await _tapAndEnter(tester, 'View');
+      expect(_planDetails(tester).selectedDay, 2);
+      expect(_planDetails(tester).showLiveStream, isTrue);
+      expect(_planDetails(tester).readOnly, isTrue);
+      expect(enrollments, isEmpty);
+      expect(joins, isEmpty);
+    });
+
+    testWidgets('opens on another language\'s when its own has none', (
+      tester,
+    ) async {
+      await _pumpEventPage(
+        tester,
+        event: past(series: true),
+        enrollments: [],
+        joins: [],
+        recordedInChinese: {6},
+      );
+      await _tapAndEnter(tester, 'View');
+      expect(_planDetails(tester).selectedDay, 6);
+      expect(_planDetails(tester).showLiveStream, isTrue);
+    });
+
+    testWidgets('can be left while it looks for the recordings', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await _pumpEventPage(
+        tester,
+        event: past(series: true),
+        enrollments: [],
+        joins: [],
+        recordedInChinese: {6},
+        daysGate: gate.future,
+      );
+      await _tapAndEnter(tester, 'View');
+      expect(find.byType(PlanDetails), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      gate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opens day 1 on the text when nothing was recorded', (
+      tester,
+    ) async {
+      await _pumpEventPage(
+        tester,
+        event: past(series: true),
+        enrollments: [],
+        joins: [],
+      );
+      await _tapAndEnter(tester, 'View');
+      expect(_planDetails(tester).selectedDay, 1);
+      expect(_planDetails(tester).showLiveStream, isFalse);
+    });
+
+    testWidgets('does the same for a plan without a series', (tester) async {
+      await _pumpEventPage(
+        tester,
+        event: past(),
+        enrollments: [],
+        joins: [],
+        recorded: {5},
+      );
+      await _tapAndEnter(tester, 'View');
+      final extra = _opened! as Map<String, dynamic>;
+      expect(extra['selectedDay'], 5);
+      expect(extra['showLiveStream'], isTrue);
+      expect(extra['readOnly'], isTrue);
+    });
+
+    testWidgets('opens the chants of an event without a plan', (tester) async {
+      await _pumpEventPage(
+        tester,
+        event: past(collection: true),
+        enrollments: [],
+        joins: [],
+      );
+      await _tapAndEnter(tester, 'View');
+      final args = _opened! as GroupEventCollectionLiveArgs;
+      expect(args.readOnly, isTrue);
+      expect(args.online, isFalse);
+    });
   });
 }

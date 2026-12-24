@@ -77,14 +77,14 @@ void main() {
       );
     });
 
-    test('keeps the views but drops Join once the event is over', () {
+    test('has one View and no Join once the event is over', () {
       expect(
         groupEventActionsFor(
           _event('hybrid'),
           isAttending: false,
           isPast: true,
         ),
-        [GroupEventAction.viewInPerson, GroupEventAction.viewOnline],
+        [GroupEventAction.view],
       );
       expect(
         groupEventActionsFor(
@@ -139,14 +139,14 @@ void main() {
       );
     });
 
-    test('shows the view buttons once the event is over', () {
+    test('shows one View once the event is over', () {
       expect(
         groupEventActionsFor(
           _event('hybrid'),
           isAttending: true,
           isPast: true,
         ),
-        [GroupEventAction.viewInPerson, GroupEventAction.viewOnline],
+        [GroupEventAction.view],
       );
       expect(
         groupEventActionsFor(

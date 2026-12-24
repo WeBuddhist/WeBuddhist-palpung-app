@@ -347,8 +347,6 @@
   "connect_events_filter_empty_hybrid": "कोणतेही हायब्रिड कार्यक्रम नाहीत",
   "connect_event_fallback_title": "कार्यक्रम",
   "connect_group_fallback_title": "स्पेस",
-  "connect_event_view_in_person": "प्रत्यक्ष दृश्य",
-  "connect_event_view_online": "ऑनलाइन दृश्य",
   "connect_event_accumulation_online": "ऑनलाइन",
   "connect_event_accumulation_in_person": "प्रत्यक्ष",
   "connect_event_has_ended": "हा कार्यक्रम संपला आहे",

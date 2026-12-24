@@ -1051,12 +1051,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get connect_group_fallback_title => 'Spazio';
 
   @override
-  String get connect_event_view_in_person => 'Vista di persona';
-
-  @override
-  String get connect_event_view_online => 'Vista online';
-
-  @override
   String get connect_event_accumulation_online => 'Online';
 
   @override

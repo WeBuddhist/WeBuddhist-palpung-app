@@ -1045,12 +1045,6 @@ class AppLocalizationsSi extends AppLocalizations {
   String get connect_group_fallback_title => 'අවකාශය';
 
   @override
-  String get connect_event_view_in_person => 'ස්ථානීය දසුන';
-
-  @override
-  String get connect_event_view_online => 'මාර්ගගත දසුන';
-
-  @override
   String get connect_event_accumulation_online => 'මාර්ගගත';
 
   @override

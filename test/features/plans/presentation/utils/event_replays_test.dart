@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_video_model.dart';
@@ -145,5 +147,82 @@ void main() {
     expect(a, equals(b));
     expect(a.hashCode, b.hashCode);
     expect(a, isNot(equals(other)));
+  });
+
+  group('EventReplays.firstRecordedDay', () {
+    Future<List<PlanVideoModel>> Function(int) recorded(
+      Set<int> days,
+      List<int> asked,
+    ) => (day) async {
+      asked.add(day);
+      return [if (days.contains(day)) _video('$day', videoId: 'aaaaaaaaaaa')];
+    };
+
+    test('is the earliest recorded day, and looks no further', () async {
+      final asked = <int>[];
+      expect(
+        await EventReplays.firstRecordedDay(13, recorded({6, 7, 12}, asked)),
+        6,
+      );
+      expect(asked, [1, 2, 3, 4, 5, 6, 7, 8]);
+    });
+
+    test('is null when no day was recorded', () async {
+      final asked = <int>[];
+      expect(await EventReplays.firstRecordedDay(5, recorded({}, asked)), isNull);
+      expect(asked, [1, 2, 3, 4, 5]);
+    });
+
+    test('passes over a video that cannot play', () async {
+      expect(
+        await EventReplays.firstRecordedDay(
+          2,
+          (day) async => [
+            _video('$day', url: day == 1 ? 'https://example.com' : '',
+                videoId: day == 1 ? '' : 'aaaaaaaaaaa'),
+          ],
+        ),
+        2,
+      );
+    });
+
+    test('looks elsewhere only when no day was recorded', () async {
+      final asked = <int>[];
+      expect(
+        await EventReplays.firstRecordedDay(
+          5,
+          recorded({}, []),
+          otherwise: recorded({2}, asked),
+        ),
+        2,
+      );
+      expect(asked, [1, 2, 3, 4]);
+
+      asked.clear();
+      expect(
+        await EventReplays.firstRecordedDay(
+          5,
+          recorded({3}, []),
+          otherwise: recorded({2}, asked),
+        ),
+        3,
+      );
+      expect(asked, isEmpty);
+    });
+
+    testWidgets('gives up on a server that does not answer', (tester) async {
+      var done = false;
+      int? day = -1;
+      EventReplays.firstRecordedDay(
+        3,
+        (_) => Completer<List<PlanVideoModel>>().future,
+      ).then((found) {
+        done = true;
+        day = found;
+      });
+      await tester.pump(const Duration(seconds: 6));
+      expect(done, isTrue);
+      expect(day, isNull);
+    });
   });
 }
