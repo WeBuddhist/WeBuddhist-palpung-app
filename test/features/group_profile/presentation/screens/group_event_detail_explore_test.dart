@@ -105,16 +105,18 @@ class _SignedInAuth extends StateNotifier<AuthState> implements AuthNotifier {
 /// Records every series enrollment instead of calling the API.
 class _RecordingEnrollment extends StateNotifier<SeriesEnrollmentState>
     implements SeriesEnrollmentNotifier {
-  _RecordingEnrollment(this._seriesId, this._calls)
+  _RecordingEnrollment(this._seriesId, this._calls, [this._gate])
     : super(const SeriesEnrollmentIdle());
 
   final String _seriesId;
   final List<String> _calls;
+  final Future<void>? _gate;
 
   @override
   Future<bool> enroll({String? groupId}) async {
     _calls.add(_seriesId);
-    state = const SeriesEnrollmentSuccess();
+    await _gate;
+    if (mounted) state = const SeriesEnrollmentSuccess();
     return true;
   }
 
@@ -256,6 +258,8 @@ Future<void> _pumpEventPage(
   // A pending stream counts as live, so the online page mounts its header.
   Future<Either<Failure, GroupEvent>> Function()? stream,
   HomeLiveEventEntry? initialEntry,
+  // Holds the series enrollment open until it completes.
+  Future<void>? enrollGate,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -323,7 +327,7 @@ Future<void> _pumpEventPage(
           () => ScreenCacheNotifier.fixed(<String>{}),
         ),
         seriesEnrollmentProvider.overrideWith(
-          (ref, seriesId) => _RecordingEnrollment(seriesId, enrollments),
+          (ref, seriesId) => _RecordingEnrollment(seriesId, enrollments, enrollGate),
         ),
         myPlansPaginatedProvider.overrideWith((ref) => _NoMyPlans()),
         groupEventInLanguageProvider.overrideWith(
@@ -417,6 +421,44 @@ void main() {
         expect(find.text('Tara of the day'), findsOneWidget);
       });
     }
+
+    testWidgets('the buttons hold still until the event opens', (tester) async {
+      final gate = Completer<void>();
+      final joins = <String>[];
+      await _pumpEventPage(
+        tester,
+        event: _event(format: 'hybrid', isJoined: false),
+        enrollments: [],
+        joins: joins,
+        enrollGate: gate.future,
+      );
+
+      await _tapAndEnter(tester, 'Join in person');
+
+      // Joined, still on its way in: the Practice buttons do not flash by.
+      expect(joins, [_eventId]);
+      expect(find.byType(PlanDetails), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Join online'), findsOneWidget);
+      expect(find.text('Practice in-person'), findsNothing);
+      expect(find.text('Practice online'), findsNothing);
+
+      gate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(PlanDetails), findsOneWidget);
+
+      // Back on the event page, the buttons are an attendee's.
+      GoRouter.of(tester.element(find.byType(PlanDetails))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Practice in-person'), findsOneWidget);
+      expect(find.text('Practice online'), findsOneWidget);
+      expect(find.text('Join online'), findsNothing);
+    });
 
     testWidgets('a single-format event has one button that goes in too', (
       tester,

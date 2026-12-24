@@ -141,6 +141,11 @@ class _GroupEventDetailScreenState
 
   /// The action-row button whose work is in flight; it shows the spinner.
   GroupEventAction? _pendingAction;
+
+  /// The buttons as they were when [_pendingAction] was tapped. Joining
+  /// turns them into Practice buttons, which must not flash by while the
+  /// same tap goes on to open the event.
+  List<GroupEventAction> _pendingActions = const [];
   bool _isSubmitting = false;
   bool _isOpeningPuja = false;
   bool _viewTracked = false;
@@ -635,10 +640,11 @@ class _GroupEventDetailScreenState
   /// past event's plan read-only.
   Widget _buildActionRow(
     GroupEvent event,
-    List<GroupEventAction> actions,
+    List<GroupEventAction> current,
     bool isDark,
   ) {
     final l10n = context.l10n;
+    final actions = _pendingAction == null ? current : _pendingActions;
     final isHybrid = isGroupEventHybrid(event);
     final isBusy = _isSubmitting || _isOpeningPuja;
 
@@ -693,7 +699,9 @@ class _GroupEventDetailScreenState
             action == GroupEventAction.viewOnline,
         isPending: _pendingAction == action,
         isDark: isDark,
-        onPressed: isBusy ? null : () => _runAction(action, run),
+        onPressed: isBusy || _pendingAction != null
+            ? null
+            : () => _runAction(action, actions, run),
       );
     }
 
@@ -710,9 +718,13 @@ class _GroupEventDetailScreenState
   /// Runs an action-row button's work with its spinner showing.
   Future<void> _runAction(
     GroupEventAction action,
+    List<GroupEventAction> shown,
     Future<void> Function() run,
   ) async {
-    setState(() => _pendingAction = action);
+    setState(() {
+      _pendingAction = action;
+      _pendingActions = shown;
+    });
     try {
       await run();
     } finally {
