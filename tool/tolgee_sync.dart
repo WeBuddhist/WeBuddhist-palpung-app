@@ -257,12 +257,22 @@ Future<void> _runPull(Directory root, {required bool dryRun}) async {
       final ArbDocument document = documents[locale.key]!;
       final Map<String, String> translations =
           catalog.translations[locale.value] ?? const <String, String>{};
+      final Map<String, String> repaired = repairedPlurals(
+        locale.key,
+        translations,
+      );
+      if (repaired.isNotEmpty) {
+        stdout.writeln(
+          '${locale.key}: "1" replaced by the count in ${repaired.length} '
+          'plural(s), correct them in Tolgee: ${repaired.keys.join(', ')}',
+        );
+      }
       results.add(
         _applyTranslations(
           locale: locale.key,
           document: document,
           template: template,
-          translations: translations,
+          translations: <String, String>{...translations, ...repaired},
         ),
       );
     }
@@ -542,6 +552,53 @@ File _arbFile(Directory root, String locale) {
     'core${Platform.pathSeparator}l10n${Platform.pathSeparator}'
     'app_$locale.arb',
   );
+}
+
+/// ARB locales whose plural rules put 0 in the `one` category. gen-l10n turns
+/// `=1 {…}` into that category too, so a "1" spelled out in either branch is
+/// what a count of 0 shows.
+const Set<String> zeroIsOneLocales = <String>{'hi', 'si'};
+
+final RegExp _pluralArgument = RegExp(r'\{\s*(\w+)\s*,\s*plural\s*,');
+final RegExp _zeroBranch = RegExp(r'(=0|\bzero)\s*\{');
+final RegExp _oneBranch = RegExp(r'(=1|\bone)\s*\{');
+final RegExp _literalOne = RegExp(r'(?<!\d)1(?!\d)');
+
+/// The plurals in [translations] that would show 0 as "1" in [locale], with
+/// the count placeholder in place of that "1". Kept public so a Flutter test
+/// can verify it.
+Map<String, String> repairedPlurals(
+  String locale,
+  Map<String, String> translations,
+) {
+  final Map<String, String> repaired = <String, String>{};
+  if (!zeroIsOneLocales.contains(locale)) return repaired;
+  translations.forEach((String key, String message) {
+    final String result = _countInOneBranches(message);
+    if (result != message) repaired[key] = result;
+  });
+  return repaired;
+}
+
+String _countInOneBranches(String message) {
+  final RegExpMatch? plural = _pluralArgument.firstMatch(message);
+  // An explicit zero branch is used for 0 before the category is.
+  if (plural == null || _zeroBranch.hasMatch(message)) return message;
+  final StringBuffer result = StringBuffer();
+  int copied = 0;
+  for (final RegExpMatch branch in _oneBranch.allMatches(message, plural.end)) {
+    final int end = _skipToClosingBrace(message, branch.end);
+    result
+      ..write(message.substring(copied, branch.end))
+      ..write(
+        message
+            .substring(branch.end, end)
+            .replaceAll(_literalOne, '{${plural[1]}}'),
+      );
+    copied = end;
+  }
+  result.write(message.substring(copied));
+  return result.toString();
 }
 
 _PullResult _applyTranslations({
