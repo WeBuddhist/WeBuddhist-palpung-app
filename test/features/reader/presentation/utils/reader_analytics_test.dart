@@ -88,6 +88,31 @@ void main() {
       expect(tracker.end()!.duration, const Duration(seconds: 30));
     });
 
+    test('time on another text of the page is not reading this one', () {
+      tracker.start();
+      now = now.add(const Duration(seconds: 20));
+      tracker.offScreen();
+      now = now.add(const Duration(minutes: 10));
+      tracker.offScreen();
+      tracker.onScreen();
+      now = now.add(const Duration(seconds: 5));
+      tracker.offScreen();
+      now = now.add(const Duration(minutes: 3));
+
+      expect(tracker.end()!.duration, const Duration(seconds: 25));
+    });
+
+    test('off screen, a trip to the background adds nothing', () {
+      tracker.start();
+      now = now.add(const Duration(seconds: 20));
+      tracker.offScreen();
+      now = now.add(const Duration(minutes: 1));
+      tracker.background();
+      now = now.add(const Duration(minutes: 1));
+
+      expect(tracker.end()!.duration, const Duration(seconds: 20));
+    });
+
     test('a new session keeps the furthest segment but not the pages', () {
       tracker.start();
       tracker.pageLoaded();

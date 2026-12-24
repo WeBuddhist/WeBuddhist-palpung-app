@@ -39,6 +39,13 @@ class ScreenReport {
 
 final List<ScreenReport> crawlReports = [];
 
+/// Every tap that threw or overflowed so far, as "screen: button: error".
+List<String> crawlErrors() => [
+  for (final r in crawlReports)
+    for (final t in r.taps.where((t) => t.outcome == 'error'))
+      '${r.screen}: ${t.label}: ${t.detail}',
+];
+
 /// Errors reported through FlutterError while crawling.
 final List<String> _errors = [];
 FlutterExceptionHandler? _savedOnError;

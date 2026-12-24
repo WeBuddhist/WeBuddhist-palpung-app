@@ -128,9 +128,10 @@ class ReaderSessionSummary {
   final String? furthestSegmentId;
 }
 
-/// Counts one reading session: from the reader opening until it closes or
-/// stays in the background past [backgroundGrace]. Time in the background is
-/// not reading, so a session that ends there ends when it left the screen.
+/// Counts one reading session: from the text coming on screen until the
+/// reader closes or stays in the background past [backgroundGrace]. Time in
+/// the background is not reading, so a session that ends there ends when it
+/// left the screen. Nor is time spent on another text of the same page.
 class ReaderSessionTracker {
   ReaderSessionTracker({DateTime Function()? now}) : _now = now ?? DateTime.now;
 
@@ -139,6 +140,8 @@ class ReaderSessionTracker {
   final DateTime Function() _now;
   DateTime? _startedAt;
   DateTime? _backgroundedAt;
+  DateTime? _offScreenAt;
+  Duration _offScreenFor = Duration.zero;
   int _pagesLoaded = 0;
   int _maxSegmentNumber = 0;
   String? _firstSegmentId;
@@ -157,6 +160,8 @@ class ReaderSessionTracker {
   void start() {
     _startedAt = _now();
     _backgroundedAt = null;
+    _offScreenAt = null;
+    _offScreenFor = Duration.zero;
     _pagesLoaded = 0;
     _firstSegmentId = null;
   }
@@ -185,17 +190,31 @@ class ReaderSessionTracker {
 
   void foreground() => _backgroundedAt = null;
 
+  /// The page scrolled on to another text.
+  void offScreen() {
+    if (_startedAt == null) return;
+    _offScreenAt ??= _now();
+  }
+
+  /// The page scrolled back to this text.
+  void onScreen() {
+    final at = _offScreenAt;
+    if (at == null) return;
+    _offScreenFor += _now().difference(at);
+    _offScreenAt = null;
+  }
+
   /// Ends the session, or returns null when none is running.
   ReaderSessionSummary? end() {
     final startedAt = _startedAt;
     if (startedAt == null) return null;
-    final endedAt = _backgroundedAt ?? _now();
+    final endedAt = _offScreenAt ?? _backgroundedAt ?? _now();
     _startedAt = null;
     _backgroundedAt = null;
     final firstSegmentId = _firstSegmentId;
     _firstSegmentId = null;
     return ReaderSessionSummary(
-      duration: endedAt.difference(startedAt),
+      duration: endedAt.difference(startedAt) - _offScreenFor,
       pagesLoaded: _pagesLoaded,
       maxSegmentNumber: _maxSegmentNumber,
       firstSegmentId: firstSegmentId,
@@ -222,7 +241,7 @@ class ReaderAnalytics {
 
   static bool _deviceOffline() => !ConnectivityService.instance.isOnline;
 
-  /// The reader showed its first page. Fired once per screen.
+  /// The text was first on screen. Fired once per text of a screen.
   void readerOpened({
     required String textId,
     required String textTitle,
@@ -246,7 +265,8 @@ class ReaderAnalytics {
     });
   }
 
-  /// A page fetch returned. [pageNumber] counts fetches for this text.
+  /// A page fetch returned, for a text that is or comes on screen.
+  /// [pageNumber] counts fetches for this text.
   void readerPageLoaded({
     required String textId,
     required int pageNumber,
