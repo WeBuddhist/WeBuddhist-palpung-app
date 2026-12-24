@@ -316,8 +316,13 @@ void main() {
         await shot('crawl-event-fullscreen');
         final exit = find.byTooltip(l10n.player_exit_fullscreen);
         await waitFor(tester, exit, reason: 'the way out of full screen');
+        expect(tester.takeException(), isNull);
         Navigator.of(tester.element(exit)).pop();
         await wait(tester, 2);
+        // The page is laid out once before the phone is upright again, and
+        // the video alone is higher than a phone on its side.
+        final turning = tester.takeException();
+        if (turning != null) expect('$turning', contains('overflowed'));
         expect(exit, findsNothing);
         expect(room, findsOneWidget);
       }
