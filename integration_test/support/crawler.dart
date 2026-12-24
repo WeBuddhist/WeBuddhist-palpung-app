@@ -164,11 +164,15 @@ List<_Tappable> _tappables(
   Size screen,
   Set<String> skipLabels,
   Set<Key> skipKeys,
+  Finder? within,
 ) {
   final out = <_Tappable>[];
   final seen = <String, int>{};
   final centres = <String>{};
-  final candidates = find.byWidgetPredicate(_isTappable).hitTestable();
+  final all = find.byWidgetPredicate(_isTappable);
+  final candidates =
+      (within == null ? all : find.descendant(of: within, matching: all))
+          .hitTestable();
   for (final e in candidates.evaluate()) {
     // The app bar's back button closes the screen being crawled.
     if (e.findAncestorWidgetOfExactType<BackButton>() != null) continue;
@@ -315,7 +319,9 @@ const defaultSkip = <String>{
 const defaultSkipKeys = <Key>{};
 
 /// Crawls the screen currently shown. [restore] brings the screen back when
-/// a tap replaced it without pushing a route (e.g. switched a tab).
+/// a tap replaced it without pushing a route (e.g. switched a tab). With
+/// [within], only what is inside it is tapped and scrolled: a panel that
+/// shares the screen with a page crawled already.
 Future<ScreenReport> crawlScreen(
   WidgetTester tester,
   String screen, {
@@ -324,6 +330,7 @@ Future<ScreenReport> crawlScreen(
   Future<void> Function()? restore,
   int maxTaps = 45,
   bool scroll = true,
+  Finder? within,
 }) async {
   final report = ScreenReport(screen);
   crawlReports.add(report);
@@ -360,10 +367,14 @@ Future<ScreenReport> crawlScreen(
             size,
             skipLabels,
             allSkipKeys,
+            within,
           ).where((t) => !done.contains(t.key)).toList();
       if (todo.isEmpty) {
         if (!scroll || scrolls >= 8) break;
-        final scrollables = find.byType(Scrollable).hitTestable();
+        final all = find.byType(Scrollable);
+        final scrollables =
+            (within == null ? all : find.descendant(of: within, matching: all))
+                .hitTestable();
         if (scrollables.evaluate().isEmpty) break;
         final before = _fingerprint();
         await tester.drag(

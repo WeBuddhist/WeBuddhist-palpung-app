@@ -408,7 +408,6 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(ReaderConstants.scrollDebounce, () {
       _checkPaginationThresholds();
-      _reportReading();
       _rememberReadingPlaces();
       _followScroll();
       _keepLiveVerseInView();
@@ -1407,58 +1406,6 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
           (_skippedSegmentIds[index] ??= {}).add(fromSegmentId);
           _checkPaginationThresholds();
         });
-  }
-
-  /// Which texts are on screen, and the deepest line of each, for their
-  /// sessions' reading time and depth.
-  void _reportReading() {
-    if (!mounted) return;
-    final positions = _itemPositionsListener.itemPositions.value;
-    if (positions.isEmpty) return;
-    final entries = _drawnEntries();
-    // Per source: the deepest verse on screen, and the top one.
-    final furthest = <int, Segment>{};
-    final top = <int, Segment>{};
-    final onScreen = <ReaderParams>{};
-    for (final position in positions) {
-      if (position.index >= entries.length) continue;
-      if (position.itemTrailingEdge <= 0 || position.itemLeadingEdge >= 1) {
-        continue;
-      }
-      final entry = entries[position.index];
-      final segment = entry.item?.segment;
-      // A title alone does not count, unless the page is all this text's.
-      if (segment != null ||
-          (entry.item != null && widget.sources.length == 1)) {
-        onScreen.add(widget.sources[entry.source]);
-      }
-      if (segment == null) continue;
-      final number = segment.segmentNumber;
-      if (number > (furthest[entry.source]?.segmentNumber ?? 0)) {
-        furthest[entry.source] = segment;
-      }
-      final first = top[entry.source];
-      if (first == null || number < first.segmentNumber) {
-        top[entry.source] = segment;
-      }
-    }
-    // A text the page shows twice has one reader, on screen in either place.
-    for (final params in widget.sources.take(_startedCount).toSet()) {
-      ref
-          .read(readerNotifierProvider(params).notifier)
-          .setOnScreen(onScreen.contains(params));
-    }
-    furthest.forEach((source, segment) {
-      final notifier = ref.read(
-        readerNotifierProvider(widget.sources[source]).notifier,
-      );
-      final first = top[source];
-      if (first != null) notifier.markSegmentSeen(first.segmentId);
-      notifier.markSegmentReached(
-        segment.segmentNumber,
-        segmentId: segment.segmentId,
-      );
-    });
   }
 
   // ─── Secondary stream ────────────────────────────────────────────────────

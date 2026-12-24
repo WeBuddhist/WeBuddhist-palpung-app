@@ -12,9 +12,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/config/router/app_router.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/features/practice/presentation/widgets/bookmark_card.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_actions/reader_verse_sheet.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/interlinear_segment_item.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_sections_pill.dart';
+import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_sections_sheet.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/segment_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -102,6 +104,11 @@ void main() {
       await tapIt(tester, pill, settle: 2);
     }
 
+    // A row of the list, not its close button.
+    final sectionRow = find.descendant(
+      of: find.byType(ReaderSectionsSheet),
+      matching: find.byType(InkWell),
+    );
     await openSections();
     await shot('crawl-reader-sections');
     await crawlScreen(
@@ -110,6 +117,83 @@ void main() {
       restore: openSections,
       maxTaps: 12,
     );
+
+    // The sheet under a verse, tab by tab: what each lists, and the verse's
+    // Copy, Bookmark and Share.
+    final tabBar = find.byType(ReaderResourceTabBar);
+    ReaderResourceTabBar tabsShown() =>
+        tester.widget<ReaderResourceTabBar>(tabBar);
+    Future<void> openVerse() async {
+      if (topLocation() == path && verseSheet.evaluate().isNotEmpty) return;
+      // A title or a colophon has nothing about it: past the verses on
+      // screen, the second section, the praises themselves, is tried.
+      for (var round = 0; round < 2; round++) {
+        await openText();
+        if (round == 1) {
+          await openSections();
+          await tapIt(tester, sectionRow.at(1), settle: 2);
+          await openText();
+        }
+        for (var i = 0; i < 4; i++) {
+          final shown = verse.hitTestable();
+          if (shown.evaluate().length <= i) break;
+          await tester.tap(shown.at(i), warnIfMissed: false);
+          await waitFor(tester, verseSheet, reason: 'the sheet of a verse');
+          await wait(tester, 2.5);
+          if (tabsShown().tabs.isNotEmpty) return;
+          await openText();
+        }
+      }
+      fail('none of the verses tried has a commentary, version or video');
+    }
+
+    await openVerse();
+    final tabs = tabsShown().tabs;
+    for (final tab in tabs) {
+      Future<void> openTab() async {
+        await openVerse();
+        if (tabs.length < 2 || tabsShown().selected == tab) return;
+        await tapIt(
+          tester,
+          find.descendant(
+            of: tabBar,
+            matching: find.text(tabsShown().labelOf(tab)),
+          ),
+          settle: 2,
+        );
+        expect(tabsShown().selected, tab);
+      }
+
+      await openTab();
+      await shot('crawl-reader-verse-${tab.name}');
+      await crawlScreen(
+        tester,
+        'Reader verse: ${tab.name}',
+        // Bookmark is a switch: tapped once, below.
+        skip: {'Bookmark'},
+        restore: openTab,
+        maxTaps: 15,
+        within: verseSheet,
+      );
+    }
+
+    // A bookmarked verse opens its text from Bookmarks.
+    await openVerse();
+    await tapIt(
+      tester,
+      find.descendant(of: verseSheet, matching: find.byTooltip('Bookmark')),
+      settle: 2,
+    );
+    router.go(AppRoutes.home);
+    await wait(tester, 1);
+    unawaited(router.push('/practice/bookmarks'));
+    final bookmark = find.byType(BookmarkCard);
+    await waitFor(tester, bookmark, timeout: 20, reason: 'the bookmark');
+    await shot('crawl-reader-bookmarks');
+    await tapIt(tester, bookmark, settle: 2);
+    await waitFor(tester, verse, timeout: 40, reason: 'the bookmarked text');
+    // It keeps the translation's edition when one was on screen.
+    expect(topLocation(), startsWith('/reader/'));
 
     expect(crawlErrors(), isEmpty, reason: 'taps that threw or overflowed');
   }, timeout: const Timeout(Duration(minutes: 20)));

@@ -31,10 +31,8 @@ import 'package:flutter_pecha/features/reader/presentation/providers/reader_seco
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_stored_transliteration_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_whole_text_provider.dart';
-import 'package:flutter_pecha/features/reader/presentation/utils/reader_analytics.dart';
 import 'package:flutter_pecha/features/texts/presentation/providers/texts_provider.dart';
 import 'package:flutter_pecha/features/texts/presentation/providers/use_case_providers.dart';
-import 'package:flutter_pecha/features/texts/data/models/section.dart';
 import 'package:flutter_pecha/features/texts/data/models/segment.dart';
 import 'package:flutter_pecha/features/texts/data/models/text/reader_response.dart';
 import 'package:flutter_pecha/features/texts/data/models/text_detail.dart';
@@ -101,33 +99,15 @@ class ReaderParams {
 }
 
 /// Notifier for managing reader state
-class ReaderNotifier extends StateNotifier<ReaderState>
-    with WidgetsBindingObserver {
+class ReaderNotifier extends StateNotifier<ReaderState> {
   final Ref _ref;
   final ReaderParams _params;
   final SectionFlattenerService _flattener;
   final SectionMergerService _merger;
-  final ReaderAnalytics _analytics;
-  final _session = ReaderSessionTracker();
   final _logger = AppLogger('ReaderNotifier');
 
   Timer? _highlightTimer;
-  Timer? _backgroundTimer;
   bool _isDisposed = false;
-  int _pagesFetched = 0;
-
-  /// The opened text, held until it is on screen and `reader_opened` is
-  /// sent. A page of several texts loads them all ahead of the reading.
-  TextDetail? _openedText;
-  bool _openTracked = false;
-
-  /// Whether the page shows this text now, and whether it ever has.
-  bool _onScreen = false;
-  bool _wasOnScreen = false;
-
-  /// `reader_page_loaded` events of pages fetched before the text was first
-  /// on screen. Dropped with the reader when it never is.
-  final List<VoidCallback> _heldPageLoads = [];
 
   /// Tracks the `versionId` used for the current/last fetch so we can decide
   /// when a settings change actually warrants a reload. Starts `null` —
@@ -155,19 +135,16 @@ class ReaderNotifier extends StateNotifier<ReaderState>
     required ReaderParams params,
     SectionFlattenerService? flattener,
     SectionMergerService? merger,
-    ReaderAnalytics? analytics,
   }) : _ref = ref,
        _params = params,
        _flattener = flattener ?? const SectionFlattenerService(),
        _merger = merger ?? SectionMergerService(),
-       _analytics = analytics ?? ref.read(readerAnalyticsProvider),
        super(ReaderState.initial(params.textId)) {
     _ref.listen<ReaderDualLayoutSettings>(
       readerDualSettingsProvider(params.settingsScope),
       _onDualSettingsChanged,
       fireImmediately: false,
     );
-    WidgetsBinding.instance.addObserver(this);
     Future<void>(_initialize).whenComplete(_firstLoad.complete);
   }
 
@@ -284,9 +261,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
         hasNextPage: response.hasNextPage,
         hasPreviousPage: window.hasPreviousPage,
       );
-      // The edition the user opened, not the original it is shown under.
-      _openedText = state.openedText ?? response.textDetail;
-      _trackOpened();
       _keepOffline(response.content.id);
 
       // `version_id` in this API is just the loaded text's id. Capture it so
@@ -716,8 +690,7 @@ class ReaderNotifier extends StateNotifier<ReaderState>
   Future<ReaderResponse> _fetchWhole() async {
     final detailsTextId = await _resolveDetailsTextId();
     final language = _params.language?.trim();
-    final stopwatch = Stopwatch()..start();
-    final response = await _ref
+    return _ref
         .read(readerWholeTextDownloadsProvider)
         .fetch(
           wholeTextParams(
@@ -726,8 +699,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
                 (language != null && language.isNotEmpty) ? language : null,
           ),
         );
-    _trackPageLoaded(response, stopwatch.elapsedMilliseconds);
-    return response;
   }
 
   /// Records whether [window] is the whole text, and holds it whole for
@@ -1010,7 +981,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
       language: (language != null && language.isNotEmpty) ? language : null,
     );
 
-    final stopwatch = Stopwatch()..start();
     final Either<Failure, ReaderResponse> result;
     try {
       result = await _ref.read(textDetailsFutureProvider(params).future);
@@ -1018,7 +988,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
       _ref.invalidate(textDetailsFutureProvider(params));
       rethrow;
     }
-    stopwatch.stop();
     return result.fold(
       (failure) {
         // The provider keeps its result for the session. Drop the failure so
@@ -1026,168 +995,7 @@ class ReaderNotifier extends StateNotifier<ReaderState>
         _ref.invalidate(textDetailsFutureProvider(params));
         throw Exception('Failed to fetch content: ${failure.message}');
       },
-      (response) {
-        _trackPageLoaded(response, stopwatch.elapsedMilliseconds);
-        return response;
-      },
-    );
-  }
-
-  /// The page tells whether this text is on screen. Only a text that has
-  /// been counts as opened, and its session runs only while it is: a page of
-  /// several texts loads the ones further down, read or not.
-  void setOnScreen(bool onScreen) {
-    if (_isDisposed) return;
-    _onScreen = onScreen;
-    if (!onScreen) {
-      _session.offScreen();
-      return;
-    }
-    if (_session.isActive) {
-      _session.onScreen();
-    } else {
-      _session.start();
-    }
-    if (_wasOnScreen) return;
-    _wasOnScreen = true;
-    for (final send in _heldPageLoads) {
-      send();
-    }
-    _heldPageLoads.clear();
-    _trackOpened();
-  }
-
-  /// Fired once, when the text is loaded and on screen, so its title,
-  /// language and version are known.
-  void _trackOpened() {
-    final textDetail = _openedText;
-    if (_openTracked || !_wasOnScreen || textDetail == null) return;
-    _openTracked = true;
-    final layout = readerLayoutFor(
-      _ref.read(readerDualSettingsProvider(_params.settingsScope)),
-    );
-    _analytics.readerOpened(
-      textId: _params.textId,
-      textTitle: textDetail.title,
-      source:
-          (_params.navigationContext?.fromBookmarks ?? false)
-              ? ReaderOpenSource.bookmark
-              : readerOpenSourceFor(_params.navigationContext?.source),
-      language: textDetail.language,
-      versionId: textDetail.id,
-      script: _ref.read(
-        readerOriginalScriptPickProvider(
-          ReaderScriptScope(
-            scope: _params.settingsScope,
-            language: textDetail.language,
-          ),
-        ),
-      ),
-      layout: layout,
-      entrySegment: _params.segmentId,
-    );
-  }
-
-  void _trackPageLoaded(ReaderResponse response, int loadMs) {
-    if (_isDisposed) return;
-    final pageNumber = ++_pagesFetched;
-    final segmentCount = _countSegments(response.content.sections);
-    void send() {
-      _session.pageLoaded();
-      _analytics.readerPageLoaded(
-        textId: _params.textId,
-        pageNumber: pageNumber,
-        segmentCount: segmentCount,
-        loadMs: loadMs,
-      );
-    }
-
-    if (_wasOnScreen) {
-      send();
-    } else {
-      _heldPageLoads.add(send);
-    }
-  }
-
-  int _countSegments(List<Section> sections) {
-    var count = 0;
-    for (final section in sections) {
-      count += section.segments.length;
-      count += _countSegments(section.sections ?? const []);
-    }
-    return count;
-  }
-
-  /// The deepest segment scrolled into view, for the session summary.
-  void markSegmentReached(int segmentNumber, {String? segmentId}) {
-    if (_isDisposed) return;
-    _session.segmentReached(segmentNumber, segmentId: segmentId);
-  }
-
-  /// The top segment on screen. The session keeps the first one as where
-  /// its reading started.
-  void markSegmentSeen(String segmentId) {
-    if (_isDisposed) return;
-    _session.segmentSeen(segmentId);
-  }
-
-  /// Counts a verse sheet tab shown for [segmentId]
-  /// (`reader_resources_opened`).
-  void _trackResourcesOpened(
-    String segmentId,
-    ReaderResourceTab tab,
-    ReaderPanelTrigger trigger,
-  ) {
-    if (_isDisposed) return;
-    _analytics.resourcesOpened(
-      textId: _params.textId,
-      segmentId: segmentId,
-      tab: tab,
-      trigger: trigger,
-    );
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    switch (state) {
-      case AppLifecycleState.resumed:
-        _onForeground();
-      case AppLifecycleState.hidden:
-      case AppLifecycleState.paused:
-        _onBackground();
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.detached:
-        break;
-    }
-  }
-
-  /// Out of sight: the session ends unless the app is back within the grace.
-  void _onBackground() {
-    _session.background();
-    _backgroundTimer?.cancel();
-    _backgroundTimer = Timer(ReaderSessionTracker.backgroundGrace, _endSession);
-  }
-
-  /// A suspended app fires the timer late, so the grace is checked here too.
-  void _onForeground() {
-    _backgroundTimer?.cancel();
-    if (_session.backgroundedFor >= ReaderSessionTracker.backgroundGrace) {
-      _endSession();
-    }
-    if (_session.isActive) {
-      _session.foreground();
-    } else if (_onScreen) {
-      _session.start();
-    }
-  }
-
-  void _endSession() {
-    final summary = _session.end();
-    if (summary == null) return;
-    _analytics.readerSessionEnded(
-      textId: _params.textId,
-      session: summary,
-      segmentsTotal: state.totalSegments,
+      (response) => response,
     );
   }
 
@@ -1371,7 +1179,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
       return;
     }
     final opening = !state.hasSelection;
-    final carriedTab = state.resourceTab;
     state = state.copyWith(
       selectedSegment: segment,
       // The sheet opens at its default height, and keeps the height the
@@ -1381,16 +1188,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
       translationSegmentId: state.isTranslationOpen ? segment.segmentId : null,
       videosSegmentId: state.isVideosOpen ? segment.segmentId : null,
     );
-    // The open tab now shows this verse's items. Following the scroll
-    // ([followVerse]) is left out: it moves on every verse scrolled past,
-    // which is not the person choosing to look.
-    if (carriedTab != null && !followed) {
-      _trackResourcesOpened(
-        segment.segmentId,
-        carriedTab,
-        ReaderPanelTrigger.verseTapped,
-      );
-    }
   }
 
   /// Moves the open sheet to [segment], the verse scrolled to the top of
@@ -1461,19 +1258,13 @@ class ReaderNotifier extends StateNotifier<ReaderState>
             ? ReaderResourceTab.rootText
             : null;
     if (tab != null) {
-      openResourceTab(segmentId, tab, trigger: ReaderPanelTrigger.auto);
+      openResourceTab(segmentId, tab);
     }
     return tab;
   }
 
   /// Shows [tab] of [segmentId]'s sheet in place of the open one.
-  /// [trigger] says what opened it, for `reader_resources_opened`.
-  void openResourceTab(
-    String segmentId,
-    ReaderResourceTab tab, {
-    ReaderPanelTrigger trigger = ReaderPanelTrigger.tap,
-  }) {
-    _trackResourcesOpened(segmentId, tab, trigger);
+  void openResourceTab(String segmentId, ReaderResourceTab tab) {
     switch (tab) {
       case ReaderResourceTab.commentary:
         openCommentary(segmentId);
@@ -1503,21 +1294,11 @@ class ReaderNotifier extends StateNotifier<ReaderState>
     final item = _params.navigationContext?.currentItem;
     if ((item?.autoOpenCommentary ?? false) && hasCommentaries) {
       openCommentary(segmentId);
-      _trackResourcesOpened(
-        segmentId,
-        ReaderResourceTab.commentary,
-        ReaderPanelTrigger.plan,
-      );
       return true;
     }
     if ((item?.autoOpenTranslation ?? false) && hasVersions) {
       // Root text stays closed.
       openTranslation(segmentId);
-      _trackResourcesOpened(
-        segmentId,
-        ReaderResourceTab.versions,
-        ReaderPanelTrigger.plan,
-      );
       return true;
     }
     return false;
@@ -1683,9 +1464,6 @@ class ReaderNotifier extends StateNotifier<ReaderState>
     if (_heldWholeTextId != null) _wholeTexts?.release(_heldWholeTextId!);
     if (_offlineEditionId != null) _offlineStore?.release(_offlineEditionId!);
     _highlightTimer?.cancel();
-    _backgroundTimer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    _endSession();
     super.dispose();
   }
 }

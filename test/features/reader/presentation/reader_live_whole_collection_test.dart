@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_pecha/core/analytics/analytics_events.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
@@ -13,7 +12,6 @@ import 'package:flutter_pecha/features/reader/presentation/providers/reader_noti
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_secondary_content_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_whole_text_provider.dart';
-import 'package:flutter_pecha/features/reader/presentation/utils/reader_analytics.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_content_part.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_live_follow.dart';
 import 'package:flutter_pecha/features/recitation/data/datasource/recitation_live_client.dart';
@@ -33,7 +31,6 @@ import 'package:fpdart/fpdart.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-import '../../../core/analytics/recording_analytics_service.dart';
 import '../fakes/fake_local_storage.dart';
 import '../fakes/fake_reader_settings_datasource.dart';
 
@@ -193,7 +190,7 @@ class _Page {
 /// at a time whatever is asked. With [fetchedAhead], the collection is
 /// fetched ahead and in before the page opens, as from the event's page.
 /// Without [connect], the room sends nothing yet. [onFrame] runs after
-/// every frame pumped. [analytics] records what the page tracks.
+/// every frame pumped.
 Future<_Page> _pumpCollection(
   WidgetTester tester,
   Map<String, int> texts, {
@@ -205,7 +202,6 @@ Future<_Page> _pumpCollection(
   Set<String> pagesOnly = const {},
   bool fetchedAhead = false,
   bool connect = true,
-  RecordingAnalyticsService? analytics,
   void Function()? onFrame,
 }) async {
   final channel = _FakeChannel();
@@ -263,10 +259,6 @@ Future<_Page> _pumpCollection(
       }),
       recitationLiveProvider.overrideWith((ref, id) => live),
       readerPendingFontsProvider.overrideWithValue(() async {}),
-      if (analytics != null)
-        readerAnalyticsProvider.overrideWithValue(
-          ReaderAnalytics(analytics, isOffline: () => false),
-        ),
     ],
   );
   final sources = [
@@ -425,42 +417,6 @@ void main() {
       expect(page.fetches.length, fetched);
       expect(page.live.state.isFollowing, isTrue);
       await page.close(tester);
-    });
-
-    testWidgets('only the texts that were on screen count as opened and read', (
-      tester,
-    ) async {
-      final analytics = RecordingAnalyticsService();
-      List<Object?> textsOf(String event) => [
-        for (final e in analytics.events)
-          if (e.name == event) e.properties['text_id'],
-      ];
-      final page = await _pumpCollection(
-        tester,
-        five,
-        text: 'E',
-        verse: 50,
-        analytics: analytics,
-      );
-      await _settle(tester);
-      // All five are in, and one is read.
-      expect({for (final f in page.fetches) f.textId}, five.keys.toSet());
-      expect(textsOf(AnalyticsEvents.readerOpened), ['E']);
-      expect(textsOf(AnalyticsEvents.readerPageLoaded), ['E']);
-
-      page.send(_position('A', 30, revision: 10));
-      await _settle(tester);
-      expect(textsOf(AnalyticsEvents.readerOpened), ['E', 'A']);
-
-      await page.close(tester);
-      expect(
-        textsOf(AnalyticsEvents.readerSessionEnded),
-        unorderedEquals(['A', 'E']),
-      );
-      for (final e in analytics.events) {
-        if (e.name != AnalyticsEvents.readerSessionEnded) continue;
-        expect(e.properties['max_segment_number'], greaterThan(0));
-      }
     });
 
     testWidgets('shows how many texts are in while they come', (tester) async {

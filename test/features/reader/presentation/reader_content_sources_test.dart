@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_pecha/core/analytics/analytics_events.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
-import 'package:flutter_pecha/features/reader/presentation/utils/reader_analytics.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_content_part.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/segment_item.dart';
 import 'package:flutter_pecha/features/texts/data/models/section.dart';
@@ -20,7 +18,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-import '../../../core/analytics/recording_analytics_service.dart';
 import '../fakes/fake_local_storage.dart';
 import '../fakes/fake_reader_settings_datasource.dart';
 
@@ -119,7 +116,6 @@ Future<List<TextDetailsParams>> _pump(
   WidgetTester tester,
   List<ReaderParams> sources, {
   Set<String> failing = const {},
-  RecordingAnalyticsService? analytics,
 }) async {
   final fetches = <TextDetailsParams>[];
   await tester.pumpWidget(
@@ -138,10 +134,6 @@ Future<List<TextDetailsParams>> _pump(
           }
           return Right<Failure, ReaderResponse>(_page(params));
         }),
-        if (analytics != null)
-          readerAnalyticsProvider.overrideWithValue(
-            ReaderAnalytics(analytics, isOffline: () => false),
-          ),
       ],
       child: MaterialApp(
         locale: const Locale('en'),
@@ -274,39 +266,6 @@ void main() {
       );
     },
   );
-
-  testWidgets('a text loaded below the screen counts once scrolled to', (
-    tester,
-  ) async {
-    _totals = {'A': 7, 'B': 12};
-    final analytics = RecordingAnalyticsService();
-    List<Object?> textsOf(String event) => [
-      for (final e in analytics.events)
-        if (e.name == event) e.properties['text_id'],
-    ];
-    final fetches = await _pump(
-      tester,
-      _sources(_ids('A', 1, 7), _ids('B', 1, 12)),
-      analytics: analytics,
-    );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect({for (final f in fetches) f.textId}, {'A', 'B'});
-    expect(textsOf(AnalyticsEvents.readerOpened), ['A']);
-
-    for (var i = 0; i < 12 && _verse('B-3').evaluate().isEmpty; i++) {
-      await tester.drag(
-        find.byType(ScrollablePositionedList),
-        const Offset(0, -400),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    await tester.pump(const Duration(seconds: 1));
-    expect(textsOf(AnalyticsEvents.readerOpened), ['A', 'B']);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(minutes: 1));
-  });
 
   testWidgets('a failed source does not hold back the sources after it', (
     tester,
