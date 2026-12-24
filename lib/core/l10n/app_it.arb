@@ -3503,5 +3503,9 @@
   "onboarding_invited_title": "Hai ricevuto un invito a questo evento",
   "onboarding_invited_subtitle": "Il link che hai aperto è per questo evento.",
   "onboarding_choose_another_event": "Scegli un altro evento",
-  "onboarding_event_over": "Questo evento è terminato."
+  "onboarding_event_over": "Questo evento è terminato.",
+  "connect_event_join_in_person": "Partecipa di persona",
+  "connect_event_join_online": "Partecipa online",
+  "event_room_day": "Giorno {day}",
+  "event_room_day_empty": "Niente in questo giorno"
 }

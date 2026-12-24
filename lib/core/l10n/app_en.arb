@@ -3711,5 +3711,26 @@
   "onboarding_event_over": "This event has ended.",
   "@onboarding_event_over": {
     "description": "Onboarding: message when the event someone tapped, or came for from a link, is over."
+  },
+  "connect_event_join_in_person": "Join in person",
+  "@connect_event_join_in_person": {
+    "description": "Event page button: joins the event as someone at the venue and opens it at once"
+  },
+  "connect_event_join_online": "Join online",
+  "@connect_event_join_online": {
+    "description": "Event page button: joins the event as someone following online and opens it at once"
+  },
+  "event_room_day": "Day {day}",
+  "@event_room_day": {
+    "description": "Tab inside a joined event that shows a day's tasks: Day 9. Keep it very short.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "event_room_day_empty": "Nothing on this day",
+  "@event_room_day_empty": {
+    "description": "Inside a joined event, in place of the task list on a day that has no tasks"
   }
 }

@@ -6220,4 +6220,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'This event has ended.';
+
+  @override
+  String get connect_event_join_in_person => 'Join in person';
+
+  @override
+  String get connect_event_join_online => 'Join online';
+
+  @override
+  String event_room_day(int day) {
+    return 'Day $day';
+  }
+
+  @override
+  String get event_room_day_empty => 'Nothing on this day';
 }

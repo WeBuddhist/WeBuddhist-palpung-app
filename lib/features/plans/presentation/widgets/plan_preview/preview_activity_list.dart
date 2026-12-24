@@ -45,6 +45,11 @@ class PreviewActivityList extends ConsumerWidget {
   /// calls this instead of opening the counter.
   final VoidCallback? onPracticeLocked;
 
+  /// Inside an event room: opens [taskId]'s text in its own tab and returns
+  /// true, or returns false to open it here. The live recitation is then
+  /// that tab's to follow, so a text opened here stays where it is.
+  final bool Function(String taskId)? onOpenTask;
+
   const PreviewActivityList({
     super.key,
     required this.language,
@@ -58,6 +63,7 @@ class PreviewActivityList extends ConsumerWidget {
     this.eventId,
     this.isOnlineAttendee = false,
     this.onPracticeLocked,
+    this.onOpenTask,
   });
 
   List<PlanTasksModel> get _sortedTasks {
@@ -213,6 +219,8 @@ class PreviewActivityList extends ConsumerWidget {
       return;
     }
 
+    if (!autoPlay && (onOpenTask?.call(task.id) ?? false)) return;
+
     final collections = await loadPlanGroupCollectionsToOpen(
       ref,
       PlanSubtaskNavigation.groupCollectionIdsForPlanTasks(tasks),
@@ -245,7 +253,7 @@ class PreviewActivityList extends ConsumerWidget {
       autoPlay: autoPlay,
       dayAudioUrl: dayAudioUrl,
       eventId: eventId,
-      isOnlineAttendee: isOnlineAttendee,
+      isOnlineAttendee: isOnlineAttendee || onOpenTask != null,
     );
 
     PlanNavigator.push(context, target, navigationContext);

@@ -6300,4 +6300,18 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'ဤပွဲ ပြီးဆုံးသွားပါပြီ။';
+
+  @override
+  String get connect_event_join_in_person => 'ကိုယ်တိုင်တက်ရောက်ရန်';
+
+  @override
+  String get connect_event_join_online => 'အွန်လိုင်းမှ ပါဝင်ရန်';
+
+  @override
+  String event_room_day(int day) {
+    return 'ရက် $day';
+  }
+
+  @override
+  String get event_room_day_empty => 'ဤရက်တွင် ဘာမျှမရှိပါ';
 }

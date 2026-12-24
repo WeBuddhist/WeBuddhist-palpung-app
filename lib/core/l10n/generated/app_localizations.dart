@@ -10764,6 +10764,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This event has ended.'**
   String get onboarding_event_over;
+
+  /// Event page button: joins the event as someone at the venue and opens it at once
+  ///
+  /// In en, this message translates to:
+  /// **'Join in person'**
+  String get connect_event_join_in_person;
+
+  /// Event page button: joins the event as someone following online and opens it at once
+  ///
+  /// In en, this message translates to:
+  /// **'Join online'**
+  String get connect_event_join_online;
+
+  /// Tab inside a joined event that shows a day's tasks: Day 9. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String event_room_day(int day);
+
+  /// Inside a joined event, in place of the task list on a day that has no tasks
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this day'**
+  String get event_room_day_empty;
 }
 
 class _AppLocalizationsDelegate

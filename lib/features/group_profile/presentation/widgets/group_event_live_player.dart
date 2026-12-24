@@ -63,6 +63,10 @@ class GroupEventLiveHeader extends ConsumerStatefulWidget {
   /// stream is a recording by then, not something to show as live.
   final bool showsStream;
 
+  /// Plays without sound until [onUnmute], for someone in the hall.
+  final bool muted;
+  final VoidCallback? onUnmute;
+
   const GroupEventLiveHeader({
     super.key,
     required this.eventId,
@@ -72,6 +76,8 @@ class GroupEventLiveHeader extends ConsumerStatefulWidget {
     this.notStartedBackground,
     this.replay,
     this.showsStream = true,
+    this.muted = false,
+    this.onUnmute,
   });
 
   @override
@@ -80,14 +86,6 @@ class GroupEventLiveHeader extends ConsumerStatefulWidget {
 }
 
 class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
-  // The stream link is often attached after the start time, so keep asking
-  // while the event is on.
-  static const _retryInterval = Duration(seconds: 30);
-
-  // A language can be added, or a new session's link take over, while a
-  // stream plays.
-  static const _languagesInterval = Duration(minutes: 2);
-
   GroupEventLiveStream? _stream;
 
   /// The language [_stream] was fetched for. While another language loads,
@@ -95,105 +93,9 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
   String? _streamLanguage;
   String _groupId = '';
   DateTime? _startsAt;
-  DateTime? _endsAt;
-  Timer? _retry;
-
-  /// Refreshes the stream link and the language list while a stream plays.
-  Timer? _languagesRefresh;
-  Duration? _languagesRefreshIn;
-
-  /// Fires at the start, when the retry window opens. The header owns it,
-  /// not the countdown card, so a replay hiding the card still gets there.
-  Timer? _startCheck;
-  DateTime? _startCheckAt;
 
   GroupEventLanguageKey get _key =>
       (eventId: widget.eventId, language: widget.language);
-
-  @override
-  void dispose() {
-    _retry?.cancel();
-    _languagesRefresh?.cancel();
-    _startCheck?.cancel();
-    super.dispose();
-  }
-
-  /// Polls the link in the stream language and the event's language list
-  /// together: before the start neither has a link yet, and a stream only
-  /// in another language is found through the list.
-  void _refresh() {
-    if (!mounted) return;
-    ref.invalidate(groupEventInLanguageProvider(_key));
-    ref.invalidate(groupEventAllLanguagesProvider(widget.eventId));
-  }
-
-  /// Whether the stream link can still turn up at [now]: from the start until
-  /// the event ends. Outside that window a poll only costs requests — an
-  /// event that ended last month is never going to get a link.
-  bool _inLiveWindow(DateTime now) {
-    final start = _startsAt;
-    if (start == null || now.isBefore(start)) return false;
-    return now.isBefore(_endsAt ?? start.add(GroupEventLiveUtils.liveGrace));
-  }
-
-  void _syncRetry({required bool waiting}) {
-    if (!waiting) {
-      _retry?.cancel();
-      _retry = null;
-      return;
-    }
-    _retry ??= Timer.periodic(_retryInterval, (_) {
-      // Stop on our own once the window closes; nothing else rebuilds us.
-      if (_inLiveWindow(DateTime.now())) {
-        _refresh();
-      } else {
-        _syncRetry(waiting: false);
-      }
-    });
-  }
-
-  /// Keeps the stream link and the language list current while a stream
-  /// plays, when [_syncRetry] is not polling: a multi-day event adds a link
-  /// for each session, and the newest one takes over (the player swaps to
-  /// it). Sooner while the list is not known: without it there is no
-  /// language menu.
-  void _syncLanguagesRefresh({required bool playing, required bool known}) {
-    if (!playing) {
-      _languagesRefresh?.cancel();
-      _languagesRefresh = null;
-      _languagesRefreshIn = null;
-      return;
-    }
-    final interval = known ? _languagesInterval : _retryInterval;
-    if (_languagesRefreshIn == interval) return;
-    _languagesRefresh?.cancel();
-    _languagesRefreshIn = interval;
-    _languagesRefresh = Timer.periodic(interval, (_) {
-      if (_inLiveWindow(DateTime.now())) {
-        _refresh();
-      } else {
-        _syncLanguagesRefresh(playing: false, known: known);
-      }
-    });
-  }
-
-  void _syncStartCheck({required bool waiting}) {
-    final start = _startsAt;
-    if (!waiting || start == null || !DateTime.now().isBefore(start)) {
-      _startCheck?.cancel();
-      _startCheck = null;
-      _startCheckAt = null;
-      return;
-    }
-    if (_startCheckAt == start) return;
-    _startCheck?.cancel();
-    _startCheckAt = start;
-    _startCheck = Timer(start.difference(DateTime.now()), () {
-      _startCheck = null;
-      _startCheckAt = null;
-      _refresh();
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +107,6 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
       _streamLanguage = widget.language;
       _groupId = event.groupId;
       _startsAt = event.startDate;
-      _endsAt = GroupEventLiveUtils.liveEndOf(event);
     });
 
     final stream = widget.showsStream ? _stream : null;
@@ -219,16 +120,6 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
         (eventAsync.isLoading && !eventAsync.hasValue) ||
         (stream == null && languages.isLoading && !languages.hasValue);
     final startsAt = _startsAt;
-    // Keep asking for the stream link while a replay plays: once it turns
-    // up, the page returns to the live stream on its own.
-    final waiting = stream == null && !fetching;
-    _syncStartCheck(waiting: waiting);
-    final inLiveWindow = _inLiveWindow(DateTime.now());
-    _syncRetry(waiting: waiting && inLiveWindow);
-    _syncLanguagesRefresh(
-      playing: stream != null && inLiveWindow,
-      known: languages.hasValue,
-    );
 
     final Widget child;
     if (replay != null) {
@@ -240,6 +131,8 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
         isReplay: true,
         subtitle: replay.title,
         audioOnly: widget.audioOnly,
+        muted: widget.muted,
+        onUnmute: widget.onUnmute,
       );
     } else if (stream != null) {
       child = GroupEventLivePlayer(
@@ -249,6 +142,8 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
         isLive: stream.isLive,
         subtitle: stream.subtitle,
         audioOnly: widget.audioOnly,
+        muted: widget.muted,
+        onUnmute: widget.onUnmute,
         language: _streamLanguage,
         isSwitching: fetching,
       );
@@ -462,6 +357,11 @@ class GroupEventLivePlayer extends StatefulWidget {
   /// The language this stream is in, for the live analytics.
   final String? language;
 
+  /// Plays without sound, with a button over the video that calls
+  /// [onUnmute]. The page decides: it clears [muted] in answer.
+  final bool muted;
+  final VoidCallback? onUnmute;
+
   const GroupEventLivePlayer({
     super.key,
     required this.videoId,
@@ -473,6 +373,8 @@ class GroupEventLivePlayer extends StatefulWidget {
     this.isSwitching = false,
     this.isReplay = false,
     this.language,
+    this.muted = false,
+    this.onUnmute,
   });
 
   @override
@@ -537,9 +439,13 @@ JSON.stringify((function () {
 
   /// Silent while a prayer request is recorded over it, so the stream isn't
   /// recorded too; the stream itself keeps going.
-  void _onMicrophoneInUse() {
+  void _onMicrophoneInUse() => _syncSound();
+
+  /// Matches the player's sound to [GroupEventLivePlayer.muted] and the
+  /// microphone. A player that is not ready yet gets it once it is.
+  void _syncSound() {
     if (!_controller.value.isReady) return;
-    if (microphoneInUse.value) {
+    if (widget.muted || microphoneInUse.value) {
       _controller.mute();
     } else {
       _controller.unMute();
@@ -581,8 +487,9 @@ JSON.stringify((function () {
   YoutubePlayerController _createController(String videoId) {
     final controller = YoutubePlayerController(
       initialVideoId: videoId,
-      flags: const YoutubePlayerFlags(
+      flags: YoutubePlayerFlags(
         autoPlay: true,
+        mute: widget.muted,
         controlsVisibleAtStart: false,
         disableDragSeek: true,
         useHybridComposition: true,
@@ -608,9 +515,12 @@ JSON.stringify((function () {
         value.playerState == PlayerState.playing) {
       _endSwitch();
     }
-    // A player that turns ready during a recording starts silent.
-    if (value.isReady && !_isReady && microphoneInUse.value) {
-      _controller.mute();
+    // A player that turns ready during a recording starts silent, and one
+    // unmuted while it loaded starts with sound.
+    if (value.isReady &&
+        !_isReady &&
+        (microphoneInUse.value || widget.muted != _controller.flags.mute)) {
+      _syncSound();
     }
     if (value.isReady == _isReady && value.playerState == _playerState) return;
     setState(() {
@@ -647,6 +557,7 @@ JSON.stringify((function () {
         if (mounted && _fullscreenRoute != null) _fullscreenTick.value++;
       });
     }
+    if (widget.muted != oldWidget.muted) _syncSound();
     if (widget.isLive != oldWidget.isLive) _syncLivePolling();
     final isReady = _controller.value.isReady;
     if (widget.isSwitching && !oldWidget.isSwitching) {
@@ -1069,6 +980,21 @@ player.playVideo();
       ),
       if (_isLiveStream)
         Positioned(top: 10, left: 10, child: _buildLiveBadge()),
+      if (widget.muted && !_showLoader)
+        Positioned(
+          right: 10,
+          bottom: 10,
+          // Above the player's own controls while they show.
+          child: ValueListenableBuilder<YoutubePlayerValue>(
+            valueListenable: _controller,
+            builder: (context, value, child) => AnimatedPadding(
+              duration: const Duration(milliseconds: 200),
+              padding: EdgeInsets.only(bottom: value.isControlsVisible ? 38 : 0),
+              child: child,
+            ),
+            child: _UnmuteButton(onTap: widget.onUnmute),
+          ),
+        ),
     ];
   }
 
@@ -1427,6 +1353,44 @@ class _AudioLiveChip extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Turns on the sound of a video that started without it.
+class _UnmuteButton extends StatelessWidget {
+  final VoidCallback? onTap;
+
+  const _UnmuteButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.7),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(AppAssets.speakerSimpleX, size: 18, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.group_chat_media_unmute,
+                strutStyle: context.tibetanStrutStyle(13, compact: true),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

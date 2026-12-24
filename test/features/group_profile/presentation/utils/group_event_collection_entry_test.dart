@@ -56,7 +56,6 @@ final _collection = GroupRecitationCollection(
 NavigationContext _context({
   String? liveTextId,
   String? liveSegmentId,
-  bool online = false,
   bool readOnly = false,
   Set<String> completed = const {},
 }) => groupEventCollectionNavigationContext(
@@ -66,7 +65,6 @@ NavigationContext _context({
   completionState: GroupRecitationCollectionCompletionState(
     completedChantIds: completed,
   ),
-  isOnlineAttendee: online,
   groupName: 'Sangha',
   liveTextId: liveTextId,
   liveSegmentId: liveSegmentId,
@@ -158,7 +156,7 @@ void main() {
       expect(event.hasPuja, isFalse);
     });
 
-    test('a collection-only event offers the view and practice buttons', () {
+    test('a collection-only event offers the join and practice buttons', () {
       const event = GroupEvent(
         id: 'e1',
         groupId: 'g1',
@@ -166,9 +164,8 @@ void main() {
         groupRecitationCollection: _collectionRef,
       );
       expect(groupEventActionsFor(event, isAttending: false, isPast: false), [
-        GroupEventAction.viewInPerson,
-        GroupEventAction.viewOnline,
-        GroupEventAction.join,
+        GroupEventAction.joinInPerson,
+        GroupEventAction.joinOnline,
       ]);
       expect(groupEventActionsFor(event, isAttending: true, isPast: false), [
         GroupEventAction.practiceInPerson,
@@ -203,12 +200,6 @@ void main() {
       expect(ctx.groupTitle, 'Sangha');
     });
 
-    test('an online attendee leaves live following to the stream', () {
-      final ctx = _context(online: true);
-      expect(ctx.isOnlineAttendee, isTrue);
-      expect(ctx.isLiveRecitation, isFalse);
-    });
-
     test('keeps the live segment only when the first text is live', () {
       expect(
         _context(liveTextId: 't1', liveSegmentId: 's9').targetSegmentId,
@@ -235,7 +226,6 @@ void main() {
         key: _key,
         collection: mixed,
         completionState: const GroupRecitationCollectionCompletionState(),
-        isOnlineAttendee: false,
       );
       expect(ctx.language, 'bo');
       final params = [

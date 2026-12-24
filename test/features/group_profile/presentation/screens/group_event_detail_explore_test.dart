@@ -376,66 +376,64 @@ PlanDetails _planDetails(WidgetTester tester) =>
     tester.widget<PlanDetails>(find.byType(PlanDetails));
 
 void main() {
-  group('a hybrid event explored before joining', () {
-    testWidgets('In-person view opens the plan read-only without enrolling', (
+  group('joining a hybrid event', () {
+    for (final (label, online) in [
+      ('Join in person', false),
+      ('Join online', true),
+    ]) {
+      testWidgets('$label joins and goes straight in', (tester) async {
+        final enrollments = <String>[];
+        final joins = <String>[];
+        await _pumpEventPage(
+          tester,
+          event: _event(format: 'hybrid', isJoined: false),
+          enrollments: enrollments,
+          joins: joins,
+          stream: () => Completer<Either<Failure, GroupEvent>>().future,
+        );
+
+        // Two buttons, and no Join or view besides them.
+        expect(find.text('Join in person'), findsOneWidget);
+        expect(find.text('Join online'), findsOneWidget);
+        expect(find.text('Join'), findsNothing);
+        expect(find.text('In-person view'), findsNothing);
+        expect(find.text('Online view'), findsNothing);
+
+        await _tapAndEnter(tester, label);
+
+        // The button was the choice: nothing more is asked.
+        expect(find.byType(GroupEventParticipationDialog), findsNothing);
+        expect(joins, [_eventId]);
+        expect(enrollments, [_seriesId]);
+        expect(_planDetails(tester).showLiveStream, online);
+        expect(_planDetails(tester).readOnly, isFalse);
+        expect(_planDetails(tester).eventId, _eventId);
+        expect(_planDetails(tester).seriesId, _seriesId);
+        // Online starts with the video, in person with the page alone.
+        expect(
+          find.byType(GroupEventLiveHeader),
+          online ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('Tara of the day'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a single-format event has one button that goes in too', (
       tester,
     ) async {
-      final enrollments = <String>[];
       final joins = <String>[];
       await _pumpEventPage(
         tester,
-        event: _event(format: 'hybrid', isJoined: false),
-        enrollments: enrollments,
+        event: _event(format: 'offline', isJoined: false),
+        enrollments: [],
         joins: joins,
       );
 
-      expect(find.text('Join'), findsOneWidget);
-      await _tapAndEnter(tester, 'In-person view');
+      expect(find.text('Join online'), findsNothing);
+      await _tapAndEnter(tester, 'Join in person');
 
-      // Not asked to pick a format, not joined, not enrolled.
-      expect(find.byType(GroupEventParticipationDialog), findsNothing);
-      expect(joins, isEmpty);
-      expect(enrollments, isEmpty);
-
-      expect(find.byType(PlanDetails), findsOneWidget);
-      expect(_planDetails(tester).readOnly, isTrue);
+      expect(joins, [_eventId]);
       expect(_planDetails(tester).showLiveStream, isFalse);
-      expect(_planDetails(tester).eventId, _eventId);
-      expect(_planDetails(tester).seriesId, _seriesId);
-      // The day's tasks load for someone who is not enrolled, without ticks.
-      expect(find.text('Tara of the day'), findsOneWidget);
-      expect(
-        tester.widget<ActivityList>(find.byType(ActivityList)).readOnly,
-        isTrue,
-      );
-    });
-
-    testWidgets('Online view opens the live layout read-only without '
-        'enrolling', (tester) async {
-      final enrollments = <String>[];
-      final joins = <String>[];
-      await _pumpEventPage(
-        tester,
-        event: _event(format: 'hybrid', isJoined: false),
-        enrollments: enrollments,
-        joins: joins,
-        stream: () => Completer<Either<Failure, GroupEvent>>().future,
-      );
-
-      await _tapAndEnter(tester, 'Online view');
-
-      expect(find.byType(GroupEventParticipationDialog), findsNothing);
-      expect(joins, isEmpty);
-      expect(enrollments, isEmpty);
-
-      expect(_planDetails(tester).readOnly, isTrue);
-      expect(_planDetails(tester).showLiveStream, isTrue);
-      expect(find.byType(GroupEventLiveHeader), findsOneWidget);
-      expect(find.text('Tara of the day'), findsOneWidget);
-      expect(
-        tester.widget<ActivityList>(find.byType(ActivityList)).readOnly,
-        isTrue,
-      );
     });
   });
 

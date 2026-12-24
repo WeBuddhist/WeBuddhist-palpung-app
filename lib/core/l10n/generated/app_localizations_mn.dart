@@ -6293,4 +6293,18 @@ class AppLocalizationsMn extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'Энэ арга хэмжээ дууссан.';
+
+  @override
+  String get connect_event_join_in_person => 'Биечлэн нэгдэх';
+
+  @override
+  String get connect_event_join_online => 'Онлайнаар нэгдэх';
+
+  @override
+  String event_room_day(int day) {
+    return '$day-р өдөр';
+  }
+
+  @override
+  String get event_room_day_empty => 'Энэ өдөр юу ч байхгүй';
 }

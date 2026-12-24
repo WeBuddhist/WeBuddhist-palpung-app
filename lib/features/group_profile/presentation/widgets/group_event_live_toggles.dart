@@ -12,8 +12,8 @@ import 'package:flutter_pecha/features/reader/presentation/style/reader_fonts.da
 
 /// The live top bar, used as an AppBar title with no leading or actions:
 /// [start] (back, Replays) at the start, [toggle] centered on the screen and
-/// [end] (the language pill) at the end. Without [end] the toggle takes the
-/// end itself. The toggle stays put when the language name changes width.
+/// [end] (the language pill) at the end. The toggle stays put when the
+/// language name changes width, or when the pill comes and goes.
 /// It moves aside only when the pill would otherwise run into it, and the
 /// pill's name is cut short only when even that leaves too little room.
 class GroupEventLiveBar extends StatelessWidget {
@@ -70,7 +70,7 @@ class _LiveBarLayout extends MultiChildLayoutDelegate {
 
   static const double _gap = 8;
 
-  /// Space after whatever sits at the end: the pill, or the toggle alone.
+  /// Space after the pill.
   static const double endInset = 12;
 
   @override
@@ -106,11 +106,8 @@ class _LiveBarLayout extends MultiChildLayoutDelegate {
       lowest,
       size.width - endRoom - toggleSize.width,
     );
-    // Centered beside the language pill; at the end when there is none.
-    final toggleX = (endSize == null
-            ? size.width - endInset - toggleSize.width
-            : (size.width - toggleSize.width) / 2)
-        .clamp(lowest, highest);
+    final toggleX =
+        ((size.width - toggleSize.width) / 2).clamp(lowest, highest);
 
     void place(_LiveBarSlot slot, double x, Size child) {
       final left = textDirection == TextDirection.rtl
@@ -131,31 +128,45 @@ class _LiveBarLayout extends MultiChildLayoutDelegate {
       textDirection != oldDelegate.textDirection;
 }
 
-/// Video / audio-only switch for the event live stream.
-class GroupEventMediaToggle extends StatelessWidget {
-  final bool audioOnly;
-  final ValueChanged<bool> onChanged;
+/// What an event is followed with: its text alone, or its stream as video or
+/// as sound with the page free for reading.
+enum GroupEventMode { text, video, audio }
 
-  const GroupEventMediaToggle({
+/// Text / video / audio switch for an event, showing only [modes].
+class GroupEventModeSwitch extends StatelessWidget {
+  final List<GroupEventMode> modes;
+  final GroupEventMode mode;
+  final ValueChanged<GroupEventMode> onChanged;
+
+  const GroupEventModeSwitch({
     super.key,
-    required this.audioOnly,
+    required this.modes,
+    required this.mode,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return _PillSegments(
-      selectedIndex: audioOnly ? 1 : 0,
-      onSelected: (index) => onChanged(index == 1),
+      selectedIndex: modes.indexOf(mode),
+      onSelected: (index) => onChanged(modes[index]),
       segments: [
-        _Segment(
-          icon: AppAssets.monitorPlay,
-          tooltip: context.l10n.event_live_video_mode,
-        ),
-        _Segment(
-          icon: AppAssets.headphones,
-          tooltip: context.l10n.event_live_audio_mode,
-        ),
+        for (final mode in modes)
+          switch (mode) {
+            GroupEventMode.text => _Segment(
+              icon: AppAssets.bookOpenText,
+              tooltip: l10n.event_live_tab_text,
+            ),
+            GroupEventMode.video => _Segment(
+              icon: AppAssets.monitorPlay,
+              tooltip: l10n.event_live_video_mode,
+            ),
+            GroupEventMode.audio => _Segment(
+              icon: AppAssets.headphones,
+              tooltip: l10n.event_live_audio_mode,
+            ),
+          },
       ],
     );
   }

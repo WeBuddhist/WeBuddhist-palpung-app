@@ -6,9 +6,9 @@ import 'package:flutter_pecha/features/reader/data/models/navigation_context.dar
 /// page, top to bottom, with the Sections pill to jump between them, the
 /// way a plan task with several texts reads.
 ///
-/// Carries the event so the reader follows the live recitation (in person)
-/// or leaves that to the stream (online). Finish completes every chant, as
-/// it does a combined plan task. [readOnly] opens it before joining: with no
+/// Carries the event so the reader can follow the live recitation; the
+/// event's room decides when it does. Finish completes every chant, as it
+/// does a combined plan task. [readOnly] opens it before joining: with no
 /// collection id, nothing is marked complete. [liveSegmentId] is used only
 /// when the live text is the first one, since the reader opens at the top.
 ///
@@ -18,7 +18,6 @@ NavigationContext groupEventCollectionNavigationContext({
   required GroupRecitationCollectionKey key,
   required GroupRecitationCollection collection,
   required GroupRecitationCollectionCompletionState completionState,
-  required bool isOnlineAttendee,
   String? groupName,
   String? liveTextId,
   String? liveSegmentId,
@@ -52,6 +51,5 @@ NavigationContext groupEventCollectionNavigationContext({
     collectionImageUrl: collection.imageUrl,
     language: items.first.language,
     eventId: eventId,
-    isOnlineAttendee: isOnlineAttendee,
   );
 }

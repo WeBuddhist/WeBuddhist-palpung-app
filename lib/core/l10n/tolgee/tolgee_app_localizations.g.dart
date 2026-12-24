@@ -12392,4 +12392,33 @@ class TolgeeAppLocalizations extends AppLocalizations {
     'onboarding_event_over',
     () => _fallback.onboarding_event_over,
   );
+
+  @override
+  String get connect_event_join_in_person => TolgeeBridge.get(
+    localeName,
+    'connect_event_join_in_person',
+    () => _fallback.connect_event_join_in_person,
+  );
+
+  @override
+  String get connect_event_join_online => TolgeeBridge.get(
+    localeName,
+    'connect_event_join_online',
+    () => _fallback.connect_event_join_online,
+  );
+
+  @override
+  String event_room_day(int day) => TolgeeBridge.format(
+    localeName,
+    'event_room_day',
+    <String, Object>{'day': day},
+    () => _fallback.event_room_day(day),
+  );
+
+  @override
+  String get event_room_day_empty => TolgeeBridge.get(
+    localeName,
+    'event_room_day_empty',
+    () => _fallback.event_room_day_empty,
+  );
 }

@@ -2134,5 +2134,9 @@
   "onboarding_invited_title": "သင့်ကို ဤပွဲသို့ ဖိတ်ကြားထားသည်",
   "onboarding_invited_subtitle": "သင်ဖွင့်ခဲ့သော လင့်ခ်သည် ဤပွဲအတွက် ဖြစ်သည်။",
   "onboarding_choose_another_event": "အခြားပွဲတစ်ခု ရွေးရန်",
-  "onboarding_event_over": "ဤပွဲ ပြီးဆုံးသွားပါပြီ။"
+  "onboarding_event_over": "ဤပွဲ ပြီးဆုံးသွားပါပြီ။",
+  "connect_event_join_in_person": "ကိုယ်တိုင်တက်ရောက်ရန်",
+  "connect_event_join_online": "အွန်လိုင်းမှ ပါဝင်ရန်",
+  "event_room_day": "ရက် {day}",
+  "event_room_day_empty": "ဤရက်တွင် ဘာမျှမရှိပါ"
 }

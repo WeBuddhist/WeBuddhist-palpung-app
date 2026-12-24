@@ -2134,5 +2134,9 @@
   "onboarding_invited_title": "คุณได้รับเชิญให้เข้าร่วมกิจกรรมนี้",
   "onboarding_invited_subtitle": "ลิงก์ที่คุณเปิดเป็นของกิจกรรมนี้",
   "onboarding_choose_another_event": "เลือกกิจกรรมอื่น",
-  "onboarding_event_over": "กิจกรรมนี้สิ้นสุดแล้ว"
+  "onboarding_event_over": "กิจกรรมนี้สิ้นสุดแล้ว",
+  "connect_event_join_in_person": "เข้าร่วมแบบออนไซต์",
+  "connect_event_join_online": "เข้าร่วมแบบออนไลน์",
+  "event_room_day": "วันที่ {day}",
+  "event_room_day_empty": "ไม่มีรายการในวันนี้"
 }

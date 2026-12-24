@@ -6285,4 +6285,18 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'මෙම වැඩසටහන අවසන් වී ඇත.';
+
+  @override
+  String get connect_event_join_in_person => 'පැමිණ එක්වන්න';
+
+  @override
+  String get connect_event_join_online => 'මාර්ගගතව එක්වන්න';
+
+  @override
+  String event_room_day(int day) {
+    return 'දින $day';
+  }
+
+  @override
+  String get event_room_day_empty => 'මෙම දිනයේ කිසිවක් නැත';
 }

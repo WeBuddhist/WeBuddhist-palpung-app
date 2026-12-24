@@ -6262,4 +6262,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'यह इवेंट समाप्त हो गया है।';
+
+  @override
+  String get connect_event_join_in_person => 'व्यक्तिगत रूप से शामिल हों';
+
+  @override
+  String get connect_event_join_online => 'ऑनलाइन शामिल हों';
+
+  @override
+  String event_room_day(int day) {
+    return 'दिन $day';
+  }
+
+  @override
+  String get event_room_day_empty => 'इस दिन कुछ नहीं है';
 }

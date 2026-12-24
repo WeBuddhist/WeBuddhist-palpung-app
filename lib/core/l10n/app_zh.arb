@@ -2732,5 +2732,9 @@
   "onboarding_invited_title": "您受邀參加此活動",
   "onboarding_invited_subtitle": "您開啟的連結就是此活動。",
   "onboarding_choose_another_event": "選擇其他活動",
-  "onboarding_event_over": "此活動已結束。"
+  "onboarding_event_over": "此活動已結束。",
+  "connect_event_join_in_person": "現場參加",
+  "connect_event_join_online": "線上參加",
+  "event_room_day": "第 {day} 天",
+  "event_room_day_empty": "這一天沒有內容"
 }

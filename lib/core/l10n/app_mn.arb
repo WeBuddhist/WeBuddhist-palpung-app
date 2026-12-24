@@ -2749,5 +2749,9 @@
   "onboarding_invited_title": "Таныг энэ арга хэмжээнд урьсан байна",
   "onboarding_invited_subtitle": "Таны нээсэн холбоос энэ арга хэмжээнийх.",
   "onboarding_choose_another_event": "Өөр арга хэмжээ сонгох",
-  "onboarding_event_over": "Энэ арга хэмжээ дууссан."
+  "onboarding_event_over": "Энэ арга хэмжээ дууссан.",
+  "connect_event_join_in_person": "Биечлэн нэгдэх",
+  "connect_event_join_online": "Онлайнаар нэгдэх",
+  "event_room_day": "{day}-р өдөр",
+  "event_room_day_empty": "Энэ өдөр юу ч байхгүй"
 }

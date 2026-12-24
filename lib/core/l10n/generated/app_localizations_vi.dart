@@ -6246,4 +6246,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'Sự kiện này đã kết thúc.';
+
+  @override
+  String get connect_event_join_in_person => 'Tham gia trực tiếp';
+
+  @override
+  String get connect_event_join_online => 'Tham gia trực tuyến';
+
+  @override
+  String event_room_day(int day) {
+    return 'Ngày $day';
+  }
+
+  @override
+  String get event_room_day_empty => 'Không có gì trong ngày này';
 }

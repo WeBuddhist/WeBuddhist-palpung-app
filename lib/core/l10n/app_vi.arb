@@ -2134,5 +2134,9 @@
   "onboarding_invited_title": "Bạn được mời tham gia sự kiện này",
   "onboarding_invited_subtitle": "Liên kết bạn đã mở là của sự kiện này.",
   "onboarding_choose_another_event": "Chọn sự kiện khác",
-  "onboarding_event_over": "Sự kiện này đã kết thúc."
+  "onboarding_event_over": "Sự kiện này đã kết thúc.",
+  "connect_event_join_in_person": "Tham gia trực tiếp",
+  "connect_event_join_online": "Tham gia trực tuyến",
+  "event_room_day": "Ngày {day}",
+  "event_room_day_empty": "Không có gì trong ngày này"
 }

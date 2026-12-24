@@ -5950,6 +5950,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboarding_event_over => '此活動已結束。';
+
+  @override
+  String get connect_event_join_in_person => '現場參加';
+
+  @override
+  String get connect_event_join_online => '線上參加';
+
+  @override
+  String event_room_day(int day) {
+    return '第 $day 天';
+  }
+
+  @override
+  String get event_room_day_empty => '這一天沒有內容';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11772,4 +11786,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get onboarding_event_over => '此活动已结束。';
+
+  @override
+  String get connect_event_join_in_person => '现场参加';
+
+  @override
+  String get connect_event_join_online => '在线参加';
+
+  @override
+  String event_room_day(int day) {
+    return '第 $day 天';
+  }
+
+  @override
+  String get event_room_day_empty => '这一天没有内容';
 }

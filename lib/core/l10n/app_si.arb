@@ -3430,5 +3430,9 @@
   "onboarding_invited_title": "ඔබට මෙම වැඩසටහනට ආරාධනා කර ඇත",
   "onboarding_invited_subtitle": "ඔබ විවෘත කළ සබැඳිය මෙම වැඩසටහන සඳහාය.",
   "onboarding_choose_another_event": "වෙනත් වැඩසටහනක් තෝරන්න",
-  "onboarding_event_over": "මෙම වැඩසටහන අවසන් වී ඇත."
+  "onboarding_event_over": "මෙම වැඩසටහන අවසන් වී ඇත.",
+  "connect_event_join_in_person": "පැමිණ එක්වන්න",
+  "connect_event_join_online": "මාර්ගගතව එක්වන්න",
+  "event_room_day": "දින {day}",
+  "event_room_day_empty": "මෙම දිනයේ කිසිවක් නැත"
 }

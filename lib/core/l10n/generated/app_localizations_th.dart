@@ -6179,4 +6179,18 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'กิจกรรมนี้สิ้นสุดแล้ว';
+
+  @override
+  String get connect_event_join_in_person => 'เข้าร่วมแบบออนไซต์';
+
+  @override
+  String get connect_event_join_online => 'เข้าร่วมแบบออนไลน์';
+
+  @override
+  String event_room_day(int day) {
+    return 'วันที่ $day';
+  }
+
+  @override
+  String get event_room_day_empty => 'ไม่มีรายการในวันนี้';
 }

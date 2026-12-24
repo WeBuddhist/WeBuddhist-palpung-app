@@ -52,6 +52,7 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/add_of
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_ended_card.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_accumulator_member_lists.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_more_sheet.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_tab_button.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participants_drawer.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participation_dialog.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_enrollment_provider.dart';
@@ -66,9 +67,9 @@ import 'package:flutter_pecha/features/mala/presentation/providers/mala_sync_man
 import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_inline_markdown_view.dart';
-import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_navigator.dart';
 import 'package:flutter_pecha/shared/utils/helper_functions.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_whole_text_provider.dart';
+import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -630,8 +631,8 @@ class _GroupEventDetailScreenState
         : GroupEventParticipationType.offline;
   }
 
-  /// Black Practice / Join pills; grey view pills explore the plan read-only.
-  /// Join sits on its own full-width line under the views.
+  /// Black Join / Practice pills, one per format; grey view pills open a
+  /// past event's plan read-only.
   Widget _buildActionRow(
     GroupEvent event,
     List<GroupEventAction> actions,
@@ -646,8 +647,16 @@ class _GroupEventDetailScreenState
     // single-format event, goes straight in without a server round trip.
     Future<void> practice(GroupEventParticipationType participation) =>
         isHybrid && _participationOf(event) != participation
-        ? _attendEvent(event, participation: participation)
+        ? _attendEvent(event, participation: participation, enter: true)
         : _enterPuja(event);
+
+    // The server fills in the format of a single-format event.
+    Future<void> join(GroupEventParticipationType participation) =>
+        _attendEvent(
+          event,
+          participation: isHybrid ? participation : null,
+          enter: true,
+        );
 
     Widget button(GroupEventAction action) {
       final (String label, Future<void> Function() run) = switch (action) {
@@ -660,6 +669,14 @@ class _GroupEventDetailScreenState
           () => _explorePuja(event, online: true),
         ),
         GroupEventAction.join => (l10n.join, () => _attendEvent(event)),
+        GroupEventAction.joinInPerson => (
+          l10n.connect_event_join_in_person,
+          () => join(GroupEventParticipationType.offline),
+        ),
+        GroupEventAction.joinOnline => (
+          l10n.connect_event_join_online,
+          () => join(GroupEventParticipationType.online),
+        ),
         GroupEventAction.practiceInPerson => (
           l10n.connect_event_practice_in_person,
           () => practice(GroupEventParticipationType.offline),
@@ -680,26 +697,12 @@ class _GroupEventDetailScreenState
       );
     }
 
-    final hasJoin = actions.contains(GroupEventAction.join);
-    final paired = actions.where((a) => a != GroupEventAction.join).toList();
-
-    return Column(
+    return Row(
       children: [
-        if (paired.isNotEmpty)
-          Row(
-            children: [
-              for (var i = 0; i < paired.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                Expanded(child: button(paired[i])),
-              ],
-            ],
-          ),
-        if (paired.isNotEmpty && hasJoin) const SizedBox(height: 12),
-        if (hasJoin)
-          SizedBox(
-            width: double.infinity,
-            child: button(GroupEventAction.join),
-          ),
+        for (var i = 0; i < actions.length; i++) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(child: button(actions[i])),
+        ],
       ],
     );
   }
@@ -724,10 +727,9 @@ class _GroupEventDetailScreenState
         children: [
           for (var i = 0; i < tabs.length; i++) ...[
             if (i > 0) const SizedBox(width: 20),
-            _EventTabButton(
+            EventTabButton(
               label: _tabLabel(tabs[i]),
               selected: tabs[i] == selected,
-              isDark: isDark,
               onTap: () => setState(() => _selectedTab = tabs[i]),
             ),
           ],
@@ -744,9 +746,9 @@ class _GroupEventDetailScreenState
 
   /// Opens the event's puja: auto-enrolls in its series and opens the (only)
   /// plan's day list, previews the plan when the event has no series, or
-  /// opens its recitation collection in the reader when it has neither.
-  /// Only online attendees get the live stream; a hybrid attendee who never
-  /// picked is asked first, since the choice decides the layout.
+  /// opens its recitation collection, or only its stream, when it has
+  /// neither. An online attendee starts with the video and an in-person one
+  /// with the text; a hybrid attendee who never picked is asked first.
   Future<void> _enterPuja(
     GroupEvent event, {
     String? liveTextId,
@@ -756,7 +758,7 @@ class _GroupEventDetailScreenState
     final seriesId = event.series?.id ?? event.seriesId;
     final planId = event.plan?.id ?? event.planId;
     final collectionId = event.practiceCollectionId;
-    if (seriesId == null && planId == null && collectionId == null) return;
+    if (!canEnterGroupEvent(event)) return;
 
     final authState = ref.read(authProvider);
     if (authState.isGuest || !authState.isLoggedIn) {
@@ -798,11 +800,15 @@ class _GroupEventDetailScreenState
           liveTextId: liveTextId,
           liveSegmentId: liveSegmentId,
         );
+      } else if (collectionId == null) {
+        target = GroupEventLiveTarget.stream;
+        _openRoom(event, online: showLiveStream);
+        entered = true;
       } else {
         target = GroupEventLiveTarget.collection;
         entered = await _openCollection(
           event,
-          collectionId!,
+          collectionId,
           online: showLiveStream,
           liveTextId: liveTextId,
           liveSegmentId: liveSegmentId,
@@ -976,8 +982,7 @@ class _GroupEventDetailScreenState
   }
 
   /// Opens the event's recitation collection in the reader, every text on
-  /// one page: straight in for an in-person attendee, under the stream for
-  /// an online one. [readOnly] records no completions.
+  /// one page, in the event's room. [readOnly] records no completions.
   Future<bool> _openCollection(
     GroupEvent event,
     String collectionId, {
@@ -1025,33 +1030,40 @@ class _GroupEventDetailScreenState
       completionState:
           _collectionCompletion?.read() ??
           const GroupRecitationCollectionCompletionState(),
-      isOnlineAttendee: online,
       groupName: event.groupName,
       liveTextId: liveTextId,
       liveSegmentId: liveSegmentId,
       readOnly: readOnly,
     );
 
-    if (online) {
-      unawaited(
-        context.push(
-          AppRoutes.groupEventCollectionPath(event.id),
-          extra: GroupEventCollectionLiveArgs(
-            event: event,
-            navigationContext: navigationContext,
-          ),
-        ),
-      );
-    } else {
-      unawaited(
-        PlanNavigator.push<void>(
-          context,
-          navigationContext.currentItem!,
-          navigationContext,
-        ),
-      );
-    }
+    _openRoom(
+      event,
+      online: online,
+      navigationContext: navigationContext,
+      readOnly: readOnly,
+    );
     return true;
+  }
+
+  /// The room of an event without a plan; [navigationContext] is null when
+  /// there is only the stream.
+  void _openRoom(
+    GroupEvent event, {
+    required bool online,
+    NavigationContext? navigationContext,
+    bool readOnly = false,
+  }) {
+    unawaited(
+      context.push(
+        AppRoutes.groupEventCollectionPath(event.id),
+        extra: GroupEventCollectionLiveArgs(
+          event: event,
+          online: online,
+          navigationContext: navigationContext,
+          readOnly: readOnly,
+        ),
+      ),
+    );
   }
 
   /// [readOnly] opens the plan without enrolling in the series.
@@ -1130,10 +1142,11 @@ class _GroupEventDetailScreenState
   }
 
   /// [participation] is only set for hybrid events; the server fills in the
-  /// rest.
+  /// rest. [enter] opens the event once joined, in the same tap.
   Future<void> _attendEvent(
     GroupEvent event, {
     GroupEventParticipationType? participation,
+    bool enter = false,
   }) async {
     if (isGroupEventPast(event)) return;
 
@@ -1191,11 +1204,7 @@ class _GroupEventDetailScreenState
         return true;
       },
     );
-    // A Practice button on a hybrid event picks the format and opens the
-    // puja in one tap; plain Join stays on the page.
-    if (joined && participation != null && event.hasPuja) {
-      await _enterPuja(event);
-    }
+    if (joined && enter) await _enterPuja(event);
   }
 
   /// From the ⋮ menu. The dialog keeps its spinner until the server answers.
@@ -2499,54 +2508,6 @@ class _EventSubTabButton extends StatelessWidget {
                 : (isDark ? AppColors.cardBorderDark : AppColors.grey300),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _EventTabButton extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  const _EventTabButton({
-    required this.label,
-    required this.selected,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = selected
-        ? (isDark ? AppColors.textPrimaryDark : AppColors.textPrimary)
-        : (isDark ? AppColors.textTertiaryDark : AppColors.textSecondary);
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: IntrinsicWidth(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 7),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: textColor,
-                ),
-              ),
-            ),
-            Container(
-              height: 2,
-              color: selected ? textColor : Colors.transparent,
-            ),
-          ],
-        ),
       ),
     );
   }

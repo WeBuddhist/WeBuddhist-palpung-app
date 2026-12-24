@@ -3369,5 +3369,9 @@
   "onboarding_invited_title": "तुम्हाला या कार्यक्रमाचे आमंत्रण आहे",
   "onboarding_invited_subtitle": "तुम्ही उघडलेली लिंक याच कार्यक्रमाची आहे.",
   "onboarding_choose_another_event": "दुसरा कार्यक्रम निवडा",
-  "onboarding_event_over": "हा कार्यक्रम संपला आहे."
+  "onboarding_event_over": "हा कार्यक्रम संपला आहे.",
+  "connect_event_join_in_person": "प्रत्यक्ष सामील व्हा",
+  "connect_event_join_online": "ऑनलाइन सामील व्हा",
+  "event_room_day": "दिवस {day}",
+  "event_room_day_empty": "या दिवशी काही नाही"
 }

@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/share_analytics.dart';
-import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/plan_analytics.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
@@ -16,22 +15,9 @@ import 'package:flutter_pecha/core/theme/font_config.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/core/widgets/responsive_cover_image.dart';
 import 'package:flutter_pecha/core/widgets/skeletons/skeletons.dart';
-import 'package:flutter_pecha/core/widgets/hide_on_scroll_down.dart';
-import 'package:flutter_pecha/core/widgets/slide_away_header.dart';
-import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
-import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
-import 'package:flutter_pecha/features/group_chat/domain/prayer_room_scope.dart';
-import 'package:flutter_pecha/features/group_chat/presentation/widgets/prayer_requests_button.dart';
-import 'package:flutter_pecha/features/group_chat/presentation/widgets/prayer_requests_sheet.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_accumulator_practice_launcher.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_tabs.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_replays_menu.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/routine_info_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
@@ -47,11 +33,10 @@ import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dar
 import 'package:flutter_pecha/features/plans/domain/day_lock.dart';
 import 'package:flutter_pecha/features/plans/domain/subtask_navigation.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/event_replays.dart';
-import 'package:flutter_pecha/features/plans/presentation/utils/live_tracked_plan_text.dart';
+import 'package:flutter_pecha/features/plans/presentation/utils/event_room_day_text.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/plan_day_share.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/plan_group_collections.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
-import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_panel.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_navigator.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/features/plans/data/models/response/user_plan_day_detail_response.dart';
@@ -69,8 +54,6 @@ import 'activity_list.dart';
 import 'missed_days_badge.dart';
 
 final _logger = AppLogger('PlanDetails');
-
-enum _LiveStatus { loading, live, none, failed }
 
 class PlanDetails extends ConsumerStatefulWidget {
   const PlanDetails({
@@ -90,13 +73,14 @@ class PlanDetails extends ConsumerStatefulWidget {
   final DateTime startDate;
   final String? seriesId;
 
-  /// Set when opened from an event, to show its live stream above the days.
+  /// Set when opened from an event: the page is then the event's room.
   final String? eventId;
 
-  /// False for in-person attendees: plain cover, tasks open as routes.
+  /// Joined online, so the room starts with the video; false for in-person
+  /// attendees, who start with the text.
   final bool showLiveStream;
 
-  /// When set, today's plan opens this live-tracked text once the day loads.
+  /// When set, the room's text is this live-tracked one.
   final String? liveTextId;
   final String? liveSegmentId;
 
@@ -110,7 +94,7 @@ class PlanDetails extends ConsumerStatefulWidget {
 }
 
 class _PlanDetailsState extends ConsumerState<PlanDetails>
-    with DayUnlockRebuild {
+    with DayUnlockRebuild, EventRoomDayText {
   late int selectedDay;
   final Set<String> _togglingTaskIds = {};
   final Map<int, bool> _dayCompletionTracker = {};
@@ -118,43 +102,14 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   final GlobalKey _shareButtonKey = GlobalKey();
   bool _isSharing = false;
 
-  /// The language the viewer wants: the content language, until they pick
-  /// one. Kept apart from [_liveLanguage] so a move to another language lasts
-  /// only while the event does not stream in this one.
-  late String _preferredLanguage;
-
-  /// The language the stream is shown in, settled on each build.
-  late String _liveLanguage;
-
-  /// Languages the event streams in, as last known; null until then.
-  List<String>? _streamLanguages;
-  bool _liveAudioOnly = false;
-
-  /// YouTube ids of the streams seen live, by language. They keep the page
-  /// live and stay out of the Replays menu until their own language says
-  /// the link is gone.
-  final Map<String, String> _liveStreams = {};
-
-  /// Recording picked from the Replays menu; null plays the live stream.
-  /// It keeps playing across day changes until another is picked.
-  EventReplay? _replay;
-
-  /// The day's own first session, played once the stream is over. Kept while
-  /// the next day loads so tapping through days does not swap the layout.
-  EventReplay? _autoReplay;
+  /// Hosts a task opened from the room's day list.
   final _embedded = PlanEmbeddedController();
   Timer? _dayViewedTimer;
-  bool _didOpenLiveText = false;
 
   @override
   void initState() {
     super.initState();
     selectedDay = widget.selectedDay;
-    _embedded.addListener(_onEmbeddedChanged);
-    _preferredLanguage = GroupEventLiveUtils.initialLanguage(
-      ref.read(contentLanguageProvider),
-    );
-    _liveLanguage = _preferredLanguage;
     _logger.info(
       'PlanDetails opened — id: ${widget.plan.id} | title: "${widget.plan.title}"',
     );
@@ -173,13 +128,8 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   @override
   void dispose() {
     _dayViewedTimer?.cancel();
-    _embedded.removeListener(_onEmbeddedChanged);
     _embedded.dispose();
     super.dispose();
-  }
-
-  void _onEmbeddedChanged() {
-    if (mounted) setState(() {});
   }
 
   PlanSource? get _viewSource {
@@ -194,11 +144,11 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
 
   /// Whether the selected day's sessions can already have happened: any
   /// past day, or today once the event's start has passed (or is unknown).
-  bool get _dayHasBegun {
+  bool _dayHasBegun(GroupEvent? event) {
     final today = _todayDayNumber;
     if (selectedDay < today) return true;
     if (selectedDay > today) return false;
-    final start = _liveEvent()?.startDate;
+    final start = event?.startDate;
     return start == null || !DateTime.now().isBefore(start);
   }
 
@@ -301,17 +251,6 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     });
   }
 
-  /// A commentary / versions panel forces audio; the user's choice returns
-  /// once it closes.
-  bool get _audioOnly => _liveAudioOnly || _embedded.isPanelOpen;
-
-  /// Audio mode slides the top chrome away on scroll-down; video stays pinned.
-  bool get _chromeVisible =>
-      !(_embedded.isOpen && _audioOnly && _embedded.isContentScrollingDown);
-
-  /// Height of the live layout's slim top row (#1378, design F).
-  static const double _liveBarHeight = 40;
-
   @override
   Widget build(BuildContext context) {
     final language = widget.plan.language;
@@ -324,195 +263,108 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
       if (_selectedDayLock() case final lock?) lock,
       ..._serverLocks.values,
     ], refusedPastUnlock: _refusedPastUnlock());
-    final live = _liveStatus();
-    // Until the event has loaded, nothing says which of today's videos is
-    // the live stream, so the menu waits rather than offer it as a replay.
-    // A failed request offers Retry instead.
-    final dayReplays =
-        _knowsStream(live) ? _dayReplays() : const <EventReplay>[];
-    final replays = dayReplays ?? const <EventReplay>[];
-    // Live wins while it is on; a recording is then opt-in from the menu.
-    // Once the stream is gone, a past day plays its own first session, and
-    // so does today after the event has begun. Before it begins the
-    // countdown keeps the slot; recordings wait in the menu.
-    if (live != _LiveStatus.none) {
-      _autoReplay = null;
-    } else if (dayReplays != null) {
-      _autoReplay =
-          dayReplays.isNotEmpty && _dayHasBegun ? dayReplays.first : null;
-    }
-    final replay = _replay ?? _autoReplay;
-    // Only the live layout hosts the embedded panel, so a task opened
-    // while the stream was still loading stays put even if the request
-    // then fails or finds no stream; the plain layout takes over once the
-    // user closes it. Nothing is lost on a retryable network error.
-    final usesLiveBody =
-        _embedded.isOpen ||
-        live == _LiveStatus.loading ||
-        live == _LiveStatus.live ||
-        replay != null;
 
-    return PopScope(
-      canPop: !_embedded.isOpen,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _embedded.close();
-      },
-      child: Scaffold(
-        // The live layout hosts its own app bar so it can collapse on scroll.
-        appBar:
-            usesLiveBody
-                ? null
-                : _buildAppBar(
-                  context,
-                  language,
-                  localizations,
-                  live: live,
-                  replays: replays,
-                  replay: replay,
-                ),
-        body:
-            usesLiveBody
-                ? _buildLiveEventBody(
-                  language,
-                  localizations,
-                  live: live,
-                  replays: replays,
-                  replay: replay,
-                )
-                : _buildPlanBody(
-                  language,
-                  localizations,
-                  retryLive:
-                      live == _LiveStatus.failed ? _retryLiveEvent : null,
-                ),
+    final eventId = widget.eventId;
+    if (eventId != null) return _buildEventRoom(eventId, language);
+
+    return Scaffold(
+      appBar: _buildAppBar(context),
+      body: _buildPlanBody(language, localizations),
+    );
+  }
+
+  /// The day the page opened on; the room's text stays with it while the
+  /// day list moves to other days.
+  PlanDaysParams get _roomDayParams =>
+      PlanDaysParams(planId: widget.plan.id, dayNumber: widget.selectedDay);
+
+  Widget _buildEventRoom(String eventId, String language) {
+    final dayAsync = ref.watch(userPlanDayContentFutureProvider(_roomDayParams));
+    final content = dayAsync.valueOrNull?.fold((_) => null, (day) => day);
+    final openContent = content != null && !_isClosed(content.lock)
+        ? content
+        : null;
+    prepareRoomText(
+      openContent == null
+          ? null
+          : EventRoomDayTasks.ofUser(
+              openContent.tasks,
+              audioUrl: openContent.audioUrl,
+              withCompletion: !widget.readOnly,
+            ),
+      settled: dayAsync.hasValue || dayAsync.hasError,
+      planId: widget.plan.id,
+      dayNumber: widget.selectedDay,
+      totalDays: widget.plan.totalDays,
+      planLanguage: language,
+      eventId: eventId,
+      liveTextId: widget.liveTextId,
+      liveSegmentId: widget.liveSegmentId,
+    );
+    return EventRoom(
+      eventId: eventId,
+      title: widget.plan.title,
+      online: widget.showLiveStream,
+      readOnly: widget.readOnly,
+      cover: ResponsiveCoverImage(
+        image: widget.plan.coverImage,
+        fit: BoxFit.cover,
       ),
+      replaysOf: (_, liveVideoIds) => _dayReplays(liveVideoIds),
+      dayHasBegun: _dayHasBegun,
+      text: roomText,
+      textLoading: roomTextLoading,
+      day: !roomShowsDays
+          ? null
+          : EventRoomDay(
+              number: selectedDay,
+              controller: _embedded,
+              builder: (context, openText) => Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 12),
+                          _buildDayCarouselSection(language),
+                          _buildDayContentSection(
+                            context,
+                            language,
+                            openRoomText: openText,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildStartReadingButton(context, context.l10n),
+                ],
+              ),
+            ),
     );
   }
 
-  GroupEventLanguageKey get _liveKey => (
-    eventId: widget.eventId!,
-    language: _liveLanguage,
-  );
+  bool _isClosed(DayLock? lock) => lock != null && lock.isClosedByAuthor();
 
-  bool get _hasEventHeader => widget.eventId != null && widget.showLiveStream;
-
-  /// Whether the live stream, if any, is known, so it can be told apart
-  /// from the day's recordings.
-  bool _knowsStream(_LiveStatus live) =>
-      live != _LiveStatus.loading && live != _LiveStatus.failed;
-
-  /// Sticky per language once a stream was seen, so a language without one
-  /// keeps the toggles reachable. A failed request is `failed`, never
-  /// `none`, so a network blip cannot hide an active stream. Only a
-  /// successful answer with no stream, in a language that had one, lets
-  /// the page leave the live state: that stream really is over. The link
-  /// stays on the event after it ends, so an event already over when the
-  /// page opens has no live stream; its link is one of the recordings.
-  _LiveStatus _liveStatus() {
-    if (!_hasEventHeader) return _LiveStatus.none;
-    _settleLanguage();
-    final eventAsync = ref.watch(groupEventInLanguageProvider(_liveKey));
-    final either = eventAsync.valueOrNull;
-    if (either == null) {
-      if (_liveStreams.isNotEmpty) return _LiveStatus.live;
-      return eventAsync.hasError ? _LiveStatus.failed : _LiveStatus.loading;
-    }
-    final status = either.fold(
-      (failure) =>
-          failure is NotFoundFailure ? _LiveStatus.none : _LiveStatus.failed,
-      (event) {
-        final videoId = GroupEventLiveUtils.videoIdOf(event);
-        if (videoId == null) return _LiveStatus.none;
-        // One seen live earlier in this visit keeps playing past the end
-        // rather than restarting as a replay mid-session.
-        if (_liveStreams.isEmpty &&
-            GroupEventLiveUtils.hasEnded(event, DateTime.now())) {
-          return _LiveStatus.none;
-        }
-        _liveStreams[_liveLanguage] = videoId;
-        return _LiveStatus.live;
-      },
+  /// With no list to tick it in, reading along is what completes the day.
+  @override
+  void onRoomDaysHidden(EventRoomText text) {
+    if (widget.readOnly) return;
+    unawaited(
+      ref.read(planSubtaskCompletionProvider).completeCurrent(text.context),
     );
-    if (status == _LiveStatus.none) _liveStreams.remove(_liveLanguage);
-    // A stream seen under a language the event does not have was the
-    // backend's English fallback, or its link is gone: nothing asks in that
-    // language again, so it would keep the page live for good.
-    final languages = _streamLanguages;
-    if (languages != null && status != _LiveStatus.failed) {
-      _liveStreams.removeWhere(
-        (code, _) => code != _liveLanguage && !languages.contains(code),
-      );
-    }
-    if (_liveStreams.isNotEmpty) return _LiveStatus.live;
-    // No stream in this language, but another may have one: wait for the list
-    // rather than start a recording in its place.
-    if (status == _LiveStatus.none && languages == null && _languagesLoading) {
-      return _LiveStatus.loading;
-    }
-    return status;
-  }
-
-  /// Languages streaming now, for the dots in the language menu.
-  Set<String> _liveLanguages() {
-    final event = ref
-        .watch(groupEventAllLanguagesProvider(widget.eventId!))
-        .valueOrNull
-        ?.fold((_) => null, (event) => event);
-    return GroupEventLiveUtils.menuLiveLanguages(
-      event,
-      DateTime.now(),
-      _liveStreams.keys,
-    );
-  }
-
-  /// Whether the event's languages are being asked for, as opposed to having
-  /// failed.
-  bool get _languagesLoading =>
-      ref.watch(groupEventStreamLanguagesProvider(widget.eventId!)).isLoading;
-
-  /// Settles [_liveLanguage] on a language the event streams in. Runs on
-  /// every build, whether or not a stream was found: the backend falls back
-  /// to English only, so an event without English has no stream in any other
-  /// missing language. A failed refresh keeps the languages last known.
-  void _settleLanguage() {
-    _streamLanguages =
-        ref
-            .watch(groupEventStreamLanguagesProvider(widget.eventId!))
-            .valueOrNull ??
-        _streamLanguages;
-    _liveLanguage = GroupEventLiveUtils.pickLanguage(
-      _streamLanguages ?? const [],
-      _preferredLanguage,
-    );
-  }
-
-  void _retryLiveEvent() {
-    ref.invalidate(groupEventInLanguageProvider(_liveKey));
-    ref.invalidate(groupEventAllLanguagesProvider(widget.eventId!));
-  }
-
-  /// The event as last fetched in the stream language, or null. Watched
-  /// from build; [listen] false reads it once from a tap handler.
-  GroupEvent? _liveEvent({bool listen = true}) {
-    final provider = groupEventInLanguageProvider(_liveKey);
-    final async = listen ? ref.watch(provider) : ref.read(provider);
-    return async.valueOrNull?.fold((_) => null, (event) => event);
   }
 
   /// The selected day's recordings (issue #869 copies the event's YouTube
-  /// links onto the day), minus the streams that are live right now. Null
-  /// while the day is still loading. A locked day offers none, so its
-  /// sessions can't be watched (or auto-played) while its tasks are closed.
-  List<EventReplay>? _dayReplays() {
-    if (!_hasEventHeader) return const [];
+  /// links onto the day), minus [liveVideoIds], the streams that are live
+  /// right now. Null while the day is still loading. A locked day offers
+  /// none, so its sessions can't be watched (or auto-played) while its tasks
+  /// are closed.
+  List<EventReplay>? _dayReplays(Iterable<String> liveVideoIds) {
     if (_selectedDayLock() != null) return const [];
     final day =
         ref
-            .watch(
-              userPlanDayContentFutureProvider(
-                PlanDaysParams(planId: widget.plan.id, dayNumber: selectedDay),
-              ),
-            )
+            .watch(userPlanDayContentFutureProvider(_selectedDayParams))
             .valueOrNull;
     if (day == null) return null;
     final videos = day.fold((_) => null, (content) => content.videos);
@@ -520,32 +372,14 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     return EventReplays.of(
       videos,
       dayNumber: selectedDay,
-      excludeVideoIds: _liveStreams.values,
+      excludeVideoIds: liveVideoIds,
     );
   }
 
-  void _openReplay(EventReplay replay) {
-    setState(() => _replay = replay);
-    final eventId = widget.eventId;
-    if (eventId == null) return;
-    ref
-        .read(groupEventAnalyticsProvider)
-        .eventReplayOpened(
-          eventId: eventId,
-          groupId: _liveEvent(listen: false)?.groupId ?? '',
-          dayNumber: replay.dayNumber,
-          session: replay.session,
-          videoId: replay.videoId,
-        );
-  }
-
-  void _backToLive() => setState(() => _replay = null);
-
   Widget _buildPlanBody(
     String language,
-    AppLocalizations localizations, {
-    VoidCallback? retryLive,
-  }) {
+    AppLocalizations localizations,
+  ) {
     return Column(
       children: [
         Expanded(
@@ -553,10 +387,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeader(null, showsStream: false),
-                if (retryLive != null) _buildLiveEventError(retryLive),
-                // Room under the edge-to-edge event header.
-                if (widget.eventId != null) const SizedBox(height: 12),
+                PlanCoverImage(image: widget.plan.coverImage),
                 _buildDayCarouselSection(language),
                 _buildDayContentSection(context, language),
               ],
@@ -565,110 +396,6 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
         ),
         _buildStartReadingButton(context, localizations),
       ],
-    );
-  }
-
-  /// The stream stays pinned; a tapped task opens below it, not as a route.
-  Widget _buildLiveEventBody(
-    String language,
-    AppLocalizations localizations, {
-    required _LiveStatus live,
-    required List<EventReplay> replays,
-    required EventReplay? replay,
-  }) {
-    final panelOpen = ref.watch(eventPrayerPanelOpenProvider);
-    return PlanEmbeddedScope(
-      controller: _embedded,
-      child: SafeArea(
-        bottom: false,
-        // The slim top row slides away while what is under the stream
-        // scrolls down (#1378, design G). An open task or the prayer panel
-        // is a new view.
-        child: HideOnScrollDown(
-          view: (_embedded.isOpen, panelOpen),
-          builder: (context, barHidden) => Column(
-            children: [
-              // The slim icon row slides away on its own; the stream stays.
-              SlideAwayHeader(
-                visible: _chromeVisible && !barHidden,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: _buildAppBar(
-                    context,
-                    language,
-                    localizations,
-                    live: live,
-                    replays: replays,
-                    replay: replay,
-                    primary: false,
-                  ),
-                ),
-              ),
-              // Stays mounted while hidden so the live player keeps playing.
-              SlideAwayHeader(
-                visible: _chromeVisible,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHeader(replay, showsStream: live != _LiveStatus.none),
-                    // An open task carries prayer requests in its own header.
-                    if (!_embedded.isOpen)
-                      _buildUnderStreamRow(
-                        // Only a picked recording can go back; with no stream
-                        // the day's own session plays and there is no "live".
-                        showBackToLive:
-                            _replay != null && live == _LiveStatus.live,
-                      ),
-                  ],
-                ),
-              ),
-              if (_embedded.isOpen)
-                Expanded(child: PlanEmbeddedPanel(controller: _embedded))
-              else if (_prayerTabEventId() case final eventId?)
-                // Prayer requests fill the space under the stream; closed,
-                // the days and the day's plan take it.
-                Expanded(
-                  child: GroupEventPrayerPanel(
-                    eventId: eventId,
-                    count: _liveEvent()?.prayerRequestCount ?? 0,
-                    belowLabel: localizations.home_shortcut_plans,
-                    belowHint: localizations.event_prayer_panel_hint_plan,
-                    // Shown on opening the page, unlike the old button: kept
-                    // apart from the 'plan' taps.
-                    source: 'plan_live_tab',
-                    below: Column(
-                      children: [
-                        _buildDayCarouselSection(language),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            child: _buildDayContentSection(context, language),
-                          ),
-                        ),
-                        _buildStartReadingButton(context, localizations),
-                      ],
-                    ),
-                  ),
-                )
-              else ...[
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 12),
-                        _buildDayCarouselSection(language),
-                        _buildDayContentSection(context, language),
-                      ],
-                    ),
-                  ),
-                ),
-                _buildStartReadingButton(context, localizations),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -772,206 +499,21 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     }
   }
 
-  AppBar _buildAppBar(
-    BuildContext context,
-    String language,
-    AppLocalizations localizations, {
-    required _LiveStatus live,
-    required List<EventReplay> replays,
-    required EventReplay? replay,
-    bool primary = true,
-  }) {
-    final isLiveEvent = live == _LiveStatus.live;
-    final languages = _streamLanguages ?? const <String>[];
-    final isEvent = widget.eventId != null;
-    // A playing recording keeps the video / audio switch without a stream.
-    final showsPlayer = isLiveEvent || replay != null;
-    final backButton = IconButton(
-      icon: const Icon(AppAssets.arrowLeft),
-      onPressed: () {
-        if (_embedded.isOpen) {
-          _embedded.close();
-        } else if (context.canPop()) {
-          context.pop();
-        } else {
-          // Opened via deep link with no route beneath — go home.
-          context.go(AppRoutes.home);
-        }
-      },
-    );
-    // An event page shows no plan title; the header names the event. The
-    // online attendee gets the day's Replays menu in its place, once the
-    // stream has loaded and can be told apart from the recordings.
-    final replaysMenu =
-        isEvent && _hasEventHeader && _knowsStream(live)
-            ? GroupEventReplaysMenu(
-              replays: replays,
-              selected: replay,
-              onSelected: _openReplay,
-            )
-            : null;
-    if (showsPlayer) {
-      // The live toggles fill the bar, so the live layout keeps prayer
-      // requests under the stream instead. Replays come from this plan's
-      // language only, so the language switch stays with the stream. The
-      // video / audio switch is centered, so a language name of another
-      // width does not move it.
-      return AppBar(
-        primary: primary,
-        // The live layout's slim row; a pushed page keeps the usual bar.
-        toolbarHeight: primary ? null : _liveBarHeight,
-        automaticallyImplyLeading: false,
-        titleSpacing: 0,
-        title: GroupEventLiveBar(
-          height: primary ? kToolbarHeight : _liveBarHeight,
-          start: [
-            SizedBox(width: kToolbarHeight, child: backButton),
-            if (replaysMenu != null) replaysMenu,
-          ],
-          toggle: GroupEventMediaToggle(
-            audioOnly: _audioOnly,
-            onChanged:
-                (audioOnly) => setState(() => _liveAudioOnly = audioOnly),
-          ),
-          end:
-              isLiveEvent && languages.length > 1
-                  ? GroupEventLanguageDropdown(
-                    language: _liveLanguage,
-                    languages: languages,
-                    liveLanguages: _liveLanguages(),
-                    onChanged:
-                        (language) =>
-                            setState(() => _preferredLanguage = language),
-                  )
-                  : null,
-        ),
-        elevation: 0,
-      );
-    }
+  AppBar _buildAppBar(BuildContext context) {
     return AppBar(
-      primary: primary,
-      toolbarHeight: primary ? null : _liveBarHeight,
-      // The Replays menu sits where a title would, flush with the arrow.
-      centerTitle: isEvent ? false : null,
-      titleSpacing: isEvent ? 0 : null,
-      leading: backButton,
-      title:
-          !isEvent
-              ? Text(widget.plan.title, style: TextStyle(fontSize: 20))
-              : replaysMenu,
-      // The live layout has them in a tab instead.
-      actions:
-          Brand.featurePrayerRequests && isEvent && primary
-              ? [
-                _buildPrayerRequestsButton(padding: EdgeInsets.zero),
-                const SizedBox(width: 12),
-              ]
-              : null,
+      leading: IconButton(
+        icon: const Icon(AppAssets.arrowLeft),
+        onPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            // Opened via deep link with no route beneath — go home.
+            context.go(AppRoutes.home);
+          }
+        },
+      ),
+      title: Text(widget.plan.title, style: TextStyle(fontSize: 20)),
       elevation: 0,
-    );
-  }
-
-  /// [showsStream] false keeps an ended event's leftover link from playing
-  /// as live: the page has no stream then, only recordings.
-  Widget _buildHeader(EventReplay? replay, {bool showsStream = true}) {
-    if (widget.eventId == null) {
-      return PlanCoverImage(image: widget.plan.coverImage);
-    }
-    if (!widget.showLiveStream) {
-      // Same 16:9 edge-to-edge block the live header fills.
-      return PlanCoverImage(
-        image: widget.plan.coverImage,
-        height: MediaQuery.sizeOf(context).width * 9 / 16,
-        edgeToEdge: true,
-      );
-    }
-    return GroupEventLiveHeader(
-      eventId: widget.eventId!,
-      language: _liveLanguage,
-      audioOnly: _audioOnly,
-      fallbackTitle: widget.plan.title,
-      showsStream: showsStream,
-      replay:
-          replay == null
-              ? null
-              : GroupEventReplay(
-                videoId: replay.videoId,
-                title: EventReplays.label(
-                  context.l10n,
-                  Localizations.localeOf(context).languageCode,
-                  replay,
-                ),
-              ),
-      notStartedBackground: ResponsiveCoverImage(
-        image: widget.plan.coverImage,
-        fit: BoxFit.cover,
-      ),
-    );
-  }
-
-  /// One row under the player: prayer requests always flush with the right
-  /// margin; the left holds the "Back to live" pill while a picked
-  /// recording plays over a live stream, and is empty otherwise. The chip
-  /// scales down rather than overflowing when a long label meets a narrow
-  /// phone. Nothing at all until the event says its chat is on.
-  /// Prayer requests have their own tab below, so only the way back to the
-  /// stream is left here.
-  Widget _buildUnderStreamRow({required bool showBackToLive}) {
-    if (!showBackToLive) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: GroupEventBackToLivePill(onTap: _backToLive),
-      ),
-    );
-  }
-
-  /// The event whose prayer requests get a tab on the live layout: as for
-  /// the button, once its chat room is on, and only for attendees. None when
-  /// the brand has prayer requests off.
-  String? _prayerTabEventId() {
-    final eventId = widget.eventId;
-    if (!Brand.featurePrayerRequests || eventId == null || widget.readOnly) {
-      return null;
-    }
-    final event = ref
-        .watch(groupEventInLanguageProvider(_liveKey))
-        .valueOrNull
-        ?.fold((_) => null, (event) => event);
-    return event != null && event.chatEnabled ? eventId : null;
-  }
-
-  /// Only once the event says its chat room is on, and only for attendees.
-  Widget _buildPrayerRequestsButton({EdgeInsetsGeometry? padding}) {
-    final eventId = widget.eventId;
-    if (eventId == null || widget.readOnly) return const SizedBox.shrink();
-    final event = ref
-        .watch(groupEventInLanguageProvider(_liveKey))
-        .valueOrNull
-        ?.fold((_) => null, (event) => event);
-    if (event == null || !event.chatEnabled) return const SizedBox.shrink();
-    return PrayerRequestsButton(
-      scope: PrayerRoomScope.event(eventId),
-      count: event.prayerRequestCount,
-      onTap: () => _openPrayerRequests(eventId),
-      padding:
-          padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    );
-  }
-
-  void _openPrayerRequests(String eventId) {
-    final authState = ref.read(authProvider);
-    if (authState.isGuest || !authState.isLoggedIn) {
-      LoginDrawer.show(context, ref, feature: 'prayer_requests');
-      return;
-    }
-    unawaited(
-      PrayerRequestsSheet.show(
-        context,
-        scope: PrayerRoomScope.event(eventId),
-        source: 'plan',
-      ),
     );
   }
 
@@ -1097,7 +639,12 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     );
   }
 
-  Widget _buildDayContentSection(BuildContext context, String language) {
+  /// [openRoomText] shows the room's Text tab, where today's chant opens.
+  Widget _buildDayContentSection(
+    BuildContext context,
+    String language, {
+    VoidCallback? openRoomText,
+  }) {
     final userPlanDayContent = ref.watch(
       userPlanDayContentFutureProvider(
         PlanDaysParams(planId: widget.plan.id, dayNumber: selectedDay),
@@ -1127,13 +674,16 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
                   (failure) => _buildDayContentError(),
                   (dayContent) {
                     final tasks = _applyOptimisticState(dayContent.tasks);
-                    _scheduleLiveTrackedText(tasks, dayContent.audioUrl);
+                    if (openRoomText != null && tasks.isEmpty) {
+                      return const EventRoomEmptyDay();
+                    }
                     return ActivityList(
                       language: language,
                       tasks: tasks,
-                      // The online attendee's recordings live in the Replays
-                      // menu above, not in the shorts carousel.
-                      videos: _hasEventHeader ? const [] : dayContent.videos,
+                      // An event's recordings live in the Replays menu
+                      // above, not in the shorts carousel.
+                      videos:
+                          openRoomText != null ? const [] : dayContent.videos,
                       today: selectedDay,
                       totalDays: tasks.length,
                       planId: widget.plan.id,
@@ -1151,6 +701,17 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
                       onReaderClosed: _onReaderClosed,
                       readOnly: widget.readOnly,
                       onPracticeLocked: _showPracticeLocked,
+                      onOpenTask:
+                          openRoomText == null
+                              ? null
+                              : (taskId) {
+                                if (selectedDay != widget.selectedDay ||
+                                    taskId != roomTextTaskId) {
+                                  return false;
+                                }
+                                openRoomText();
+                                return true;
+                              },
                     );
                   },
                 );
@@ -1158,24 +719,6 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
               loading: () => const DayContentSkeleton(),
               error: (error, stackTrace) => _buildDayContentError(),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLiveEventError(VoidCallback onRetry) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              context.l10n.something_went_wrong,
-              style: TextStyle(color: Colors.red[600]),
-            ),
-          ),
-          const SizedBox(width: 12),
-          TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
         ],
       ),
     );
@@ -1495,41 +1038,6 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.connect_event_join_to_practice)),
     );
-  }
-
-  /// One shot: the home live pill lands on the text the recitation is on,
-  /// opened the same way as tapping that task. Back returns here.
-  void _scheduleLiveTrackedText(List<UserTasksDto> tasks, String? audioUrl) {
-    final liveTextId = widget.liveTextId;
-    if (liveTextId == null || liveTextId.isEmpty || _didOpenLiveText) return;
-    _didOpenLiveText = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final collections = await loadPlanGroupCollections(
-        ref,
-        PlanSubtaskNavigation.groupCollectionIdsForUserTasks(tasks),
-      );
-      if (!mounted) return;
-      final items = PlanSubtaskNavigation.fromUserTasks(
-        tasks,
-        withCompletion: !widget.readOnly,
-        collections: collections,
-      );
-      unawaited(
-        openLiveTrackedPlanText(
-          context: context,
-          ref: ref,
-          items: items,
-          liveTextId: liveTextId,
-          liveSegmentId: widget.liveSegmentId,
-          planId: widget.plan.id,
-          dayNumber: selectedDay,
-          dayAudioUrl: audioUrl,
-          eventId: widget.eventId,
-          isOnlineAttendee: false,
-          languages: [ref.read(contentLanguageProvider), widget.plan.language],
-        ),
-      );
-    });
   }
 
   Future<void> _startReading(

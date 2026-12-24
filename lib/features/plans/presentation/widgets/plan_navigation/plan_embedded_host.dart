@@ -5,8 +5,22 @@ import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 
+/// What the reader's header buttons do, for a host that shows them itself.
+typedef PlanEmbeddedHeaderActions =
+    ({VoidCallback openFontSize, VoidCallback openLanguages});
+
 /// Plan subtask screens shown inside a page instead of pushed as routes.
 class PlanEmbeddedController extends ChangeNotifier {
+  PlanEmbeddedController({this.hostShowsHeader = false});
+
+  /// The page shows the reader's buttons itself, in its tabs row, so the
+  /// hosted reader leaves out its close bar and sets [headerActions].
+  final bool hostShowsHeader;
+
+  /// The hosted reader's buttons while it is on screen, else null. Read at
+  /// the tap, so nothing is notified when they change.
+  PlanEmbeddedHeaderActions? headerActions;
+
   PlanTextItem? _item;
   NavigationContext? _navigationContext;
   Completer<Object?>? _completer;

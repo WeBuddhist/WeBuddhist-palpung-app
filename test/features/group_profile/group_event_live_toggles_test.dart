@@ -196,7 +196,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the video / audio switch stays centered whatever the language', (
+  testWidgets('the text / video / audio switch stays centered whatever the language', (
     tester,
   ) async {
     // Wide enough for every name in the test font, which draws each
@@ -225,8 +225,9 @@ void main() {
                     ),
                   ),
                 ],
-                toggle: GroupEventMediaToggle(
-                  audioOnly: false,
+                toggle: GroupEventModeSwitch(
+                  modes: GroupEventMode.values,
+                  mode: GroupEventMode.video,
                   onChanged: (_) {},
                 ),
                 end: GroupEventLanguageDropdown(
@@ -239,7 +240,7 @@ void main() {
           ),
         ),
       );
-      return tester.getCenter(find.byType(GroupEventMediaToggle)).dx;
+      return tester.getCenter(find.byType(GroupEventModeSwitch)).dx;
     }
 
     expect(await toggleCenterWith('th'), 300);
@@ -247,7 +248,7 @@ void main() {
     expect(await toggleCenterWith('my'), 300);
   });
 
-  testWidgets('without a language menu the switch sits at the end', (
+  testWidgets('without a language menu the switch stays centered', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(600, 800);
@@ -268,8 +269,9 @@ void main() {
                 titleSpacing: 0,
                 title: GroupEventLiveBar(
                   start: const [SizedBox(width: kToolbarHeight)],
-                  toggle: GroupEventMediaToggle(
-                    audioOnly: false,
+                  toggle: GroupEventModeSwitch(
+                    modes: GroupEventMode.values,
+                    mode: GroupEventMode.video,
                     onChanged: (_) {},
                   ),
                 ),
@@ -278,11 +280,10 @@ void main() {
           ),
         ),
       );
-      return tester.getRect(find.byType(GroupEventMediaToggle));
+      return tester.getRect(find.byType(GroupEventModeSwitch));
     }
 
-    // 12 from the end, like the language pill.
-    expect((await toggleIn(TextDirection.ltr)).right, 600 - 12);
-    expect((await toggleIn(TextDirection.rtl)).left, 12);
+    expect((await toggleIn(TextDirection.ltr)).center.dx, 300);
+    expect((await toggleIn(TextDirection.rtl)).center.dx, 300);
   });
 }

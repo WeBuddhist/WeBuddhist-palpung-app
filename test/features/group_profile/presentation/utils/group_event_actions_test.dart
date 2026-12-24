@@ -13,7 +13,7 @@ GroupEvent _event(String format, {bool hasPuja = true}) => GroupEvent(
 
 void main() {
   group('groupEventActionsFor, not joined', () {
-    test('offers both views and Join on an upcoming hybrid event', () {
+    test('offers one Join per format on an upcoming hybrid event', () {
       expect(
         groupEventActionsFor(
           _event('hybrid'),
@@ -21,21 +21,20 @@ void main() {
           isPast: false,
         ),
         [
-          GroupEventAction.viewInPerson,
-          GroupEventAction.viewOnline,
-          GroupEventAction.join,
+          GroupEventAction.joinInPerson,
+          GroupEventAction.joinOnline,
         ],
       );
     });
 
-    test('offers only the event format view on a single-format event', () {
+    test('offers its one Join on a single-format event', () {
       expect(
         groupEventActionsFor(
           _event('online'),
           isAttending: false,
           isPast: false,
         ),
-        [GroupEventAction.viewOnline, GroupEventAction.join],
+        [GroupEventAction.joinOnline],
       );
       expect(
         groupEventActionsFor(
@@ -43,11 +42,11 @@ void main() {
           isAttending: false,
           isPast: false,
         ),
-        [GroupEventAction.viewInPerson, GroupEventAction.join],
+        [GroupEventAction.joinInPerson],
       );
     });
 
-    test('offers only Join when there is no plan to explore', () {
+    test('offers a plain Join when there is nothing to open', () {
       expect(
         groupEventActionsFor(
           _event('hybrid', hasPuja: false),
@@ -55,6 +54,29 @@ void main() {
           isPast: false,
         ),
         [GroupEventAction.join],
+      );
+    });
+
+    test('a stream alone is enough to go in', () {
+      const event = GroupEvent(
+        id: 'e1',
+        groupId: 'g1',
+        eventFormat: 'online',
+        youtube: [
+          GroupEventLink(
+            id: 'y1',
+            type: 'youtube',
+            url: 'https://youtu.be/BNDTusn8TO8',
+          ),
+        ],
+      );
+      expect(
+        groupEventActionsFor(event, isAttending: false, isPast: false),
+        [GroupEventAction.joinOnline],
+      );
+      expect(
+        groupEventActionsFor(event, isAttending: true, isPast: false),
+        [GroupEventAction.practiceOnline],
       );
     });
 
@@ -153,7 +175,7 @@ void main() {
         isAttending: false,
         isPast: false,
       ),
-      [GroupEventAction.viewInPerson, GroupEventAction.join],
+      [GroupEventAction.joinInPerson],
     );
   });
 
