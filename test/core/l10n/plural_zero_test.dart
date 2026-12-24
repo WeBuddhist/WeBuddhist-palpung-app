@@ -5,10 +5,7 @@ import 'dart:ui';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Languages whose plural rules put 0 in the `one` category. gen-l10n turns
-/// `=1 {…}` into that category too, so a `=1` or `one` branch that spells the
-/// number out ("1 comment") is what these languages show for a count of 0.
-const _zeroIsOne = ['hi', 'si'];
+import '../../../tool/tolgee_sync.dart' show zeroIsOneLocales;
 
 /// The text of each `=1` and `one` branch in [message], without the
 /// placeholders inside it: "1 person from {count}" gives "1 person from ".
@@ -31,7 +28,7 @@ Iterable<String> _oneBranches(String message) sync* {
 }
 
 void main() {
-  for (final language in _zeroIsOne) {
+  for (final language in zeroIsOneLocales) {
     test('$language: no plural spells out "1" where 0 also lands', () {
       final arb =
           jsonDecode(File('lib/core/l10n/app_$language.arb').readAsStringSync())
@@ -51,8 +48,8 @@ void main() {
         isEmpty,
         reason:
             'Use the count placeholder, not a literal number, in the =1/one '
-            'branch of these keys (in Tolgee too, or the next sync puts it '
-            'back): a count of 0 shows that branch in $language.',
+            'branch of these keys: a count of 0 shows that branch in '
+            '$language.',
       );
     });
 
