@@ -43,12 +43,17 @@ String _translatedChapter(int chapter) => '第${chapter + 1}章';
 const _flatTranslation = 'C-th';
 String _flatChapter(int chapter) => 'บทที่ ${chapter + 1}';
 
+/// Another Chinese one, whose second chapter opens a verse after the
+/// original's.
+const _lateTranslation = 'C-late-zh';
+
 /// The page from the anchor, its verses under their chapters' headings: a
 /// page starting partway into a chapter repeats that chapter's heading, as
 /// the API does.
 ReaderResponse _page(TextDetailsParams params) {
   final isFlat = params.versionId == _flatTranslation;
-  final isTranslation = params.versionId == _translation || isFlat;
+  final isLate = params.versionId == _lateTranslation;
+  final isTranslation = params.versionId == _translation || isFlat || isLate;
   final version = params.versionId ?? '';
   final first =
       params.segmentId == null
@@ -57,7 +62,7 @@ ReaderResponse _page(TextDetailsParams params) {
   final last = (first + _pageSize - 1).clamp(1, _total);
   final sections = <Section>[];
   for (var n = first; n <= last; n++) {
-    final chapter = _chapterOf(n);
+    final chapter = isLate && n == 21 ? 0 : _chapterOf(n);
     final id =
         isFlat
             ? 'th-gap'
@@ -139,7 +144,7 @@ class _Outlines implements TextsRepository {
     String? versionId,
   }) async => TextOutline(
     language: switch (versionId) {
-      _translation => 'zh',
+      _translation || _lateTranslation => 'zh',
       _flatTranslation => 'th',
       _ => 'en',
     },
@@ -149,13 +154,20 @@ class _Outlines implements TextsRepository {
           id: 'ch$c',
           depth: 0,
           titles: switch (versionId) {
-            _translation => {'zh': _translatedChapter(c)},
+            _translation ||
+            _lateTranslation => {'zh': _translatedChapter(c)},
             _flatTranslation => {'th': _flatChapter(c)},
             _ => {'en': _chapters[c]},
           },
           segmentId: 'C-${c == 0 ? openingVerse : c * 20 + 1}',
-          number: c == 0 ? openingVerse : c * 20 + 1,
-          endNumber: c * 20 + 20,
+          number:
+              c == 0
+                  ? openingVerse
+                  : versionId == _lateTranslation && c == 1
+                  ? 22
+                  : c * 20 + 1,
+          endNumber:
+              versionId == _lateTranslation && c == 0 ? 21 : c * 20 + 20,
           opensText: c == 0 && openingVerse == 1,
         ),
     ],
@@ -270,6 +282,7 @@ void main() {
   for (final (translation, titleOf) in [
     (_translation, _translatedChapter),
     (_flatTranslation, _flatChapter),
+    (_lateTranslation, _translatedChapter),
   ]) {
     testWidgets('a chapter shows its title in both languages ($translation)', (
       tester,

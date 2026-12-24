@@ -141,7 +141,12 @@ void main() {
             groupOriginal: '法會之後',
           ),
           // The original has no title for this one.
-          _row('c', 'Notes'),
+          _row(
+            'c',
+            'Notes',
+            group: 'Afterwards',
+            groupOriginal: 'Nach der Puja',
+          ),
         ],
         pendingSources: 0,
       ),
@@ -156,6 +161,9 @@ void main() {
     double size(String text) =>
         tester.widget<Text>(find.text(text)).style!.fontSize!;
     expect(size('皈依'), greaterThan(size('Refuge')));
+    expect(size('法會之後'), greaterThan(size('AFTER THE PUJA')));
+    // Also between two languages in the same letters.
+    expect(size('NACH DER PUJA'), greaterThan(size('AFTERWARDS')));
     expect(size('Notes'), greaterThan(size('Refuge')));
   });
 

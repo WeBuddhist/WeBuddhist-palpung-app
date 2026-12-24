@@ -786,11 +786,12 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
         add(_Entry.title(view.index), textSection());
       }
       FlattenedItem? previous;
-      // The original's headings right over the next verse.
+      // The original's headings the next verse's may translate: those right
+      // over it and, once their translated titles are known, open ones the
+      // translation has not opened yet.
       final over = <FlattenedItem>[];
       for (final item in items) {
         if (item.isHeader) {
-          over.add(item);
           final section = item.section!;
           if (open.length > item.depth) {
             open.removeRange(item.depth, open.length);
@@ -799,6 +800,9 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
             open.add(item);
           }
           open.add(item);
+          over
+            ..removeWhere((heading) => !open.contains(heading))
+            ..add(item);
           if (!view.translationHeadings) {
             drawn[section.id] = (view.index, entries.length);
           }
@@ -846,7 +850,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
                         enclosing.last.section.title ?? '',
                         view.dualSettings.secondary.languageCode,
                       ),
-                      _originalsOf(view, enclosing, {...open}).last,
+                      _originalsOf(view, enclosing, {...open}).last?.title,
                     ),
                   );
         } else {
@@ -883,20 +887,27 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
             );
           }
         }
+        final originals =
+            headings.isEmpty
+                ? const <({FlattenedItem heading, ReaderTitle title})?>[]
+                : _originalsOf(view, headings, over);
         add(
           _Entry.item(
             view.index,
             item,
             previous,
             headings: headings,
-            originals:
-                headings.isEmpty
-                    ? const []
-                    : _originalsOf(view, headings, over),
+            originals: [for (final original in originals) original?.title],
           ),
           sectionIndex,
         );
-        over.clear();
+        if (view.translationTitles.isEmpty) {
+          over.clear();
+        } else {
+          for (final original in originals) {
+            over.remove(original?.heading);
+          }
+        }
         previous = item;
       }
       // A section is on the page once the verse it opens at is: it goes
@@ -1053,9 +1064,9 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     _ownHeading(view, section.titles, null),
   );
 
-  /// The original's title for each of the translation's [headings] over a
-  /// verse, from the original's [items] over it; null where it has none.
-  List<ReaderTitle?> _originalsOf(
+  /// The original's heading for each of the translation's [headings] over a
+  /// verse, out of [items], and its title; null where it has none.
+  List<({FlattenedItem heading, ReaderTitle title})?> _originalsOf(
     _SourceView view,
     List<SecondaryHeading> headings,
     Iterable<FlattenedItem> items,
@@ -1064,7 +1075,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       for (final item in items)
         if (_ownHeading(view, item.section!.titles, item.section!.title)
             case final title?)
-          (section: item.section!, depth: item.depth, title: title),
+          (heading: item, title: title),
     ];
     return [
       for (final at in pairHeadingsOverVerse(
@@ -1075,13 +1086,13 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
         originals: [
           for (final own in sections)
             (
-              depth: own.depth,
-              translation: view.translationTitles[own.section.id],
+              depth: own.heading.depth,
+              translation: view.translationTitles[own.heading.section!.id],
             ),
         ],
         titlesKnown: view.translationTitles.isNotEmpty,
       ))
-        at == null ? null : sections[at].title,
+        at == null ? null : sections[at],
     ];
   }
 

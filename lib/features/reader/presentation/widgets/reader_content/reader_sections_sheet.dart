@@ -335,7 +335,13 @@ class _GroupHeading extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (original != null) ...[
-            _line(context, style, original.title, original.language),
+            _line(
+              context,
+              style,
+              original.title,
+              original.language,
+              role: ReaderSheetTextRole.chip,
+            ),
             const SizedBox(height: 2),
           ],
           _line(context, style, label, language),
@@ -348,8 +354,9 @@ class _GroupHeading extends ConsumerWidget {
     BuildContext context,
     ReaderStyle style,
     String label,
-    String? language,
-  ) {
+    String? language, {
+    ReaderSheetTextRole role = ReaderSheetTextRole.caps,
+  }) {
     final script = ReaderScript.of(label, language: language);
     final latin = script == ReaderScript.latin || script == ReaderScript.cyrillic;
     return Text(
@@ -357,8 +364,9 @@ class _GroupHeading extends ConsumerWidget {
       // Sized by its own letters, not the interface's.
       style: readerSheetText(
         context,
-        ReaderSheetTextRole.caps,
+        role,
         color: style.palette.sheetMuted,
+        weight: ReaderSheetTextRole.caps.weight,
         script: script,
       ).copyWith(
         fontFamily: latin ? null : style.type.family(language ?? '', text: label),
