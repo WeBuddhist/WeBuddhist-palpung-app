@@ -302,7 +302,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _initAudio();
     _initGroupAccumulatorChantSession();
     _fetchWholeCollection();
+    final host = PlanEmbeddedScope.maybeOf(context);
+    if (host != null && host.hostShowsHeader) {
+      _headerHost = host;
+      host.headerActions = _headerActions = (
+        openFontSize: () => _openDisplaySheet(context),
+        openLanguages: () => unawaited(_openLanguagesSheet(context)),
+      );
+    }
   }
+
+  /// The page around this reader when it shows the font size and languages
+  /// buttons in its own bar (an event's Text tab).
+  PlanEmbeddedController? _headerHost;
+  PlanEmbeddedHeaderActions? _headerActions;
 
   /// A live event's texts are read whole: this page's texts start coming
   /// in now, then the rest of its collection or day, a few at a time, so
@@ -821,6 +834,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void dispose() {
     // Left before the Undo window closed: the recitation still counts.
     _disposing = true;
+    // A reader that has taken this one's place has already set its own.
+    if (_headerHost?.headerActions == _headerActions) {
+      _headerHost?.headerActions = null;
+    }
     _pendingRecitation.commit();
     _audioController?.dispose();
     _chantRecordings
@@ -1392,6 +1409,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// Follow live at the bottom while a followed recitation is paused, the
   /// same as tapping the Paused pill ([_livePill]).
   Widget? _followLiveButton(String? liveEventId) {
+    // An event room opens its chant here, marked live in the plan or not.
+    if (_headerHost != null && liveEventId != null) {
+      return RecitationFollowLiveButton(eventId: liveEventId);
+    }
     final pill = planLivePill(
       taskIsLive: widget.navigationContext?.planTaskIsLive,
       followsRecitation: liveEventId != null,
@@ -1403,6 +1424,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// Embedded: a close bar with font size and languages instead of the app bar.
   /// Either bar carries the live sync button when following an event.
   Widget _buildAppBar(BuildContext context) {
+    if (_headerHost != null) return const SizedBox.shrink();
     final eventId = _eventId;
     final liveEventId = _liveEventId;
     final liveSyncToggle = _livePill(liveEventId);
@@ -1540,6 +1562,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// minimal app bar that always exposes a back button. This guarantees the
   /// user can leave the screen even when content fails to load.
   Widget _buildStatusView(BuildContext context, {required Widget child}) {
+    if (_headerHost != null) return child;
     if (_isEmbedded) {
       return Column(
         children: [

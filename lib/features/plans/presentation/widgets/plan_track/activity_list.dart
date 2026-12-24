@@ -46,6 +46,11 @@ class ActivityList extends ConsumerWidget {
   final bool readOnly;
   final VoidCallback? onPracticeLocked;
 
+  /// Inside an event room: opens [taskId]'s text in its own tab and returns
+  /// true, or returns false to open it here. The live recitation is then
+  /// that tab's to follow, so a text opened here stays where it is.
+  final bool Function(String taskId)? onOpenTask;
+
   const ActivityList({
     super.key,
     required this.language,
@@ -64,6 +69,7 @@ class ActivityList extends ConsumerWidget {
     this.isOnlineAttendee = false,
     this.readOnly = false,
     this.onPracticeLocked,
+    this.onOpenTask,
   });
 
   @override
@@ -224,6 +230,8 @@ class ActivityList extends ConsumerWidget {
       return;
     }
 
+    if (!autoPlay && (onOpenTask?.call(task.id) ?? false)) return;
+
     final collections = await loadPlanGroupCollectionsToOpen(
       ref,
       PlanSubtaskNavigation.groupCollectionIdsForUserTasks(tasks),
@@ -259,7 +267,7 @@ class ActivityList extends ConsumerWidget {
       autoPlay: autoPlay,
       dayAudioUrl: effectiveAudioUrl,
       eventId: eventId,
-      isOnlineAttendee: isOnlineAttendee,
+      isOnlineAttendee: isOnlineAttendee || onOpenTask != null,
     );
 
     PlanNavigator.push(

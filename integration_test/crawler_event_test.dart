@@ -1,0 +1,401 @@
+// Crawler for a space's event, as a guest: the event page, joining it, and
+// the page inside it with its text, its video and its sound (#1377). See
+// support/crawler.dart for what counts as a failure.
+//
+// Besides tapping every button it checks the way in: one Join, which goes
+// straight in; then Continue, on the page and on the event's row in Group
+// events, back to what was last picked; and Join again after leaving.
+//
+// The event is whichever the test server has: one that is on and has a
+// video, else any that can be opened. Pass E2E_EVENT to pick one:
+//
+//   E2E_FLUTTER_ARGS=--dart-define=E2E_EVENT=<id> \
+//     ci/scripts/e2e.sh integration_test/crawler_event_test.dart
+//
+// The test server holds real people's requests, copied from production, so
+// nothing here prays for one or posts one.
+
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/config/router/app_router.dart';
+import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/constants/app_assets.dart';
+import 'package:flutter_pecha/core/di/core_providers.dart';
+import 'package:flutter_pecha/core/extensions/context_ext.dart';
+import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_attendance_utils.dart';
+import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_actions.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
+import 'package:flutter_pecha/features/home/presentation/screens/group_events_screen.dart';
+import 'package:flutter_pecha/features/reader/presentation/widgets/reader_actions/reader_verse_sheet.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/crawler.dart';
+import 'support/harness.dart';
+import 'support/session.dart';
+
+const _eventId = String.fromEnvironment('E2E_EVENT');
+
+/// Stops every request that would pray, post or change a request, whatever
+/// the button that sent it is called, and returns the ones it stopped.
+List<String> _blockPrayers(ProviderContainer container) {
+  final blocked = <String>[];
+  container
+      .read(dioProvider)
+      .interceptors
+      .insert(
+        0,
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final path = options.path;
+            // Only opening the room is let through: it marks it as read.
+            if (options.method == 'GET' ||
+                !path.contains('/chat/') ||
+                path.endsWith('/read')) {
+              return handler.next(options);
+            }
+            blocked.add('${options.method} $path');
+            handler.reject(
+              DioException(requestOptions: options, message: 'blocked'),
+            );
+          },
+        ),
+      );
+  return blocked;
+}
+
+Future<GroupEvent?> _readEvent(ProviderContainer container, String id) async =>
+    (await container
+        .read(groupProfileRepositoryProvider)
+        .getGroupEventDetail(
+          id,
+          language: 'en',
+        )).fold((_) => null, (event) => event);
+
+/// An event that can be joined and opened: [_eventId], else the best the
+/// server has, those on now and with a video first.
+Future<GroupEvent?> _pickEvent(ProviderContainer container) async {
+  if (_eventId.isNotEmpty) return _readEvent(container, _eventId);
+
+  final result =
+      await container
+          .read(groupProfileRepositoryProvider)
+          .getCurrentAndUpcomingEvents();
+  final listed = result.fold((f) => fail('events: ${f.message}'), (e) => e);
+  final now = DateTime.now();
+  int score(GroupEvent e) =>
+      (e.isLiveAt(now) ? 2 : 0) +
+      (GroupEventLiveUtils.videoIdOf(e) != null ? 1 : 0);
+  GroupEvent? best;
+  for (final row in listed.take(12)) {
+    final event = await _readEvent(container, row.id);
+    if (event == null || isGroupEventPast(event)) continue;
+    if (!canEnterGroupEvent(event)) continue;
+    if (best == null || score(event) > score(best)) best = event;
+  }
+  return best;
+}
+
+void main() {
+  initBinding();
+
+  testWidgets('join an event, and crawl it', (tester) async {
+    addTearDown(printCrawlReport);
+    final container = await launchApp(tester);
+    final router = container.read(appRouterProvider);
+    final blocked = _blockPrayers(container);
+    // Before onboarding, while every event is listed.
+    await waitFor(tester, onboardingStart, timeout: 30, reason: 'onboarding');
+    final event = await _pickEvent(container);
+    if (event == null) {
+      // In the report too: a skipped test counts as passed.
+      debugPrint('REPORT:Event crawl SKIPPED: no event to open on this server');
+      markTestSkipped('no event to open on this server');
+      return;
+    }
+    debugPrint('E2E: event ${event.id} "${event.title}"');
+    await enterAsGuest(tester, name: 'Event crawler', allTraditions: true);
+    await wait(tester, 2);
+    // As the app shows them: Tolgee can have changed any of them.
+    final l10n = tester.element(mainTabs).l10n;
+    Future<void> leave() => container
+        .read(groupProfileRepositoryProvider)
+        .leaveGroupEvent(event.id);
+    // A run that was stopped midway leaves this phone's guest joined.
+    if ((await _readEvent(container, event.id))?.isJoined ?? false) {
+      await leave();
+    }
+    addTearDown(leave);
+
+    final path = AppRoutes.groupEventPath(event.id);
+    final page = find.byType(GroupEventDetailScreen);
+    final room = find.byType(EventRoom);
+    final join = find.widgetWithText(ElevatedButton, l10n.join);
+    final resume = find.widgetWithText(
+      ElevatedButton,
+      l10n.group_event_continue,
+    );
+    final modeSwitch = find.byType(GroupEventModeSwitch);
+    final pill = find.byType(EventRoomTabPill);
+
+    String topLocation() =>
+        router.routerDelegate.currentConfiguration.last.matchedLocation;
+
+    // The event's page, opened over Home as from a list.
+    Future<void> openPage() async {
+      if (topLocation() == path) return;
+      router.go(AppRoutes.home);
+      await wait(tester, 1);
+      unawaited(router.push(path));
+      await waitFor(tester, page, reason: 'the event page');
+      await waitFor(
+        tester,
+        find.byWidgetPredicate(
+          (w) =>
+              w is ElevatedButton &&
+              w.child is Text &&
+              {
+                l10n.join,
+                l10n.group_event_continue,
+              }.contains((w.child! as Text).data),
+        ),
+        timeout: 20,
+        reason: 'Join or Continue on the event page',
+      );
+    }
+
+    // Before joining: one way in.
+    await openPage();
+    await shot('crawl-event-page');
+    expect(join, findsOneWidget);
+    expect(resume, findsNothing);
+    expect(find.text(l10n.connect_event_view_in_person), findsNothing);
+    expect(find.text(l10n.connect_event_view_online), findsNothing);
+    await crawlScreen(tester, 'Event page', restore: openPage, maxTaps: 25);
+
+    // Join goes straight in.
+    await openPage();
+    await tapIt(tester, join, settle: 3);
+    await waitFor(tester, room, timeout: 40, reason: 'the event, once joined');
+    await wait(tester, 4);
+    await shot('crawl-event-joined');
+
+    // Inside: every way of following it, and every tab.
+    List<GroupEventMode> modesShown() =>
+        modeSwitch.evaluate().isEmpty
+            ? const [GroupEventMode.text]
+            : tester.widget<GroupEventModeSwitch>(modeSwitch).modes;
+    GroupEventMode modeShown() =>
+        modeSwitch.evaluate().isEmpty
+            ? GroupEventMode.text
+            : tester.widget<GroupEventModeSwitch>(modeSwitch).mode;
+    List<EventRoomTabPill> tabsShown() =>
+        tester.widgetList<EventRoomTabPill>(pill).toList();
+    Finder tabNamed(String label) => find.byWidgetPredicate(
+      (w) => w is EventRoomTabPill && w.label == label,
+    );
+    final modeLabels = {
+      GroupEventMode.text: l10n.event_live_tab_text,
+      GroupEventMode.video: l10n.event_live_video_mode,
+      GroupEventMode.audio: l10n.event_live_audio_mode,
+    };
+    final roomSkips = {
+      // They pray for, post or change a request.
+      l10n.event_prayer_pray,
+      l10n.event_prayer_request_button,
+      l10n.event_prayer_voice_start,
+      l10n.event_prayer_mark_accomplished,
+      l10n.event_prayer_mark_active,
+      // Tapped by the test itself.
+      ...modeLabels.values,
+      l10n.event_live_tab_text,
+      l10n.event_room_plan,
+      l10n.event_prayer_requests,
+      l10n.player_fullscreen,
+    };
+
+    // The tabs come once the text is in; an event with one thing to show has
+    // none.
+    Future<void> waitForTabs() async {
+      final end = DateTime.now().add(const Duration(seconds: 30));
+      while (pill.evaluate().isEmpty && DateTime.now().isBefore(end)) {
+        await wait(tester, 0.5);
+      }
+    }
+
+    // The event on top, in [mode] and on [tab]: a tap that left it, opened a
+    // day's task or a verse, or scrolled its bar away, is undone.
+    Future<void> openRoom({GroupEventMode? mode, String? tab}) async {
+      if (room.hitTestable().evaluate().isEmpty) {
+        await openPage();
+        await tapIt(tester, resume, settle: 3);
+        await waitFor(tester, room, timeout: 40, reason: 'the event again');
+        await wait(tester, 2);
+      }
+      final sheet = find.byType(ReaderVerseSheet);
+      if (sheet.evaluate().isNotEmpty) {
+        await tapIt(
+          tester,
+          find.descendant(of: sheet, matching: find.byTooltip('Close')),
+        );
+      }
+      if (tab != null && tabNamed(tab).evaluate().isEmpty) {
+        // A task of the day is open in the tabs' place.
+        await tapIt(
+          tester,
+          find.descendant(of: room, matching: find.byTooltip(l10n.back)),
+          settle: 1,
+        );
+      }
+      if (mode != null && modeShown() != mode) {
+        if (modeSwitch.hitTestable().evaluate().isEmpty) {
+          await tester.drag(room, const Offset(0, 200), warnIfMissed: false);
+          await wait(tester, 0.6);
+        }
+        await tapIt(
+          tester,
+          find.descendant(
+            of: modeSwitch,
+            matching: find.byTooltip(modeLabels[mode]!),
+          ),
+          settle: 3,
+        );
+        expect(modeShown(), mode);
+      }
+      if (tab != null &&
+          tabNamed(tab).evaluate().isNotEmpty &&
+          !tester.widget<EventRoomTabPill>(tabNamed(tab)).selected) {
+        await tapIt(tester, tabNamed(tab), settle: 2);
+        expect(tester.widget<EventRoomTabPill>(tabNamed(tab)).selected, isTrue);
+      }
+    }
+
+    final modes = modesShown();
+    debugPrint('E2E: event modes ${modes.map((m) => m.name).join(', ')}');
+    for (final mode in modes) {
+      await openRoom(mode: mode);
+      await waitForTabs();
+      final tabs = [for (final tab in tabsShown()) tab.label];
+      debugPrint('E2E: event ${mode.name} tabs ${tabs.join(', ')}');
+      await shot('crawl-event-${mode.name}');
+      // The text is where people read, so every tab is crawled there; the
+      // video and the sound sit over the same tabs, so once is enough.
+      final crawled =
+          mode == GroupEventMode.text && tabs.isNotEmpty ? tabs : [null];
+      for (final tab in crawled) {
+        Future<void> open() => openRoom(mode: mode, tab: tab);
+        await open();
+        if (tab != null) await shot('crawl-event-${mode.name}-$tab');
+        await crawlScreen(
+          tester,
+          tab == null ? 'Event ${mode.name}' : 'Event ${mode.name}: $tab',
+          skip: roomSkips,
+          restore: open,
+          maxTaps: 18,
+        );
+      }
+    }
+
+    // Full screen and back, when the video has its button.
+    if (modes.contains(GroupEventMode.video)) {
+      await openRoom(mode: GroupEventMode.video);
+      final enter = find.byTooltip(l10n.player_fullscreen).hitTestable();
+      if (enter.evaluate().isEmpty) {
+        debugPrint('E2E: no full screen button (video not playing)');
+      } else {
+        await tapIt(tester, enter, settle: 3);
+        await shot('crawl-event-fullscreen');
+        final exit = find.byTooltip(l10n.player_exit_fullscreen);
+        await waitFor(tester, exit, reason: 'the way out of full screen');
+        expect(tester.takeException(), isNull);
+        Navigator.of(tester.element(exit)).pop();
+        await wait(tester, 2);
+        // The page is laid out once before the phone is upright again, and
+        // the video alone is higher than a phone on its side.
+        final turning = tester.takeException();
+        if (turning != null) expect('$turning', contains('overflowed'));
+        expect(exit, findsNothing);
+        expect(room, findsOneWidget);
+      }
+    }
+
+    // Back on the page there is Continue in Join's place, to what was last
+    // picked.
+    final last = modes.last;
+    await openRoom(mode: last);
+    router.go(AppRoutes.home);
+    await wait(tester, 1);
+    await openPage();
+    await wait(tester, 1);
+    await shot('crawl-event-page-joined');
+    expect(resume, findsOneWidget);
+    expect(join, findsNothing);
+    await tapIt(tester, resume, settle: 3);
+    await waitFor(tester, room, timeout: 40, reason: 'the event, continued');
+    await wait(tester, 3);
+    expect(modeShown(), last, reason: 'Continue opens what was last picked');
+
+    // While it is on, its row in Group events has Continue too, which goes
+    // straight in, and Back returns to the list.
+    final joined = await _readEvent(container, event.id);
+    expect(joined?.isJoined, isTrue, reason: 'the server has us joined');
+    if (canContinueGroupEvent(joined!, DateTime.now())) {
+      router.go(AppRoutes.home);
+      await wait(tester, 1);
+      unawaited(router.push('/home/group-events'));
+      final list = find.byType(GroupEventsScreen);
+      final row = find.byWidgetPredicate(
+        (w) => w is GroupEventListTile && w.event.id == event.id,
+      );
+      await waitFor(tester, row, timeout: 20, reason: 'the event in the list');
+      await shot('crawl-event-row');
+      await tapIt(
+        tester,
+        find.descendant(
+          of: row.first,
+          matching: find.text(l10n.group_event_continue),
+        ),
+        settle: 3,
+      );
+      await waitFor(
+        tester,
+        room,
+        timeout: 40,
+        reason: 'the event from its row',
+      );
+      expect(modeShown(), last);
+      expect(page, findsNothing, reason: 'no event page on the way');
+      await tapIt(
+        tester,
+        find.descendant(of: room, matching: find.byTooltip(l10n.back)),
+        settle: 2,
+      );
+      expect(list.hitTestable(), findsOneWidget);
+    }
+
+    // Leaving, from the page's menu, brings Join back.
+    await openPage();
+    await tapIt(
+      tester,
+      find.widgetWithIcon(IconButton, AppAssets.dotsThreeVertical),
+      settle: 1,
+    );
+    await tapIt(tester, find.text(l10n.connect_event_leave), settle: 1);
+    await shot('crawl-event-leave');
+    await tapIt(tester, find.text(l10n.connect_event_leave).last, settle: 3);
+    await waitFor(tester, join, reason: 'Join after leaving');
+    expect(resume, findsNothing);
+
+    expect(crawlErrors(), isEmpty, reason: 'taps that threw or overflowed');
+    expect(blocked, isEmpty, reason: 'a tap prayed or posted: skip its button');
+  }, timeout: const Timeout(Duration(minutes: 30)));
+}

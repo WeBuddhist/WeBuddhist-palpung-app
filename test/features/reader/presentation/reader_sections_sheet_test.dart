@@ -20,6 +20,7 @@ ReaderSheetSection _row(
   int source = 0,
   String? text,
   bool isText = false,
+  String? collection,
   ReaderChineseScripts chinese = ReaderChineseScripts.none,
 }) => ReaderSheetSection(
   section: ReaderPageSection(
@@ -35,6 +36,7 @@ ReaderSheetSection _row(
   text: text,
   textLanguage: text == null ? null : language,
   isText: isText,
+  collection: collection,
   chinese: chinese,
 );
 
@@ -213,6 +215,35 @@ void main() {
     // Between the four texts, the last still loading.
     expect(find.byType(Divider), findsNWidgets(3));
     expect(find.text('Section 1 / 6'), findsOneWidget);
+  });
+
+  testWidgets('each collection is named once, over its texts', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      ReaderSectionsSnapshot(
+        sections: [
+          for (final (i, title) in ['Refuge', 'Praise', 'Dedication'].indexed)
+            _row(
+              't$i',
+              title,
+              source: i,
+              isText: true,
+              collection: i < 2 ? 'Morning' : 'Evening',
+            ),
+        ],
+        pendingSources: 0,
+        severalTexts: true,
+      ),
+      current: 't0',
+    );
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(find.text('MORNING'), findsOneWidget);
+    expect(find.text('EVENING'), findsOneWidget);
+    expect(top('MORNING'), lessThan(top('Refuge')));
+    expect(top('EVENING'), greaterThan(top('Praise')));
+    expect(top('EVENING'), lessThan(top('Dedication')));
   });
 
   testWidgets('a text the leader is in carries the Live pill', (

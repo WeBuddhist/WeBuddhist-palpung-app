@@ -9,7 +9,7 @@
 # --env defaults to test, the server the testing TestFlight build uses.
 #
 # With no test files it runs the smoke test, the session store on the real
-# Keychain, the two reinstall tests, the guest crawler and the reader crawler.
+# Keychain, the two reinstall tests, and the guest, reader and event crawlers.
 #
 # What it does:
 #   1. Boots the simulator (default "iPhone 17 Pro Max"; pass one nobody else
@@ -70,6 +70,7 @@ if [ ${#TESTS[@]} -eq 0 ]; then
     integration_test/reinstall_2_still_signed_in_test.dart
     integration_test/crawler_guest_test.dart
     integration_test/crawler_reader_test.dart
+    integration_test/crawler_event_test.dart
   )
 fi
 

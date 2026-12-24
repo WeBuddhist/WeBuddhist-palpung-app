@@ -676,9 +676,6 @@
   "connect_events_filter_empty_hybrid": "No hybrid events",
   "connect_event_fallback_title": "Event",
   "connect_group_fallback_title": "Space",
-  "connect_event_participation_prompt": "How are you attending?",
-  "connect_event_practice_in_person": "Practice in-person",
-  "connect_event_practice_online": "Practice online",
   "connect_event_view_in_person": "In-person view",
   "connect_event_view_online": "Online view",
   "connect_event_accumulation_online": "Online",
@@ -3279,14 +3276,6 @@
   "@event_live_tab_text": {
     "description": "Tab under a live collection event's stream that shows the text being recited"
   },
-  "event_prayer_panel_hint_plan": "Swipe down for the plan days",
-  "@event_prayer_panel_hint_plan": {
-    "description": "Hint at the top of the prayer requests panel under a live event's stream: swiping the panel down shows the plan's days"
-  },
-  "event_prayer_panel_hint_text": "Swipe down for the text",
-  "@event_prayer_panel_hint_text": {
-    "description": "Hint at the top of the prayer requests panel under a live collection event's stream: swiping the panel down shows the text being recited"
-  },
   "home_live_events": "Live Events",
   "@home_live_events": {
     "description": "Heading of the sessions live now at the top of Home"
@@ -3711,5 +3700,13 @@
   "onboarding_event_over": "This event has ended.",
   "@onboarding_event_over": {
     "description": "Onboarding: message when the event someone tapped, or came for from a link, is over."
+  },
+  "event_room_plan": "Plan",
+  "@event_room_plan": {
+    "description": "Tab inside a joined event that shows the event's plan, day by day. Keep it very short."
+  },
+  "event_room_day_empty": "Nothing on this day",
+  "@event_room_day_empty": {
+    "description": "Inside a joined event, in place of the task list on a day that has no tasks"
   }
 }

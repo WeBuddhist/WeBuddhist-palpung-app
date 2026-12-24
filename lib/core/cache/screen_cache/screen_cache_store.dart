@@ -17,7 +17,7 @@ class ScreenCacheStore {
   /// Entries kept per key group (one language/user of one screen).
   static const int defaultGroupLimit = 200;
   static const Map<String, int> groupLimits = {
-    'text_details': 50,
+    'text_details': 200,
     // Accumulation cards store a detail each to show their total, in the
     // group the accumulation pages use. Room for both, so browsing cards
     // does not push out the pages a user opens.

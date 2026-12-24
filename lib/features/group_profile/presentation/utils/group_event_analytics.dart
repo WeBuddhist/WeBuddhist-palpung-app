@@ -8,7 +8,7 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/group_ev
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What "enter the live event" opened, carried on `group_event_live_entered`.
-enum GroupEventLiveTarget { series, plan, collection }
+enum GroupEventLiveTarget { series, plan, collection, stream }
 
 /// What a stream listener had on, carried as `media` on the live stream
 /// events: `mixed` once they changed between the two while it played.

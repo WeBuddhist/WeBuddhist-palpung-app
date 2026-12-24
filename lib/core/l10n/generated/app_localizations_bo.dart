@@ -1049,16 +1049,6 @@ class AppLocalizationsBo extends AppLocalizations {
   String get connect_group_fallback_title => 'ཚོགས་པ།';
 
   @override
-  String get connect_event_participation_prompt =>
-      'ཁྱེད་རང་ཇི་ལྟར་ཞུགས་ཀྱི་ཡིན་ནམ།';
-
-  @override
-  String get connect_event_practice_in_person => 'ངོ་བཅར་ཉམས་ལེན།';
-
-  @override
-  String get connect_event_practice_online => 'དྲ་ཐོག་ཉམས་ལེན།';
-
-  @override
   String get connect_event_view_in_person => 'ངོ་བཅར་ལ་ལྟ།';
 
   @override
@@ -5959,12 +5949,6 @@ class AppLocalizationsBo extends AppLocalizations {
   String get event_live_tab_text => 'དཔེ་ཆ།';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'ཐད་གཏོང་བྱེད་སྒོ།';
 
   @override
@@ -6293,4 +6277,10 @@ class AppLocalizationsBo extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'བྱེད་སྒོ་འདི་མཇུག་བསྡུས་ཟིན།';
+
+  @override
+  String get event_room_plan => 'ཐུན་འཆར།';
+
+  @override
+  String get event_room_day_empty => 'ཉིན་འདིར་གང་ཡང་མི་འདུག';
 }

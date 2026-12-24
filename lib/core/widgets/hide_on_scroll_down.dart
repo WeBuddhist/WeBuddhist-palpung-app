@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 
@@ -12,6 +13,7 @@ class HideOnScrollDown extends StatefulWidget {
     super.key,
     required this.view,
     required this.builder,
+    this.showOnTap = false,
   });
 
   /// What the content shows. When it changes the bar comes back, since the
@@ -20,12 +22,27 @@ class HideOnScrollDown extends StatefulWidget {
 
   final Widget Function(BuildContext context, bool hidden) builder;
 
+  /// A tap anywhere in the content brings a hidden bar back too. The tap
+  /// still does what it does there.
+  final bool showOnTap;
+
   @override
   State<HideOnScrollDown> createState() => _HideOnScrollDownState();
 }
 
 class _HideOnScrollDownState extends State<HideOnScrollDown> {
   bool _hidden = false;
+
+  /// Where a touch that may be a tap went down.
+  Offset? _downAt;
+
+  void _onPointerUp(PointerUpEvent event) {
+    final downAt = _downAt;
+    _downAt = null;
+    if (!_hidden || downAt == null) return;
+    if ((event.position - downAt).distance > kTouchSlop) return;
+    setState(() => _hidden = false);
+  }
 
   @override
   void didUpdateWidget(HideOnScrollDown oldWidget) {
@@ -48,9 +65,16 @@ class _HideOnScrollDownState extends State<HideOnScrollDown> {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<UserScrollNotification>(
+    final content = NotificationListener<UserScrollNotification>(
       onNotification: _onUserScroll,
       child: widget.builder(context, _hidden),
+    );
+    if (!widget.showOnTap) return content;
+    return Listener(
+      onPointerDown: (event) => _downAt = event.position,
+      onPointerUp: _onPointerUp,
+      onPointerCancel: (_) => _downAt = null,
+      child: content,
     );
   }
 }

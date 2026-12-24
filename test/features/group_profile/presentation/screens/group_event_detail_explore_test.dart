@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/analytics/analytics_service.dart';
+import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
@@ -12,14 +13,14 @@ import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participants_drawer.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participation_dialog.dart';
+import 'package:flutter_pecha/features/connect/presentation/providers/connect_events_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_providers.dart';
+import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_profile.dart';
 import 'package:flutter_pecha/features/home/domain/entities/series.dart';
-import 'package:flutter_pecha/features/home/presentation/utils/home_live_event_entry.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_enrollment_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_provider.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_days_model.dart';
@@ -30,6 +31,7 @@ import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dar
 import 'package:flutter_pecha/features/plans/domain/entities/plan.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/my_plans_paginated_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
+import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/activity_list.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/plan_details.dart';
@@ -105,22 +107,30 @@ class _SignedInAuth extends StateNotifier<AuthState> implements AuthNotifier {
 /// Records every series enrollment instead of calling the API.
 class _RecordingEnrollment extends StateNotifier<SeriesEnrollmentState>
     implements SeriesEnrollmentNotifier {
-  _RecordingEnrollment(this._seriesId, this._calls)
+  _RecordingEnrollment(this._seriesId, this._calls, [this._gate])
     : super(const SeriesEnrollmentIdle());
 
   final String _seriesId;
   final List<String> _calls;
+  final Future<void>? _gate;
 
   @override
   Future<bool> enroll({String? groupId}) async {
     _calls.add(_seriesId);
-    state = const SeriesEnrollmentSuccess();
+    await _gate;
+    if (mounted) state = const SeriesEnrollmentSuccess();
     return true;
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// What the last plan or room was opened with.
+Object? _opened;
+
+/// How the last join said the person attends.
+GroupEventParticipationType? _participation;
 
 /// Records event joins (a participation saved) instead of calling the API.
 class _RecordingGroupRepository implements GroupProfileRepositoryInterface {
@@ -159,8 +169,14 @@ class _RecordingGroupRepository implements GroupProfileRepositoryInterface {
     GroupEventParticipationType? participationType,
   }) async {
     _joins.add(eventId);
+    _participation = participationType;
     return const Right(null);
   }
+
+  @override
+  Future<Either<Failure, Set<String>>> getTodayRecitationCollectionCompletions({
+    required String collectionId,
+  }) async => const Right({});
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -172,6 +188,20 @@ class _NoParticipants extends StateNotifier<GroupEventParticipantsState>
 
   @override
   Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Counts how often a list of events on screen is read again.
+class _RecordingEventList extends StateNotifier<ConnectEventsState>
+    implements ConnectEventsNotifier {
+  _RecordingEventList() : super(const ConnectEventsState(hasLoaded: true));
+
+  int refreshes = 0;
+
+  @override
+  Future<void> refreshLatest() async => refreshes++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -223,6 +253,22 @@ final _series = Series(
   ],
 );
 
+const _collection = GroupRecitationCollection(
+  id: 'collection-1',
+  groupId: 'group-1',
+  name: 'Tara chants',
+  items: [
+    GroupRecitationCollectionItem(
+      id: 'chant-1',
+      textId: 'text-1',
+      title: 'Praises',
+      language: 'en',
+      type: 'chant',
+      displayOrder: 1,
+    ),
+  ],
+);
+
 final _day = UserPlanDayDetailResponse(
   id: 'day-1',
   dayNumber: 1,
@@ -255,7 +301,10 @@ Future<void> _pumpEventPage(
   required List<String> joins,
   // A pending stream counts as live, so the online page mounts its header.
   Future<Either<Failure, GroupEvent>> Function()? stream,
-  HomeLiveEventEntry? initialEntry,
+  // Tapped on Home or on a row: straight on into the event.
+  bool enter = false,
+  // Holds the series enrollment open until it completes.
+  Future<void>? enrollGate,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -263,13 +312,19 @@ Future<void> _pumpEventPage(
   FakeInAppWebViewPlatform.install();
 
   final router = GoRouter(
+    initialLocation: enter ? '/home' : '/',
     routes: [
       GoRoute(
-        path: '/',
-        builder: (context, state) => GroupEventDetailScreen(
-          eventId: _eventId,
-          initialEntry: initialEntry,
+        path: '/home',
+        builder: (context, state) => TextButton(
+          onPressed: () => context.push('/'),
+          child: const Text('Home'),
         ),
+      ),
+      GoRoute(
+        path: '/',
+        builder: (context, state) =>
+            GroupEventDetailScreen(eventId: _eventId, enter: enter),
       ),
       GoRoute(
         path: '/practice/details',
@@ -284,6 +339,21 @@ Future<void> _pumpEventPage(
             showLiveStream: extra['showLiveStream'] as bool? ?? true,
             readOnly: extra['readOnly'] as bool? ?? false,
           );
+        },
+      ),
+      // Where an event without a series goes: its plan, or its own room.
+      GoRoute(
+        path: AppRoutes.practicePlanPreview,
+        builder: (context, state) {
+          _opened = state.extra;
+          return const Text('The plan');
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.groupEventCollectionPath(':id'),
+        builder: (context, state) {
+          _opened = state.extra;
+          return const Text('The room');
         },
       ),
     ],
@@ -316,6 +386,14 @@ Future<void> _pumpEventPage(
         seriesByIdProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(Right(_series)),
         ),
+        planByIdFutureProvider.overrideWith(
+          () => ScreenCacheFamilyNotifier.fixed(Right(_series.plans.first)),
+        ),
+        groupRecitationCollectionDetailProvider.overrideWith(
+          () => GroupRecitationCollectionDetailNotifier.fixed(
+            const Right(_collection),
+          ),
+        ),
         seriesListFutureProvider.overrideWith(
           () => ScreenCacheNotifier.fixed(const Left(NetworkFailure('test'))),
         ),
@@ -323,9 +401,12 @@ Future<void> _pumpEventPage(
           () => ScreenCacheNotifier.fixed(<String>{}),
         ),
         seriesEnrollmentProvider.overrideWith(
-          (ref, seriesId) => _RecordingEnrollment(seriesId, enrollments),
+          (ref, seriesId) => _RecordingEnrollment(seriesId, enrollments, enrollGate),
         ),
         myPlansPaginatedProvider.overrideWith((ref) => _NoMyPlans()),
+        myConnectEventsProvider.overrideWith(
+          (ref, filter) => _RecordingEventList(),
+        ),
         groupEventInLanguageProvider.overrideWith(
           () => GroupEventInLanguageNotifier(
             (ref, key, bind) =>
@@ -376,42 +457,153 @@ PlanDetails _planDetails(WidgetTester tester) =>
     tester.widget<PlanDetails>(find.byType(PlanDetails));
 
 void main() {
-  group('a hybrid event explored before joining', () {
-    testWidgets('In-person view opens the plan read-only without enrolling', (
+  setUp(() {
+    _participation = null;
+    _opened = null;
+  });
+
+  // Every kind of event: what it has, how one can follow it, and when.
+  group('every kind of event has one way in:', () {
+    final now = DateTime.now();
+    final times = {
+      'before': (now.add(const Duration(days: 1)), now.add(const Duration(days: 2))),
+      'during': (
+        now.subtract(const Duration(hours: 1)),
+        now.add(const Duration(hours: 1)),
+      ),
+      'after': (
+        now.subtract(const Duration(days: 3)),
+        now.subtract(const Duration(days: 2)),
+      ),
+    };
+    for (final has in ['series', 'plan', 'collection', 'stream', 'nothing']) {
+      for (final format in ['offline', 'online', 'hybrid']) {
+        for (final MapEntry(key: time, value: (start, end)) in times.entries) {
+          for (final joined in [false, true]) {
+            testWidgets('$has, $format, $time, ${joined ? 'joined' : 'new'}', (
+              tester,
+            ) async {
+              final joins = <String>[];
+              await _pumpEventPage(
+                tester,
+                event: GroupEvent(
+                  id: _eventId,
+                  groupId: 'group-1',
+                  title: 'Green Tara Puja',
+                  startDate: start,
+                  endDate: end,
+                  isJoined: joined,
+                  eventFormat: format,
+                  seriesId: has == 'series' ? _seriesId : null,
+                  series:
+                      has == 'series'
+                          ? const GroupEventPracticeRef(
+                            id: _seriesId,
+                            name: 'Green Tara',
+                          )
+                          : null,
+                  planId: has == 'plan' ? 'plan-1' : null,
+                  plan:
+                      has == 'plan'
+                          ? const GroupEventPracticeRef(
+                            id: 'plan-1',
+                            name: 'Green Tara',
+                          )
+                          : null,
+                  groupRecitationCollectionId:
+                      has == 'collection' ? 'collection-1' : null,
+                  youtube: [
+                    if (has == 'stream')
+                      const GroupEventLink(
+                        id: 'y1',
+                        type: 'youtube',
+                        url: 'https://youtu.be/BNDTusn8TO8',
+                        label: 'live',
+                      ),
+                  ],
+                ),
+                enrollments: [],
+                joins: joins,
+                stream: () => Completer<Either<Failure, GroupEvent>>().future,
+              );
+
+              // The buttons of the old flow are nowhere.
+              for (final old in [
+                'Join in person',
+                'Join online',
+                'Practice in-person',
+                'Practice online',
+              ]) {
+                expect(find.text(old), findsNothing);
+              }
+
+              final over = time == 'after';
+              final opens = has != 'nothing';
+              final views = over && opens && has != 'stream';
+              expect(
+                find.text('Join'),
+                !over && !joined ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.text('Continue'),
+                !over && joined && opens ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.text('In-person view'),
+                views && format != 'online' ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.text('Online view'),
+                views && format != 'offline' ? findsOneWidget : findsNothing,
+              );
+              if (over || joined && !opens) return;
+
+              await _tapAndEnter(tester, joined ? 'Continue' : 'Join');
+
+              expect(joins, joined ? isEmpty : [_eventId]);
+              if (!joined) {
+                expect(
+                  _participation,
+                  format == 'hybrid'
+                      ? GroupEventParticipationType.offline
+                      : isNull,
+                );
+              }
+              final online = format == 'online';
+              switch (has) {
+                case 'series':
+                  expect(_planDetails(tester).showLiveStream, online);
+                  expect(_planDetails(tester).eventId, _eventId);
+                case 'plan':
+                  expect(find.text('The plan'), findsOneWidget);
+                  final extra = _opened! as Map<String, dynamic>;
+                  expect(extra['showLiveStream'], online);
+                  expect(extra['eventId'], _eventId);
+                case 'collection' || 'stream':
+                  expect(find.text('The room'), findsOneWidget);
+                  final args = _opened! as GroupEventCollectionLiveArgs;
+                  expect(args.online, online);
+                  expect(
+                    args.navigationContext,
+                    has == 'collection' ? isNotNull : isNull,
+                  );
+                case 'nothing':
+                  // Joined, with nothing to go into.
+                  expect(find.byType(GroupEventDetailScreen), findsOneWidget);
+                  expect(find.text('Join'), findsNothing);
+              }
+              expect(tester.takeException(), isNull);
+            });
+          }
+        }
+      }
+    }
+  });
+
+  group('joining', () {
+    testWidgets('a hybrid event has one Join, which goes in, in person', (
       tester,
     ) async {
-      final enrollments = <String>[];
-      final joins = <String>[];
-      await _pumpEventPage(
-        tester,
-        event: _event(format: 'hybrid', isJoined: false),
-        enrollments: enrollments,
-        joins: joins,
-      );
-
-      expect(find.text('Join'), findsOneWidget);
-      await _tapAndEnter(tester, 'In-person view');
-
-      // Not asked to pick a format, not joined, not enrolled.
-      expect(find.byType(GroupEventParticipationDialog), findsNothing);
-      expect(joins, isEmpty);
-      expect(enrollments, isEmpty);
-
-      expect(find.byType(PlanDetails), findsOneWidget);
-      expect(_planDetails(tester).readOnly, isTrue);
-      expect(_planDetails(tester).showLiveStream, isFalse);
-      expect(_planDetails(tester).eventId, _eventId);
-      expect(_planDetails(tester).seriesId, _seriesId);
-      // The day's tasks load for someone who is not enrolled, without ticks.
-      expect(find.text('Tara of the day'), findsOneWidget);
-      expect(
-        tester.widget<ActivityList>(find.byType(ActivityList)).readOnly,
-        isTrue,
-      );
-    });
-
-    testWidgets('Online view opens the live layout read-only without '
-        'enrolling', (tester) async {
       final enrollments = <String>[];
       final joins = <String>[];
       await _pumpEventPage(
@@ -422,24 +614,100 @@ void main() {
         stream: () => Completer<Either<Failure, GroupEvent>>().future,
       );
 
-      await _tapAndEnter(tester, 'Online view');
+      expect(find.text('Join'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
 
-      expect(find.byType(GroupEventParticipationDialog), findsNothing);
-      expect(joins, isEmpty);
-      expect(enrollments, isEmpty);
+      await _tapAndEnter(tester, 'Join');
 
-      expect(_planDetails(tester).readOnly, isTrue);
-      expect(_planDetails(tester).showLiveStream, isTrue);
-      expect(find.byType(GroupEventLiveHeader), findsOneWidget);
+      expect(joins, [_eventId]);
+      expect(_participation, GroupEventParticipationType.offline);
+      expect(enrollments, [_seriesId]);
+      expect(_planDetails(tester).showLiveStream, isFalse);
+      expect(_planDetails(tester).readOnly, isFalse);
+      expect(_planDetails(tester).eventId, _eventId);
+      expect(_planDetails(tester).seriesId, _seriesId);
       expect(find.text('Tara of the day'), findsOneWidget);
-      expect(
-        tester.widget<ActivityList>(find.byType(ActivityList)).readOnly,
-        isTrue,
+    });
+
+    testWidgets('the lists under the page are read again, for their Continue', (
+      tester,
+    ) async {
+      await _pumpEventPage(
+        tester,
+        event: _event(format: 'hybrid', isJoined: false),
+        enrollments: [],
+        joins: [],
       );
+      // Home, still there under the page.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(GroupEventDetailScreen)),
+        listen: false,
+      );
+      final list = myConnectEventsProvider(ConnectEventFormatFilter.all);
+      addTearDown(container.listen(list, (_, _) {}).close);
+      final events = container.read(list.notifier) as _RecordingEventList;
+      expect(events.refreshes, 0);
+
+      await _tapAndEnter(tester, 'Join');
+
+      expect(events.refreshes, 1);
+    });
+
+    testWidgets('the button holds still until the event opens', (tester) async {
+      final gate = Completer<void>();
+      final joins = <String>[];
+      await _pumpEventPage(
+        tester,
+        event: _event(format: 'hybrid', isJoined: false),
+        enrollments: [],
+        joins: joins,
+        enrollGate: gate.future,
+      );
+
+      await _tapAndEnter(tester, 'Join');
+
+      // Joined, still on its way in: Continue does not flash by.
+      expect(joins, [_eventId]);
+      expect(find.byType(PlanDetails), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
+
+      gate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(PlanDetails), findsOneWidget);
+
+      // Back on the event page, the button is an attendee's.
+      GoRouter.of(tester.element(find.byType(PlanDetails))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Join'), findsNothing);
+    });
+
+    testWidgets('a single-format event is joined without a format', (
+      tester,
+    ) async {
+      final joins = <String>[];
+      await _pumpEventPage(
+        tester,
+        event: _event(format: 'offline', isJoined: false),
+        enrollments: [],
+        joins: joins,
+      );
+
+      await _tapAndEnter(tester, 'Join');
+
+      expect(joins, [_eventId]);
+      expect(_participation, isNull);
+      expect(_planDetails(tester).showLiveStream, isFalse);
     });
   });
 
-  testWidgets('an attendee\'s Practice in-person enrolls in the series', (
+  testWidgets('an attendee\'s Continue enrolls in the series', (
     tester,
   ) async {
     final enrollments = <String>[];
@@ -451,7 +719,7 @@ void main() {
       joins: joins,
     );
 
-    await _tapAndEnter(tester, 'Practice in-person');
+    await _tapAndEnter(tester, 'Continue');
 
     expect(enrollments, [_seriesId]);
     expect(_planDetails(tester).readOnly, isFalse);
@@ -462,49 +730,67 @@ void main() {
     );
   });
 
-  group('a hybrid attendee', () {
-    testWidgets('tapping the saved format enters without re-joining', (
+  testWidgets('Continue enters as one attends, without joining again', (
+    tester,
+  ) async {
+    final joins = <String>[];
+    await _pumpEventPage(
+      tester,
+      event: _event(
+        format: 'hybrid',
+        isJoined: true,
+        participation: GroupEventParticipationType.online,
+      ),
+      enrollments: [],
+      joins: joins,
+      stream: () => Completer<Either<Failure, GroupEvent>>().future,
+    );
+
+    await _tapAndEnter(tester, 'Continue');
+
+    expect(joins, isEmpty);
+    expect(_planDetails(tester).showLiveStream, isTrue);
+    expect(_planDetails(tester).readOnly, isFalse);
+  });
+
+  group('tapped on Home or on a row', () {
+    testWidgets('a joined event opens at once, and Back returns there', (
       tester,
     ) async {
-      final enrollments = <String>[];
       final joins = <String>[];
       await _pumpEventPage(
         tester,
-        event: _event(
-          format: 'hybrid',
-          isJoined: true,
-          participation: GroupEventParticipationType.offline,
-        ),
-        enrollments: enrollments,
+        event: _event(format: 'hybrid', isJoined: true),
+        enrollments: [],
         joins: joins,
+        enter: true,
       );
+      await _tapAndEnter(tester, 'Home');
+      await tester.pump(const Duration(milliseconds: 400));
 
-      await _tapAndEnter(tester, 'Practice in-person');
-
+      expect(find.byType(PlanDetails), findsOneWidget);
       expect(joins, isEmpty);
-      expect(_planDetails(tester).showLiveStream, isFalse);
-      expect(_planDetails(tester).readOnly, isFalse);
+
+      GoRouter.of(tester.element(find.byType(PlanDetails))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.byType(GroupEventDetailScreen), findsNothing);
     });
 
-    testWidgets('switching format saves it, then enters', (tester) async {
-      final enrollments = <String>[];
-      final joins = <String>[];
+    testWidgets('an event not joined shows its page', (tester) async {
       await _pumpEventPage(
         tester,
-        event: _event(
-          format: 'hybrid',
-          isJoined: true,
-          participation: GroupEventParticipationType.offline,
-        ),
-        enrollments: enrollments,
-        joins: joins,
-        stream: () => Completer<Either<Failure, GroupEvent>>().future,
+        event: _event(format: 'hybrid', isJoined: false),
+        enrollments: [],
+        joins: [],
+        enter: true,
       );
+      await _tapAndEnter(tester, 'Home');
 
-      await _tapAndEnter(tester, 'Practice online');
-
-      expect(joins, [_eventId]);
-      expect(_planDetails(tester).showLiveStream, isTrue);
+      expect(find.byType(PlanDetails), findsNothing);
+      expect(find.text('Join'), findsOneWidget);
     });
   });
 
@@ -534,7 +820,7 @@ void main() {
     expect(find.text('Online view'), findsOneWidget);
     expect(find.text('In-person view'), findsOneWidget);
     expect(find.text('Join'), findsNothing);
-    expect(find.text('Practice now'), findsNothing);
+    expect(find.text('Continue'), findsNothing);
     expect(find.text('12 attended'), findsOneWidget);
     expect(find.text('This event has ended'), findsOneWidget);
     expect(

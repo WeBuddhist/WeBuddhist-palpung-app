@@ -9,16 +9,20 @@ import 'package:flutter_pecha/core/widgets/responsive_cover_image.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_ended_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_actions.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_time_format.dart';
 import 'package:intl/intl.dart';
 
 /// Compact event row shared by the group profile and Connect event lists.
+/// While an event the person has joined is on, [onContinue] shows as a small
+/// Continue button; the rest of the row is [onTap].
 class GroupEventListTile extends StatelessWidget {
   final GroupEvent event;
   final bool showGroup;
   final bool isDark;
   final double? lineHeight;
   final VoidCallback? onTap;
+  final VoidCallback? onContinue;
 
   const GroupEventListTile({
     super.key,
@@ -27,6 +31,7 @@ class GroupEventListTile extends StatelessWidget {
     required this.isDark,
     this.lineHeight,
     this.onTap,
+    this.onContinue,
   });
 
   static const _imageSize = 112.0;
@@ -116,6 +121,9 @@ class GroupEventListTile extends StatelessWidget {
                         const SizedBox(height: 8),
                         Wrap(spacing: 8, runSpacing: 6, children: chips),
                       ],
+                      if (onContinue != null &&
+                          canContinueGroupEvent(event, DateTime.now()))
+                        _ContinueButton(isDark: isDark, onTap: onContinue!),
                     ],
                   ),
                 ),
@@ -236,6 +244,50 @@ class GroupEventListTile extends StatelessWidget {
     }
     final dayPattern = start.year == DateTime.now().year ? 'd MMM' : 'd MMM y';
     return '${DateFormat(dayPattern, locale).format(start)} · $time';
+  }
+}
+
+/// Drawn 32 high, like the tabs inside the event it opens; the rest of the
+/// 44 is still its tap target.
+class _ContinueButton extends StatelessWidget {
+  const _ContinueButton({required this.isDark, required this.onTap});
+
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: ShapeDecoration(
+              color: isDark ? AppColors.surfaceWhite : AppColors.textPrimary,
+              shape: const StadiumBorder(),
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                context.l10n.group_event_continue,
+                strutStyle: context.tibetanStrutStyle(14, compact: true),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color:
+                      isDark ? AppColors.textPrimary : AppColors.surfaceWhite,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
