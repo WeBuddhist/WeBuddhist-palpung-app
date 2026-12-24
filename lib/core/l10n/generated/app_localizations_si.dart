@@ -6274,5 +6274,8 @@ class AppLocalizationsSi extends AppLocalizations {
   String get event_room_plan => 'සැලසුම';
 
   @override
+  String get event_room_chants_missing => 'සමහර සජ්ඣායනා පූරණය කළ නොහැකි විය';
+
+  @override
   String get event_room_day_empty => 'මෙම දිනයේ කිසිවක් නැත';
 }

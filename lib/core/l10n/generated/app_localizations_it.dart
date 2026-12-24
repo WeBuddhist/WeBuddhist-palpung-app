@@ -6315,5 +6315,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get event_room_plan => 'Piano';
 
   @override
+  String get event_room_chants_missing => 'Impossibile caricare alcuni canti';
+
+  @override
   String get event_room_day_empty => 'Niente in questo giorno';
 }

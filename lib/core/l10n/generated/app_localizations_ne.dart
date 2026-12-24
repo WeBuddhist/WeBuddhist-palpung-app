@@ -6273,5 +6273,8 @@ class AppLocalizationsNe extends AppLocalizations {
   String get event_room_plan => 'योजना';
 
   @override
+  String get event_room_chants_missing => 'केही पाठहरू लोड गर्न सकिएन';
+
+  @override
   String get event_room_day_empty => 'यस दिन केही छैन';
 }

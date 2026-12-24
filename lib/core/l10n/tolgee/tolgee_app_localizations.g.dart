@@ -12366,6 +12366,13 @@ class TolgeeAppLocalizations extends AppLocalizations {
   );
 
   @override
+  String get event_room_chants_missing => TolgeeBridge.get(
+    localeName,
+    'event_room_chants_missing',
+    () => _fallback.event_room_chants_missing,
+  );
+
+  @override
   String get event_room_day_empty => TolgeeBridge.get(
     localeName,
     'event_room_day_empty',

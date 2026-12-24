@@ -6235,5 +6235,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get event_room_plan => 'Lộ trình';
 
   @override
+  String get event_room_chants_missing => 'Không thể tải một số bài tụng';
+
+  @override
   String get event_room_day_empty => 'Không có gì trong ngày này';
 }

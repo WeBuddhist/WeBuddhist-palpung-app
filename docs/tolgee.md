@@ -374,7 +374,9 @@ first, then writes all ARB files; a rate limit or network failure mid-fetch
 leaves the tree untouched. It replaces message values only, preserves
 `@@locale` and `@key` metadata, skips empty Tolgee strings, never deletes local
 keys Tolgee lacks, and may insert a locale key only when that key exists in
-`app_en.arb` and Tolgee has a non-empty translation. Review
+`app_en.arb` and Tolgee has a non-empty translation. In Hindi and Sinhala, where
+a count of 0 uses the `=1` branch, a "1" written there becomes the count
+placeholder, and the pull lists those keys. Review
 `git diff` on `lib/core/l10n/app_*.arb` before committing.
 
 ```powershell

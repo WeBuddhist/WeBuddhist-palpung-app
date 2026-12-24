@@ -5940,6 +5940,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get event_room_plan => '計劃';
 
   @override
+  String get event_room_chants_missing => '部分持誦無法載入';
+
+  @override
   String get event_room_day_empty => '這一天沒有內容';
 }
 
@@ -11757,6 +11760,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get event_room_plan => '计划';
+
+  @override
+  String get event_room_chants_missing => '部分持诵无法加载';
 
   @override
   String get event_room_day_empty => '这一天没有内容';

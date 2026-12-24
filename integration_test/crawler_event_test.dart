@@ -6,6 +6,9 @@
 // straight in; then Continue, on the page and on the event's row in Group
 // events, back to what was last picked; and Join again after leaving.
 //
+// Then an event with chant collections, whose chants fail to load once: the
+// page says so and stays, and Retry opens the event.
+//
 // The event is whichever the test server has: one that is on and has a
 // video, else any that can be opened. Pass E2E_EVENT to pick one:
 //
@@ -19,6 +22,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_providers.dart';
 import 'package:flutter_pecha/core/config/router/app_router.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
@@ -103,6 +107,45 @@ Future<GroupEvent?> _pickEvent(ProviderContainer container) async {
     if (best == null || score(event) > score(best)) best = event;
   }
   return best;
+}
+
+/// An event that opens its chant collections, the one with the most of them.
+Future<GroupEvent?> _pickChantsEvent(ProviderContainer container) async {
+  final result =
+      await container
+          .read(groupProfileRepositoryProvider)
+          .getCurrentAndUpcomingEvents();
+  final listed = result.fold((f) => fail('events: ${f.message}'), (e) => e);
+  GroupEvent? best;
+  for (final row in listed.take(40)) {
+    final event = await _readEvent(container, row.id);
+    if (event == null || isGroupEventPast(event)) continue;
+    final chants = event.practiceCollectionIds.length;
+    if (chants > (best?.practiceCollectionIds.length ?? 0)) best = event;
+  }
+  return best;
+}
+
+/// Makes every chant collection fail to load, as with no connection, until
+/// the returned function is called.
+VoidCallback _failChants(ProviderContainer container) {
+  final interceptors = container.read(dioProvider).interceptors;
+  final failing = InterceptorsWrapper(
+    onRequest: (options, handler) {
+      if (options.method != 'GET' ||
+          !options.path.contains('/recitation-collections/')) {
+        return handler.next(options);
+      }
+      handler.reject(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.connectionError,
+        ),
+      );
+    },
+  );
+  interceptors.insert(0, failing);
+  return () => interceptors.remove(failing);
 }
 
 void main() {
@@ -394,6 +437,45 @@ void main() {
     await tapIt(tester, find.text(l10n.connect_event_leave).last, settle: 3);
     await waitFor(tester, join, reason: 'Join after leaving');
     expect(resume, findsNothing);
+
+    // Chants that do not load: the page says so and offers Retry.
+    final chants = await _pickChantsEvent(container);
+    if (chants == null) {
+      debugPrint('REPORT:Missing chants SKIPPED: no event with chants');
+    } else {
+      debugPrint(
+        'E2E: chants event ${chants.id} "${chants.title}", '
+        '${chants.practiceCollectionIds.length} collections',
+      );
+      Future<void> leaveChants() => container
+          .read(groupProfileRepositoryProvider)
+          .leaveGroupEvent(chants.id);
+      if (chants.isJoined) await leaveChants();
+      addTearDown(leaveChants);
+      final loadAgain = _failChants(container);
+      addTearDown(loadAgain);
+      router.go(AppRoutes.home);
+      await wait(tester, 1);
+      // The crawl may have saved them, and saved ones open without the server.
+      await container
+          .read(screenCacheStoreProvider)
+          .removeWhere((key) => key.contains('group_recitation_collection'));
+      unawaited(router.push(AppRoutes.groupEventPath(chants.id)));
+      await waitFor(tester, page, reason: 'the page of the event with chants');
+      await tapIt(tester, join, settle: 0);
+      final retry = find.widgetWithText(SnackBarAction, l10n.retry);
+      await waitFor(tester, retry, timeout: 20, reason: 'Retry');
+      expect(find.text(l10n.event_room_chants_missing), findsOneWidget);
+      expect(room, findsNothing, reason: 'no event without its chants');
+      await shot('crawl-event-chants-missing');
+      loadAgain();
+      await tapIt(tester, retry, settle: 3);
+      await waitFor(tester, room, timeout: 40, reason: 'the event, on Retry');
+      await wait(tester, 3);
+      expect(find.text(l10n.event_room_chants_missing), findsNothing);
+      await shot('crawl-event-chants-loaded');
+      debugPrint('REPORT:Missing chants: said so, and Retry opened the event');
+    }
 
     expect(crawlErrors(), isEmpty, reason: 'taps that threw or overflowed');
     expect(blocked, isEmpty, reason: 'a tap prayed or posted: skip its button');

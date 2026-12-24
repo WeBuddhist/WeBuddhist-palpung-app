@@ -2489,5 +2489,6 @@
   "onboarding_choose_another_event": "选择其他活动",
   "onboarding_event_over": "此活动已结束。",
   "event_room_plan": "计划",
+  "event_room_chants_missing": "部分持诵无法加载",
   "event_room_day_empty": "这一天没有内容"
 }

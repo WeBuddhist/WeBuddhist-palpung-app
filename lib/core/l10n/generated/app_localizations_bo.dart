@@ -6282,5 +6282,8 @@ class AppLocalizationsBo extends AppLocalizations {
   String get event_room_plan => 'ཐུན་འཆར།';
 
   @override
+  String get event_room_chants_missing => 'ཞལ་འདོན་ཁ་ཤས་འཇུག་ཐུབ་མ་སོང་།';
+
+  @override
   String get event_room_day_empty => 'ཉིན་འདིར་གང་ཡང་མི་འདུག';
 }

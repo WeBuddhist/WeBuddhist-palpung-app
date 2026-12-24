@@ -344,12 +344,13 @@ class _EventRoomState extends ConsumerState<EventRoom>
   }
 
   /// Opens the text the operator is on, once, when the room says so as the
-  /// page opens. Later moves are the reader's to follow.
+  /// page opens, or as it starts to follow. Later moves are the reader's to
+  /// follow, and someone not following is not moved.
   Future<void> _placeByLive(RecitationLiveState live) async {
     final position = live.position;
     final text = widget.text;
     if (_didPlaceByLive || position == null || text == null) return;
-    if (!_text.isOpen) return;
+    if (!_text.isOpen || !live.isFollowing) return;
     _didPlaceByLive = true;
     final items = text.context.planTextItems ?? const [];
     if (items.length < 2) return;
@@ -365,6 +366,10 @@ class _EventRoomState extends ConsumerState<EventRoom>
         text.languages,
       );
       if (!mounted || _text.generation != generation) return;
+      if (!ref.read(recitationLiveProvider(widget.eventId)).isFollowing) {
+        _didPlaceByLive = false;
+        return;
+      }
       index = planItemIndexForLiveEditions(
         items: items,
         liveTextId: position.textId,
