@@ -1200,8 +1200,6 @@
   "chat_official_badge": "आधिकारिक",
   "space_verified_badge": "सत्यापित",
   "chat_team_reply_time": "आमतौर पर 1 दिन के भीतर जवाब देते हैं",
-  "connect_event_view_in_person": "व्यक्तिगत दृश्य",
-  "connect_event_view_online": "ऑनलाइन दृश्य",
   "connect_event_join_to_practice": "अभ्यास के लिए कार्यक्रम में शामिल हों",
   "connect_event_leave": "कार्यक्रम छोड़ें",
   "connect_event_leave_confirm_title": "यह कार्यक्रम छोड़ें?",

@@ -1048,12 +1048,6 @@ class AppLocalizationsMn extends AppLocalizations {
   String get connect_group_fallback_title => 'Орон зай';
 
   @override
-  String get connect_event_view_in_person => 'Биечлэн харах';
-
-  @override
-  String get connect_event_view_online => 'Онлайнаар харах';
-
-  @override
   String get connect_event_accumulation_online => 'Цахим';
 
   @override

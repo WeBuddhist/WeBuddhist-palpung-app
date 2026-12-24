@@ -1889,18 +1889,6 @@ abstract class AppLocalizations {
   /// **'Space'**
   String get connect_group_fallback_title;
 
-  /// No description provided for @connect_event_view_in_person.
-  ///
-  /// In en, this message translates to:
-  /// **'In-person view'**
-  String get connect_event_view_in_person;
-
-  /// No description provided for @connect_event_view_online.
-  ///
-  /// In en, this message translates to:
-  /// **'Online view'**
-  String get connect_event_view_online;
-
   /// No description provided for @connect_event_accumulation_online.
   ///
   /// In en, this message translates to:

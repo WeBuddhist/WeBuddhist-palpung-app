@@ -676,8 +676,6 @@
   "connect_events_filter_empty_hybrid": "දෙආකාර වැඩසටහන් නැත",
   "connect_event_fallback_title": "වැඩසටහන",
   "connect_group_fallback_title": "අවකාශය",
-  "connect_event_view_in_person": "ස්ථානීය දසුන",
-  "connect_event_view_online": "මාර්ගගත දසුන",
   "connect_event_accumulation_online": "මාර්ගගත",
   "connect_event_accumulation_in_person": "ස්ථානීය",
   "connect_event_has_ended": "මෙම වැඩසටහන අවසන් වී ඇත",

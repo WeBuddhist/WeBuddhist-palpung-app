@@ -169,6 +169,7 @@ class SeriesRemoteDatasource {
   }
 
   /// Endpoint: GET /series/{id}?language={language}
+  /// An empty [language] gives the plans of every language.
   Future<SeriesModel> fetchSeriesById(
     String id, {
     required String language,
@@ -176,7 +177,7 @@ class SeriesRemoteDatasource {
     try {
       final response = await dio.get(
         '/series/$id',
-        queryParameters: {'language': language},
+        queryParameters: {if (language.isNotEmpty) 'language': language},
         options: Options(extra: {'no_cache': true}),
       );
 

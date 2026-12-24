@@ -48,7 +48,8 @@ enum EventRoomTab { text, day, requests }
 /// plan's days and the prayer requests in tabs under it, to tap or to swipe
 /// between. A tab or a segment shows only when the event has something for it.
 ///
-/// Reading starts on the text. Video and sound start on the prayer requests.
+/// Reading starts on the text. Video and sound start on the prayer requests,
+/// or on the text once the event is over.
 ///
 /// It opens on what the person last picked for the event, or as
 /// [eventStartMode] says. Picking the video or the sound of a hybrid event
@@ -67,6 +68,7 @@ class EventRoom extends ConsumerStatefulWidget {
     this.textLoading = false,
     this.day,
     this.dayHasBegun,
+    this.recordingLanguages,
     this.readOnly = false,
   });
 
@@ -102,7 +104,11 @@ class EventRoom extends ConsumerStatefulWidget {
   /// to the event having started.
   final bool Function(GroupEvent? event)? dayHasBegun;
 
-  /// Explored without joining: prayer requests stay with the attendees.
+  /// The languages of a plan day's recordings, for a finished event. Without
+  /// days the recordings are the event's links, in its stream languages.
+  final EventRoomLanguages? recordingLanguages;
+
+  /// A finished event looked back on: nothing is joined or remembered.
   final bool readOnly;
 
   @override
@@ -218,7 +224,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   }
 
   GroupEventMode _startMode() {
-    // Explored, not joined: the button said which.
+    // Looked back on: the recording when there is one, else the text.
     if (widget.readOnly) {
       return widget.online ? GroupEventMode.video : GroupEventMode.text;
     }
@@ -512,6 +518,36 @@ class _EventRoomState extends ConsumerState<EventRoom>
     );
   }
 
+  /// The languages on offer at the top: the stream's while it is on, the
+  /// recordings' once the event is over.
+  EventRoomLanguages? _languages(_LiveStatus live) {
+    if (live != _LiveStatus.live) {
+      if (!widget.readOnly) return null;
+      if (widget.day != null) {
+        final recorded = widget.recordingLanguages;
+        if (recorded == null) return null;
+        return EventRoomLanguages(
+          selected: recorded.selected,
+          available: recorded.available,
+          onChanged: (language) {
+            // One picked from the menu is in the language left behind.
+            setState(() => _replay = null);
+            recorded.onChanged(language);
+          },
+        );
+      }
+    }
+    return EventRoomLanguages(
+      selected: _liveLanguage,
+      available: _streamLanguages ?? const [],
+      onChanged:
+          (language) => setState(() {
+            _preferredLanguage = language;
+            if (widget.readOnly) _replay = null;
+          }),
+    );
+  }
+
   void _retryLiveEvent() {
     ref.invalidate(groupEventInLanguageProvider(_liveKey));
     ref.invalidate(groupEventAllLanguagesProvider(widget.eventId));
@@ -635,14 +671,15 @@ class _EventRoomState extends ConsumerState<EventRoom>
   }
 
   /// The tab a mode starts on: the text to read, the prayer requests with
-  /// the video or the sound. Null while that is not known yet, so no other
+  /// the video or the sound. Those are closed after the event, so a finished
+  /// one starts on the text. Null while that is not known yet, so no other
   /// tab shows only to be left again.
   EventRoomTab? _startTab(
     GroupEventMode mode,
     List<EventRoomTab> tabs, {
     required bool requestsUnknown,
   }) {
-    if (mode != GroupEventMode.text) {
+    if (mode != GroupEventMode.text && !widget.readOnly) {
       if (tabs.contains(EventRoomTab.requests)) return EventRoomTab.requests;
       if (requestsUnknown) return null;
     }
@@ -742,9 +779,11 @@ class _EventRoomState extends ConsumerState<EventRoom>
     final tabs = [
       if (widget.text != null) EventRoomTab.text,
       if (day != null && !widget.textLoading) EventRoomTab.day,
+      // After the event too, to read them and pray. The server keeps them to
+      // those who joined.
       if (Brand.featurePrayerRequests &&
-          !widget.readOnly &&
-          (event?.chatEnabled ?? false))
+          (event?.chatEnabled ?? false) &&
+          (!widget.readOnly || (event?.isJoined ?? false)))
         EventRoomTab.requests,
     ];
     final hasStream = _hasStream(live, event, replays);
@@ -770,8 +809,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
               requestsUnknown:
                   event == null &&
                   live == _LiveStatus.loading &&
-                  Brand.featurePrayerRequests &&
-                  !widget.readOnly,
+                  Brand.featurePrayerRequests,
             );
     final modeChanged = _shownMode != null && _shownMode != mode;
     _shownMode = mode;
@@ -943,11 +981,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
       );
     }
     final streaming = mode != GroupEventMode.text;
-    final languages = _streamLanguages ?? const <String>[];
-    // Recordings come in one language only, so the language goes with the
-    // stream.
-    final showsLanguage =
-        streaming && live == _LiveStatus.live && languages.length > 1;
+    final languages = _languages(live);
     return AppBar(
       primary: false,
       toolbarHeight: _barHeight,
@@ -972,14 +1006,12 @@ class _EventRoomState extends ConsumerState<EventRoom>
           onChanged: _selectMode,
         ),
         end:
-            showsLanguage
+            streaming && languages != null && languages.available.length > 1
                 ? GroupEventLanguageDropdown(
-                  language: _liveLanguage,
-                  languages: languages,
+                  language: languages.selected,
+                  languages: languages.available,
                   liveLanguages: _liveLanguages(),
-                  onChanged:
-                      (language) =>
-                          setState(() => _preferredLanguage = language),
+                  onChanged: languages.onChanged,
                 )
                 : null,
       ),

@@ -67,8 +67,8 @@ class PlanPreviewDetails extends ConsumerStatefulWidget {
   /// lands on the same day that was shared.
   final int? initialDay;
 
-  /// An event explored before joining: no "Add to Routine", and group
-  /// accumulation tasks wait for the join instead of opening the counter.
+  /// A finished event looked back on: no "Add to Routine", and group
+  /// accumulation tasks do not open the counter.
   final bool readOnly;
 
   @override

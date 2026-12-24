@@ -29,6 +29,7 @@ import 'package:flutter_pecha/features/plans/data/models/response/user_plan_day_
 import 'package:flutter_pecha/features/plans/data/models/user/user_plans_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/user/user_subtasks_dto.dart';
 import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dart';
+import 'package:flutter_pecha/features/plans/domain/entities/plan.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/screens/plan_text_screen.dart';
@@ -267,6 +268,8 @@ Future<void> _pumpLiveEventDetails(
   Future<Either<Failure, GroupEvent>> Function()? fetchAllLanguages,
   // Answers by the language asked for; wins over [fetch].
   Future<Either<Failure, GroupEvent>> Function(String language)? fetchIn,
+  // A finished event's recordings in the series' other languages.
+  Map<String, List<PlanVideoModel>>? otherLanguages,
 }) async {
   tester.view.physicalSize = viewSize;
   tester.view.devicePixelRatio = 1.0;
@@ -334,6 +337,35 @@ Future<void> _pumpLiveEventDetails(
         userPlanDayContentFutureProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(Right(day)),
         ),
+        if (otherLanguages != null) ...[
+          seriesPlansByLanguageProvider.overrideWith(
+            (ref, id) async => {
+              for (final code in ['en', ...otherLanguages.keys])
+                code: Plan(
+                  id: code == 'en' ? 'plan-1' : 'plan-$code',
+                  title: 'Green Tara',
+                  description: '',
+                  authorId: 'author-1',
+                  totalDays: totalDays,
+                  difficulty: DifficultyLevel.beginner,
+                  language: code,
+                ),
+            },
+          ),
+          planDayContentFutureProvider.overrideWith(
+            () => AutoDisposeScreenCacheFamilyNotifier(
+              (ref, params, bind) async => Right(
+                PlanDaysModel(
+                  id: 'day-1',
+                  dayNumber: params.dayNumber,
+                  videos:
+                      otherLanguages[params.planId.split('-').last] ??
+                      const [],
+                ),
+              ),
+            ),
+          ),
+        ],
         userPlanDaysCompletionStatusProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(Right(completion)),
         ),
@@ -356,6 +388,7 @@ Future<void> _pumpLiveEventDetails(
           selectedDay: 1,
           startDate: startDate ?? DateTime.now(),
           eventId: eventId,
+          seriesId: otherLanguages == null ? null : 'series-1',
           showLiveStream: showLiveStream,
           readOnly: readOnly,
         ),
@@ -1109,7 +1142,7 @@ void main() {
     expect(find.text('3 missed days'), findsOneWidget);
   });
 
-  group('explored before joining (read-only)', () {
+  group('looked back on (read-only)', () {
     Future<Either<Failure, GroupEvent>> liveWithChat() async =>
         Right(_liveEvent());
 
@@ -1633,6 +1666,99 @@ void main() {
       expect(fetches, 2);
       expect(player(tester).videoId, _session2Id);
       expect(find.byType(GroupEventBackToLivePill), findsOneWidget);
+    });
+  });
+
+  group('the recordings of a finished event', () {
+    final over = GroupEvent(
+      id: 'event-1',
+      groupId: 'group-1',
+      startDate: DateTime.now().subtract(const Duration(days: 9)),
+      endDate: DateTime.now().subtract(const Duration(days: 1)),
+    );
+    Future<void> pumpOver(
+      WidgetTester tester, {
+      required List<PlanVideoModel> own,
+      required Map<String, List<PlanVideoModel>> others,
+    }) async {
+      await _pumpLiveEventDetails(
+        tester,
+        fetch: () async => Right(over),
+        readOnly: true,
+        startDate: over.startDate,
+        videos: own,
+        otherLanguages: others,
+      );
+      await _settle(tester);
+    }
+
+    final dropdown = find.byType(GroupEventLanguageDropdown);
+    GroupEventLanguageDropdown menu(WidgetTester tester) =>
+        tester.widget(dropdown);
+
+    testWidgets('can be watched in each language they come in', (
+      tester,
+    ) async {
+      await pumpOver(
+        tester,
+        own: [_video('v1', _session1Id, 1)],
+        others: {
+          'bo': const [],
+          'zh': [_video('v2', _session2Id, 1)],
+        },
+      );
+      expect(player(tester).videoId, _session1Id);
+      // Tibetan has none that day.
+      expect(menu(tester).languages, ['en', 'zh']);
+      expect(menu(tester).language, 'en');
+
+      menu(tester).onChanged('zh');
+      await _settle(tester);
+      expect(menu(tester).language, 'zh');
+      expect(player(tester).videoId, _session2Id);
+    });
+
+    testWidgets('a picked one gives way to the language picked after it', (
+      tester,
+    ) async {
+      await pumpOver(
+        tester,
+        own: [_video('v1', _session1Id, 1), _video('v3', _liveVideoId, 2)],
+        others: {
+          'zh': [_video('v2', _session2Id, 1)],
+        },
+      );
+      await openReplays(tester);
+      await tester.tap(find.text('Day 1 · Session 2').last);
+      await _settle(tester);
+      expect(player(tester).videoId, _liveVideoId);
+
+      menu(tester).onChanged('zh');
+      await _settle(tester);
+      expect(player(tester).videoId, _session2Id);
+    });
+
+    testWidgets('have no language button in one language', (tester) async {
+      await pumpOver(
+        tester,
+        own: [_video('v1', _session1Id, 1)],
+        others: const {'zh': []},
+      );
+      expect(player(tester).videoId, _session1Id);
+      expect(dropdown, findsNothing);
+    });
+
+    testWidgets('play in another language when there are none in the own', (
+      tester,
+    ) async {
+      await pumpOver(
+        tester,
+        own: const [],
+        others: {
+          'zh': [_video('v2', _session2Id, 1)],
+        },
+      );
+      expect(player(tester).videoId, _session2Id);
     });
   });
 }

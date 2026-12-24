@@ -286,8 +286,6 @@
   "connect_events_filter_empty_hybrid": "ไม่มีกิจกรรมแบบไฮบริด",
   "connect_event_fallback_title": "กิจกรรม",
   "connect_group_fallback_title": "กลุ่ม",
-  "connect_event_view_in_person": "มุมมองออนไซต์",
-  "connect_event_view_online": "มุมมองออนไลน์",
   "connect_event_accumulation_online": "ออนไลน์",
   "connect_event_accumulation_in_person": "ออนไซต์",
   "connect_event_has_ended": "กิจกรรมนี้สิ้นสุดแล้ว",

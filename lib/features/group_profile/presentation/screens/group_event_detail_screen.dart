@@ -50,6 +50,7 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/event_la
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_actions.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_link_utils.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_time_format.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/add_offline_chants_dialog.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_ended_card.dart';
@@ -65,7 +66,9 @@ import 'package:flutter_pecha/features/mala/presentation/providers/group_accumul
 import 'package:flutter_pecha/features/mala/presentation/providers/mala_providers.dart';
 import 'package:flutter_pecha/features/mala/presentation/providers/mala_sync_manager.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
+import 'package:flutter_pecha/features/plans/presentation/providers/use_case_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
+import 'package:flutter_pecha/features/plans/presentation/utils/event_replays.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_inline_markdown_view.dart';
 import 'package:flutter_pecha/shared/utils/helper_functions.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
@@ -500,18 +503,17 @@ class _GroupEventDetailScreenState
             const SizedBox(height: 14),
             _EventGroupRow(event: event, isDark: isDark),
           ],
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _buildActionRow(event, actions, isDark),
-          ],
           if (isPast) ...[
-            const SizedBox(height: 12),
-            // The prejoin buttons stay, Join does not; the card names the
-            // last day of the when-range.
+            const SizedBox(height: 14),
+            // The card names the last day of the when-range.
             EventEndedCard(
               endDate: event.endDate ?? event.startDate,
               isDark: isDark,
             ),
+          ],
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _buildActionRow(event, actions, isDark),
           ],
           _EventLinksCard(event: event, isDark: isDark),
           const SizedBox(height: 16),
@@ -634,8 +636,8 @@ class _GroupEventDetailScreenState
           ? GroupEventParticipationType.online
           : GroupEventParticipationType.offline);
 
-  /// One black pill, Join or Continue; grey view pills open a past event's
-  /// plan read-only.
+  /// One black pill, Join or Continue; a grey View opens a past event
+  /// read-only.
   Widget _buildActionRow(
     GroupEvent event,
     List<GroupEventAction> current,
@@ -647,13 +649,9 @@ class _GroupEventDetailScreenState
 
     Widget button(GroupEventAction action) {
       final (String label, Future<void> Function() run) = switch (action) {
-        GroupEventAction.viewInPerson => (
-          l10n.connect_event_view_in_person,
-          () => _explorePuja(event, online: false),
-        ),
-        GroupEventAction.viewOnline => (
-          l10n.connect_event_view_online,
-          () => _explorePuja(event, online: true),
+        GroupEventAction.view => (
+          l10n.chant_book_view,
+          () => _viewPastEvent(event),
         ),
         GroupEventAction.join => (l10n.join, () => _attendEvent(event)),
         GroupEventAction.joinAndEnter => (
@@ -667,9 +665,7 @@ class _GroupEventDetailScreenState
       };
       return _EventActionButton(
         label: label,
-        secondary:
-            action == GroupEventAction.viewInPerson ||
-            action == GroupEventAction.viewOnline,
+        secondary: action == GroupEventAction.view,
         isPending: _pendingAction == action,
         isDark: isDark,
         onPressed: isBusy || _pendingAction != null
@@ -810,12 +806,12 @@ class _GroupEventDetailScreenState
     }
   }
 
-  /// Opens the event's plan read-only, before joining: no series
-  /// enrollment, no participation saved. [online] picks the layout with the
-  /// live stream on top. Needs a login like practising does.
-  Future<void> _explorePuja(
+  /// Opens a finished event read-only: no series enrollment, no
+  /// participation saved. It starts on the first day that was recorded, with
+  /// the recording on top, or on the text when there is none. Needs a login
+  /// like practising does.
+  Future<void> _viewPastEvent(
     GroupEvent event, {
-    required bool online,
     bool evenIfMissing = false,
   }) async {
     if (_isOpeningPuja) return;
@@ -835,29 +831,37 @@ class _GroupEventDetailScreenState
         await _enterSeries(
           event,
           seriesId,
-          showLiveStream: online,
+          showLiveStream: false,
           readOnly: true,
         );
       } else if (planId != null) {
         await _openPlanPreview(
           planId,
           eventId: event.id,
-          showLiveStream: online,
           readOnly: true,
         );
       } else {
         await _openCollections(
           event,
-          online: online,
+          // A collection has no days: its recordings are the event's links.
+          online: GroupEventLiveUtils.videoIdOf(event) != null,
           readOnly: true,
           evenIfMissing: evenIfMissing,
-          retry:
-              () => _explorePuja(event, online: online, evenIfMissing: true),
+          retry: () => _viewPastEvent(event, evenIfMissing: true),
         );
       }
     } finally {
       if (mounted) setState(() => _isOpeningPuja = false);
     }
+  }
+
+  /// The first day of a finished event's plan with a recording, or null.
+  Future<int?> _firstRecordedDay(String planId, int totalDays) {
+    final repository = ref.read(planDaysDomainRepositoryProvider);
+    return EventReplays.firstRecordedDay(totalDays, (day) async {
+      final content = await repository.refreshDayContent(planId, day);
+      return content.fold((_) => const [], (day) => day.videos);
+    });
   }
 
   /// Opens [path] over this page, or in its place while only passing
@@ -881,11 +885,15 @@ class _GroupEventDetailScreenState
       _showError(context.l10n.notFound);
       return false;
     }
+    final recordedDay =
+        readOnly ? await _firstRecordedDay(plan.id, plan.totalDays) : null;
+    if (!mounted) return false;
     unawaited(
       _open(AppRoutes.practicePlanPreview, {
         'plan': plan,
+        if (readOnly) 'selectedDay': recordedDay ?? 1,
         if (eventId != null) 'eventId': eventId,
-        'showLiveStream': showLiveStream,
+        'showLiveStream': showLiveStream || recordedDay != null,
         if (liveTextId != null) 'liveTextId': liveTextId,
         if (liveSegmentId != null) 'liveSegmentId': liveSegmentId,
         'readOnly': readOnly,
@@ -1012,7 +1020,8 @@ class _GroupEventDetailScreenState
     );
   }
 
-  /// [readOnly] opens the plan without enrolling in the series.
+  /// [readOnly] opens a finished event's plan without enrolling in the
+  /// series, on its first recorded day.
   Future<bool> _enterSeries(
     GroupEvent event,
     String seriesId, {
@@ -1060,14 +1069,22 @@ class _GroupEventDetailScreenState
         .firstOrNull;
     final userPlan = enrolled ?? userPlanFromCatalogPlan(plan);
     final startDate = userPlan.effectiveStartDate;
+    final recordedDay =
+        readOnly
+            ? await _firstRecordedDay(userPlan.id, userPlan.totalDays)
+            : null;
+    if (!mounted) return false;
     unawaited(
       _open('/practice/details', {
         'plan': userPlan,
-        'selectedDay': selectedDayForStart(startDate, userPlan.totalDays),
+        'selectedDay':
+            readOnly
+                ? recordedDay ?? 1
+                : selectedDayForStart(startDate, userPlan.totalDays),
         'startDate': startDate,
         'seriesId': seriesId,
         'eventId': event.id,
-        'showLiveStream': showLiveStream,
+        'showLiveStream': showLiveStream || recordedDay != null,
         if (liveTextId != null) 'liveTextId': liveTextId,
         if (liveSegmentId != null) 'liveSegmentId': liveSegmentId,
         'readOnly': readOnly,

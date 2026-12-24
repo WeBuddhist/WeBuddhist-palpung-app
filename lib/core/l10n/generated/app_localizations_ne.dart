@@ -1053,12 +1053,6 @@ class AppLocalizationsNe extends AppLocalizations {
   String get connect_group_fallback_title => 'स्पेस';
 
   @override
-  String get connect_event_view_in_person => 'प्रत्यक्ष दृश्य';
-
-  @override
-  String get connect_event_view_online => 'अनलाइन दृश्य';
-
-  @override
   String get connect_event_accumulation_online => 'अनलाइन';
 
   @override
