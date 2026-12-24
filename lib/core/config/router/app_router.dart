@@ -23,7 +23,7 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_profi
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_accumulator_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
-import 'package:flutter_pecha/features/home/presentation/utils/home_live_event_entry.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/feedback/domain/entities/help_topic.dart';
 import 'package:flutter_pecha/features/feedback/presentation/screens/help_contact_screen.dart';
 import 'package:flutter_pecha/features/group_chat/data/models/chat_room_dto.dart';
@@ -476,14 +476,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   final openPrayerRequests =
                       state.uri.queryParameters[AppRoutes.eventPrayersQuery] ==
                       '1';
-                  final entry =
-                      state.extra is HomeLiveEventEntry
-                          ? state.extra as HomeLiveEventEntry
-                          : null;
                   return GroupEventDetailScreen(
                     eventId: eventId,
                     openPrayerRequests: openPrayerRequests,
-                    initialEntry: entry,
+                    enter: state.extra is EnterGroupEvent,
                     source:
                         state.uri.queryParameters[AppRoutes.eventSourceQuery],
                   );

@@ -1048,16 +1048,6 @@ class AppLocalizationsMn extends AppLocalizations {
   String get connect_group_fallback_title => 'Орон зай';
 
   @override
-  String get connect_event_participation_prompt =>
-      'Та хэрхэн оролцож байна вэ?';
-
-  @override
-  String get connect_event_practice_in_person => 'Биечлэн дадлага хийх';
-
-  @override
-  String get connect_event_practice_online => 'Онлайнаар дадлага хийх';
-
-  @override
   String get connect_event_view_in_person => 'Биечлэн харах';
 
   @override
@@ -5964,12 +5954,6 @@ class AppLocalizationsMn extends AppLocalizations {
   String get event_live_tab_text => 'Судар';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'Шууд арга хэмжээ';
 
   @override
@@ -6293,4 +6277,10 @@ class AppLocalizationsMn extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'Энэ арга хэмжээ дууссан.';
+
+  @override
+  String get event_room_plan => 'Төлөвлөгөө';
+
+  @override
+  String get event_room_day_empty => 'Энэ өдөр юу ч байхгүй';
 }

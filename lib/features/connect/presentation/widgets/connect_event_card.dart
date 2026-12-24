@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
 import 'package:flutter_pecha/shared/utils/helper_functions.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
@@ -34,6 +35,10 @@ class ConnectEventCard extends StatelessWidget {
       onTap: () {
         onOpened?.call();
         context.push(AppRoutes.groupEventPath(event.id, source: source));
+      },
+      onContinue: () {
+        onOpened?.call();
+        enterGroupEvent(context, event.id, source: source);
       },
     );
   }

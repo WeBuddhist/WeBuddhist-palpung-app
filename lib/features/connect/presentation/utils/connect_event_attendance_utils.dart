@@ -84,10 +84,11 @@ Future<Either<Failure, void>> joinGroupEventEnsuringGroupMembership({
         return Left(joinFailure);
       }
 
+      // The default key, the one the space page watches; with
+      // loadInitialStatus: false only the Discover card would update.
       final followKey = GroupFollowKey(
         groupId: event.groupId,
         groupType: groupProfile.groupType,
-        loadInitialStatus: false,
       );
       container
           .read(groupFollowProvider(followKey).notifier)

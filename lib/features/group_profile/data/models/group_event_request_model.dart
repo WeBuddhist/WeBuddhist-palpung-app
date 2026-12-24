@@ -18,7 +18,10 @@ class CreateGroupEventRequest {
   final String? imageUrl;
   final String? planId;
   final String? seriesId;
-  final String? groupRecitationCollectionId;
+
+  /// The event's chant collections, in order. Sent as the whole list, with
+  /// the first one in the old single field for a server without the list.
+  final List<String> groupRecitationCollectionIds;
   final List<GroupEventAccumulationRequest> accumulations;
   final String? locationId;
   final String eventFormat;
@@ -39,7 +42,7 @@ class CreateGroupEventRequest {
     this.imageUrl,
     this.planId,
     this.seriesId,
-    this.groupRecitationCollectionId,
+    this.groupRecitationCollectionIds = const [],
     this.accumulations = const [],
     this.locationId,
     required this.eventFormat,
@@ -66,7 +69,7 @@ class CreateGroupEventRequest {
       imageUrl: imageUrl,
       planId: planId,
       seriesId: seriesId,
-      groupRecitationCollectionId: groupRecitationCollectionId,
+      groupRecitationCollectionIds: groupRecitationCollectionIds,
       accumulations: accumulations ?? this.accumulations,
       locationId: locationId,
       eventFormat: eventFormat,
@@ -89,8 +92,10 @@ class CreateGroupEventRequest {
     if (imageUrl != null) 'image_url': imageUrl,
     if (planId != null) 'plan_id': planId,
     if (seriesId != null) 'series_id': seriesId,
-    if (groupRecitationCollectionId != null)
-      'group_recitation_collection_id': groupRecitationCollectionId,
+    if (groupRecitationCollectionIds.isNotEmpty) ...{
+      'group_recitation_collection_id': groupRecitationCollectionIds.first,
+      'group_recitation_collection_ids': groupRecitationCollectionIds,
+    },
     if (accumulations.isNotEmpty)
       'accumulations': accumulations.map((item) => item.toJson()).toList(),
     if (locationId != null) 'location_id': locationId,
@@ -125,6 +130,17 @@ class CreateGroupEventRequest {
         body[key] = next[key];
       }
     }
+    // The old field alone would replace every collection with the first one:
+    // the two go together.
+    const collections = [
+      'group_recitation_collection_id',
+      'group_recitation_collection_ids',
+    ];
+    if (collections.any(body.containsKey)) {
+      for (final key in collections) {
+        body[key] = next[key];
+      }
+    }
     // The API cannot clear these, so a null would only be noise.
     for (final key in const ['image_url', 'start_date', 'end_date']) {
       if (body.containsKey(key) && body[key] == null) body.remove(key);
@@ -144,7 +160,8 @@ class CreateGroupEventRequest {
     'image_url': imageUrl,
     'plan_id': planId,
     'series_id': seriesId,
-    'group_recitation_collection_id': groupRecitationCollectionId,
+    'group_recitation_collection_id': groupRecitationCollectionIds.firstOrNull,
+    'group_recitation_collection_ids': groupRecitationCollectionIds,
     'accumulations': accumulations.map((item) => item.toJson()).toList(),
     'location_id': locationId,
     'event_format': eventFormat,

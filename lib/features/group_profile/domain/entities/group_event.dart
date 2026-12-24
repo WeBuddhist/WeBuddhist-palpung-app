@@ -196,6 +196,10 @@ class GroupEvent {
   final GroupEventPracticeRef? groupAccumulator;
   final List<GroupEventAccumulation> accumulations;
   final GroupEventPracticeRef? groupRecitationCollection;
+
+  /// Every chant collection of the event, in the order to show; empty when
+  /// only the first is known. See [practiceCollectionIds].
+  final List<GroupEventPracticeRef> groupRecitationCollections;
   final String? groupName;
   final String? groupAvatarUrl;
 
@@ -271,6 +275,7 @@ class GroupEvent {
     this.groupAccumulator,
     this.accumulations = const [],
     this.groupRecitationCollection,
+    this.groupRecitationCollections = const [],
     this.groupName,
     this.groupAvatarUrl,
     this.groupIsVerified = false,
@@ -309,17 +314,21 @@ class GroupEvent {
   /// A plan, a series or a recitation collection marks the event as a puja
   /// to enter.
   bool get hasPuja =>
-      plan != null || series != null || practiceCollectionId != null;
+      plan != null || series != null || practiceCollectionIds.isNotEmpty;
 
-  /// The recitation collection the event's practice opens in the reader.
-  /// Null when a plan or series is attached: those win, so an event that
-  /// has both keeps opening its plan.
-  String? get practiceCollectionId {
-    if (plan != null || series != null) return null;
-    if (planId != null || seriesId != null) return null;
-    final id = (groupRecitationCollection?.id ?? groupRecitationCollectionId)
-        ?.trim();
-    return id == null || id.isEmpty ? null : id;
+  /// The recitation collections the event's practice opens in the reader, in
+  /// order, all on one page. Empty when a plan or series is attached: those
+  /// win, so an event that has both keeps opening its plan.
+  List<String> get practiceCollectionIds {
+    if (plan != null || series != null) return const [];
+    if (planId != null || seriesId != null) return const [];
+    final ids = groupRecitationCollections.isNotEmpty
+        ? groupRecitationCollections.map((collection) => collection.id)
+        : [groupRecitationCollection?.id ?? groupRecitationCollectionId ?? ''];
+    return {
+      for (final id in ids)
+        if (id.trim().isNotEmpty) id.trim(),
+    }.toList();
   }
 
   List<GroupEventAccumulation> get allAccumulations {

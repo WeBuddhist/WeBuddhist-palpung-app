@@ -52,6 +52,38 @@ void main() {
     });
   });
 
+  group('GroupEventModel chant collections', () {
+    for (final prefix in ['group', 'space']) {
+      test('reads the $prefix list in order', () {
+        final event =
+            GroupEventModel.fromJson({
+              'id': 'e1',
+              'group_id': 'g1',
+              '${prefix}_recitation_collection_id': 'c1',
+              '${prefix}_recitation_collections': [
+                {'id': 'c1', 'name': 'Morning'},
+                {'id': 'c2'},
+              ],
+            }).toEntity();
+
+        expect(event.practiceCollectionIds, ['c1', 'c2']);
+        expect(event.groupRecitationCollections.first.name, 'Morning');
+      });
+    }
+
+    test('an empty list falls back to the single collection', () {
+      final event =
+          GroupEventModel.fromJson({
+            'id': 'e1',
+            'group_id': 'g1',
+            'group_recitation_collection_id': 'c1',
+            'group_recitation_collections': <Object>[],
+          }).toEntity();
+
+      expect(event.practiceCollectionIds, ['c1']);
+    });
+  });
+
   group('GroupEventModel youtube', () {
     test('parses youtube links and picks the first by display order', () {
       final event =

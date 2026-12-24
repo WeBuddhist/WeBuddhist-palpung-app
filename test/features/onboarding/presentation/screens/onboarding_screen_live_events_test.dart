@@ -6,7 +6,6 @@ import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
-import 'package:flutter_pecha/features/onboarding/application/event_join.dart';
 import 'package:flutter_pecha/features/onboarding/presentation/providers/onboarding_events_provider.dart';
 import 'package:flutter_pecha/features/onboarding/presentation/screens/onboarding_screen_live_events.dart';
 import 'package:flutter_pecha/features/onboarding/presentation/utils/onboarding_analytics.dart';
@@ -169,15 +168,5 @@ void main() {
     expect(find.text('Kagyu Monlam'), findsNothing);
     expect(find.byType(SnackBar), findsOneWidget);
     expect(fetches, 2);
-  });
-
-  test('online and hybrid events are joined online, others without a format', () {
-    GroupEvent withFormat(String? format) =>
-        GroupEvent(id: 'e', groupId: 'g', eventFormat: format);
-
-    expect(onboardingJoinsOnline(withFormat('online')), isTrue);
-    expect(onboardingJoinsOnline(withFormat('hybrid')), isTrue);
-    expect(onboardingJoinsOnline(withFormat('offline')), isFalse);
-    expect(onboardingJoinsOnline(withFormat(null)), isFalse);
   });
 }

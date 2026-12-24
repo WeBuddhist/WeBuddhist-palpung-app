@@ -4,16 +4,21 @@ import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/features/reader/presentation/style/reader_style.dart';
 import 'package:flutter_pecha/features/reader/presentation/utils/reader_numerals.dart';
+import 'package:flutter_pecha/features/reader/presentation/utils/reader_toc_titles.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_page_toc.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_settings/reader_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The Sections sheet (WF11/WF12/WF26): "Sections · Section n / m", then the
 /// sections the pill counts, in order, under their group headings; several
-/// texts are ruled apart, each under its title. Those
+/// texts are ruled apart, each under its title, and under their collection's
+/// name when the page holds several collections. Those
 /// before the one on screen are ticked, the rest numbered; the one on screen
 /// is marked, and the live one carries the Live pill. Pops with the section
 /// to go to.
+///
+/// While both languages show, each title is the original's with the
+/// translation's under it.
 class ReaderSectionsSheet extends ConsumerWidget {
   final ValueListenable<ReaderSectionsSnapshot> snapshot;
   final ValueListenable<String?> current;
@@ -109,7 +114,8 @@ class _SectionListState extends State<_SectionList> {
 
   /// Brings the current row into view. The list only builds rows near the
   /// screen, so one far down a long table of contents has no context yet:
-  /// jump towards it first, then centre it once it is built.
+  /// jump towards it first, then centre it once it is built. Rows showing
+  /// two titles are taller, so it can take a few more screens to reach.
   void _reveal(int attempt) {
     if (!mounted || widget.current <= 0) return;
     final row = _currentRow.currentContext;
@@ -117,7 +123,7 @@ class _SectionListState extends State<_SectionList> {
       Scrollable.ensureVisible(row, alignment: 0.4);
       return;
     }
-    if (attempt >= 4 || !_scroll.hasClients) return;
+    if (attempt >= 20 || !_scroll.hasClients) return;
     final position = _scroll.position;
     final target =
         attempt == 0
@@ -132,6 +138,7 @@ class _SectionListState extends State<_SectionList> {
     final sections = widget.sections;
     final children = <Widget>[];
     String? group;
+    String? collection;
     int? source;
     for (var i = 0; i < sections.length; i++) {
       final row = sections[i];
@@ -143,10 +150,18 @@ class _SectionListState extends State<_SectionList> {
         if (widget.severalTexts && source != null) {
           children.add(const _TextRule());
         }
+        if (row.collection != null && row.collection != collection) {
+          children.add(_GroupHeading(label: row.collection!));
+        }
+        collection = row.collection;
         if (row.text != null) {
           children.add(
             inText(
-              _TextHeading(label: row.text!, language: row.textLanguage),
+              _TextHeading(
+                label: row.text!,
+                language: row.textLanguage,
+                original: row.textOriginal,
+              ),
             ),
           );
         }
@@ -156,7 +171,11 @@ class _SectionListState extends State<_SectionList> {
       if (row.group != null && row.group != group) {
         children.add(
           inText(
-            _GroupHeading(label: row.group!, language: row.groupLanguage),
+            _GroupHeading(
+              label: row.group!,
+              language: row.groupLanguage,
+              original: row.groupOriginal,
+            ),
           ),
         );
       }
@@ -207,22 +226,82 @@ class _TextRule extends ConsumerWidget {
 
 /// The title over a text's sections on a page of several texts.
 class _TextHeading extends ConsumerWidget {
-  const _TextHeading({required this.label, this.language});
+  const _TextHeading({required this.label, this.language, this.original});
 
   final String label;
   final String? language;
+  final ReaderTitle? original;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-      child: _textTitle(context, ReaderStyle.of(context, ref), label, language),
+      child: _textTitle(
+        context,
+        ReaderStyle.of(context, ref),
+        label,
+        language,
+        original,
+      ),
     );
   }
 }
 
-/// A text's title in the sheet, sized by its own letters.
+/// The [original]'s title, drawn by [title], with the translation's ([label],
+/// in [language]) under it in smaller letters; [label] alone, drawn by
+/// [title], when there is no [original] to show.
+Widget _titlePair(
+  BuildContext context,
+  ReaderStyle style, {
+  required String label,
+  required String? language,
+  required ReaderTitle? original,
+  required Widget Function(String label, String? language) title,
+}) {
+  if (original == null) return title(label, language);
+  final script = ReaderScript.of(label, language: language);
+  final latin = script == ReaderScript.latin || script == ReaderScript.cyrillic;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      title(original.title, original.language),
+      const SizedBox(height: 2),
+      Text(
+        label,
+        style: readerSheetText(
+          context,
+          ReaderSheetTextRole.label,
+          color: style.palette.sheetMuted,
+          script: script,
+        ).copyWith(
+          height: latin ? 1.25 : style.type.listLineHeight(language ?? ''),
+          fontFamily:
+              latin ? null : style.type.family(language ?? '', text: label),
+        ),
+      ),
+    ],
+  );
+}
+
+/// A text's title in the sheet, with its [original]'s over it.
 Widget _textTitle(
+  BuildContext context,
+  ReaderStyle style,
+  String label,
+  String? language,
+  ReaderTitle? original,
+) => _titlePair(
+  context,
+  style,
+  label: label,
+  language: language,
+  original: original,
+  title: (label, language) => _textTitleLine(context, style, label, language),
+);
+
+/// One line of it, sized by its own letters.
+Widget _textTitleLine(
   BuildContext context,
   ReaderStyle style,
   String label,
@@ -246,29 +325,57 @@ Widget _textTitle(
 
 /// A heading over a group of sections ("AFTER THE PUJA").
 class _GroupHeading extends ConsumerWidget {
-  const _GroupHeading({required this.label, this.language});
+  const _GroupHeading({required this.label, this.language, this.original});
 
   final String label;
   final String? language;
+  final ReaderTitle? original;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final style = ReaderStyle.of(context, ref);
-    final script = ReaderScript.of(label, language: language);
-    final latin = script == ReaderScript.latin || script == ReaderScript.cyrillic;
+    final original = this.original;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
-      child: Text(
-        latin ? label.toUpperCase() : label,
-        // Sized by its own letters, not the interface's.
-        style: readerSheetText(
-          context,
-          ReaderSheetTextRole.caps,
-          color: style.palette.sheetMuted,
-          script: script,
-        ).copyWith(
-          fontFamily: latin ? null : style.type.family(language ?? '', text: label),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (original != null) ...[
+            _line(
+              context,
+              style,
+              original.title,
+              original.language,
+              role: ReaderSheetTextRole.chip,
+            ),
+            const SizedBox(height: 2),
+          ],
+          _line(context, style, label, language),
+        ],
+      ),
+    );
+  }
+
+  Widget _line(
+    BuildContext context,
+    ReaderStyle style,
+    String label,
+    String? language, {
+    ReaderSheetTextRole role = ReaderSheetTextRole.caps,
+  }) {
+    final script = ReaderScript.of(label, language: language);
+    final latin = script == ReaderScript.latin || script == ReaderScript.cyrillic;
+    return Text(
+      latin ? label.toUpperCase() : label,
+      // Sized by its own letters, not the interface's.
+      style: readerSheetText(
+        context,
+        role,
+        color: style.palette.sheetMuted,
+        weight: ReaderSheetTextRole.caps.weight,
+        script: script,
+      ).copyWith(
+        fontFamily: latin ? null : style.type.family(language ?? '', text: label),
       ),
     );
   }
@@ -299,8 +406,6 @@ class _SectionRow extends ConsumerWidget {
     final style = ReaderStyle.of(context, ref);
     final palette = style.palette;
     final section = row.section;
-    final script = ReaderScript.of(section.title, language: section.language);
-    final latin = script == ReaderScript.latin || script == ReaderScript.cyrillic;
     final numerals = ReaderScript.ofLanguage(row.numeralLanguage);
     final muted = palette.sheetMuted;
     if (row.isText) {
@@ -323,6 +428,7 @@ class _SectionRow extends ConsumerWidget {
                       style,
                       section.title,
                       section.language,
+                      section.original,
                     ),
                   ),
                   if (isLive) ...[
@@ -371,24 +477,15 @@ class _SectionRow extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    section.title,
-                    // Sized by the title's own letters: an English title
-                    // in a Tibetan interface is 16, not 24.
-                    style: readerSheetText(
-                      context,
-                      ReaderSheetTextRole.row,
-                      color: isDone ? muted : palette.ink,
-                      weight: isCurrent ? FontWeight.w600 : null,
-                      script: script,
-                    ).copyWith(
-                      height: latin ? 1.25 : style.type.listLineHeight(section.language),
-                      fontFamily:
-                          latin ? null : style.type.family(
-                                section.language,
-                                text: section.title,
-                              ),
-                    ),
+                  child: _titlePair(
+                    context,
+                    style,
+                    label: section.title,
+                    language: section.language,
+                    original: section.original,
+                    title:
+                        (label, language) =>
+                            _titleLine(context, style, label, language),
                   ),
                 ),
                 if (isLive) ...[
@@ -399,6 +496,32 @@ class _SectionRow extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _titleLine(
+    BuildContext context,
+    ReaderStyle style,
+    String label,
+    String? language,
+  ) {
+    final script = ReaderScript.of(label, language: language);
+    final latin = script == ReaderScript.latin || script == ReaderScript.cyrillic;
+    return Text(
+      label,
+      // Sized by the title's own letters: an English title in a Tibetan
+      // interface is 16, not 24.
+      style: readerSheetText(
+        context,
+        ReaderSheetTextRole.row,
+        color: isDone ? style.palette.sheetMuted : style.palette.ink,
+        weight: isCurrent ? FontWeight.w600 : null,
+        script: script,
+      ).copyWith(
+        height: latin ? 1.25 : style.type.listLineHeight(language ?? ''),
+        fontFamily:
+            latin ? null : style.type.family(language ?? '', text: label),
       ),
     );
   }

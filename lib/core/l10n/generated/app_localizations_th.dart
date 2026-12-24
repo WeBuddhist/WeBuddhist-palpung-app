@@ -1035,15 +1035,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get connect_group_fallback_title => 'กลุ่ม';
 
   @override
-  String get connect_event_participation_prompt => 'คุณจะเข้าร่วมแบบไหน';
-
-  @override
-  String get connect_event_practice_in_person => 'ปฏิบัติแบบออนไซต์';
-
-  @override
-  String get connect_event_practice_online => 'ปฏิบัติแบบออนไลน์';
-
-  @override
   String get connect_event_view_in_person => 'มุมมองออนไซต์';
 
   @override
@@ -5856,12 +5847,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get event_live_tab_text => 'บทสวด';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'กิจกรรมสด';
 
   @override
@@ -6179,4 +6164,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'กิจกรรมนี้สิ้นสุดแล้ว';
+
+  @override
+  String get event_room_plan => 'แผนการปฏิบัติ';
+
+  @override
+  String get event_room_day_empty => 'ไม่มีรายการในวันนี้';
 }

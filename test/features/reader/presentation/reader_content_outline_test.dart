@@ -7,6 +7,8 @@ import 'package:flutter_pecha/features/reader/presentation/providers/reader_dual
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_content_part.dart';
+import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_sections_sheet.dart';
+import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/section_header.dart';
 import 'package:flutter_pecha/features/texts/data/models/section.dart';
 import 'package:flutter_pecha/features/texts/data/models/segment.dart';
 import 'package:flutter_pecha/features/texts/data/models/text/reader_response.dart';
@@ -36,11 +38,23 @@ int _chapterOf(int verse) => (verse - 1) ~/ 20;
 const _translation = 'C-zh';
 String _translatedChapter(int chapter) => '第${chapter + 1}章';
 
+/// Its Thai one, C-th, has chapter titles in its table of contents only: its
+/// pages carry no headings.
+const _flatTranslation = 'C-th';
+String _flatChapter(int chapter) => 'บทที่ ${chapter + 1}';
+
+/// Another Chinese one, whose second chapter opens a verse after the
+/// original's.
+const _lateTranslation = 'C-late-zh';
+
 /// The page from the anchor, its verses under their chapters' headings: a
 /// page starting partway into a chapter repeats that chapter's heading, as
 /// the API does.
 ReaderResponse _page(TextDetailsParams params) {
-  final isTranslation = params.versionId == _translation;
+  final isFlat = params.versionId == _flatTranslation;
+  final isLate = params.versionId == _lateTranslation;
+  final isTranslation = params.versionId == _translation || isFlat || isLate;
+  final version = params.versionId ?? '';
   final first =
       params.segmentId == null
           ? 1
@@ -48,16 +62,27 @@ ReaderResponse _page(TextDetailsParams params) {
   final last = (first + _pageSize - 1).clamp(1, _total);
   final sections = <Section>[];
   for (var n = first; n <= last; n++) {
-    final chapter = _chapterOf(n);
-    final id = isTranslation ? 'zh-ch$chapter' : 'ch$chapter';
+    final chapter = isLate && n == 21 ? 0 : _chapterOf(n);
+    final id =
+        isFlat
+            ? 'th-gap'
+            : isTranslation
+            ? 'zh-ch$chapter'
+            : 'ch$chapter';
     if (sections.isEmpty || sections.last.id != id) {
       sections.add(
         Section(
           id: id,
           title:
-              isTranslation ? _translatedChapter(chapter) : _chapters[chapter],
+              isFlat
+                  ? null
+                  : isTranslation
+                  ? _translatedChapter(chapter)
+                  : _chapters[chapter],
           titles:
-              isTranslation
+              isFlat
+                  ? const {}
+                  : isTranslation
                   ? {'zh': _translatedChapter(chapter)}
                   : {'en': _chapters[chapter]},
           sectionNumber: chapter + 1,
@@ -69,12 +94,12 @@ ReaderResponse _page(TextDetailsParams params) {
     sections.last.segments.add(
       isTranslation
           ? Segment(
-            segmentId: '$_translation-$n',
+            segmentId: '$version-$n',
             segmentNumber: n,
             translation: Translation(
-              textId: _translation,
-              language: 'zh',
-              content: '譯文第$n句',
+              textId: version,
+              language: isFlat ? 'th' : 'zh',
+              content: isFlat ? 'บรรทัด $n' : '譯文第$n句',
             ),
           )
           : Segment(
@@ -118,16 +143,31 @@ class _Outlines implements TextsRepository {
     required String textId,
     String? versionId,
   }) async => TextOutline(
-    language: 'en',
+    language: switch (versionId) {
+      _translation || _lateTranslation => 'zh',
+      _flatTranslation => 'th',
+      _ => 'en',
+    },
     sections: [
       for (var c = 0; c < _chapters.length; c++)
         TextOutlineSection(
           id: 'ch$c',
           depth: 0,
-          titles: {'en': _chapters[c]},
+          titles: switch (versionId) {
+            _translation ||
+            _lateTranslation => {'zh': _translatedChapter(c)},
+            _flatTranslation => {'th': _flatChapter(c)},
+            _ => {'en': _chapters[c]},
+          },
           segmentId: 'C-${c == 0 ? openingVerse : c * 20 + 1}',
-          number: c == 0 ? openingVerse : c * 20 + 1,
-          endNumber: c * 20 + 20,
+          number:
+              c == 0
+                  ? openingVerse
+                  : versionId == _lateTranslation && c == 1
+                  ? 22
+                  : c * 20 + 1,
+          endNumber:
+              versionId == _lateTranslation && c == 0 ? 21 : c * 20 + 20,
           opensText: c == 0 && openingVerse == 1,
         ),
     ],
@@ -171,6 +211,31 @@ Future<void> _pump(
   await _settle(tester);
 }
 
+/// Shows [versionId] as the translation, with or without the original.
+Future<void> _showTranslation(
+  WidgetTester tester,
+  String versionId, {
+  bool original = true,
+}) async {
+  final ref = tester.element(find.byType(ReaderContentPart)) as WidgetRef;
+  final notifier = ref.read(
+    readerDualSettingsProvider(
+      const ReaderParams(textId: 'C').settingsScope,
+    ).notifier,
+  );
+  notifier.replaceSecondary(
+    ReaderSlotConfig(
+      languageCode: versionId.split('-').last,
+      languageLabel: versionId,
+      versionId: versionId,
+      versionLabel: 'A translation',
+    ),
+  );
+  notifier.setSecondaryEnabled(true);
+  if (!original) notifier.setOriginalVisible(false);
+  await _settle(tester);
+}
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 150));
@@ -205,28 +270,67 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
-    final ref = tester.element(find.byType(ReaderContentPart)) as WidgetRef;
-    final notifier = ref.read(
-      readerDualSettingsProvider(
-        const ReaderParams(textId: 'C').settingsScope,
-      ).notifier,
-    );
-    notifier.replaceSecondary(
-      const ReaderSlotConfig(
-        languageCode: 'zh',
-        languageLabel: '中文',
-        versionId: _translation,
-        versionLabel: '中文',
-      ),
-    );
-    notifier.setSecondaryEnabled(true);
-    notifier.setOriginalVisible(false);
-    await _settle(tester);
+    await _showTranslation(tester, _translation, original: false);
 
     // The heading is the translation's, with an id the pill does not know.
     expect(find.text(_translatedChapter(0)), findsWidgets);
     expect(find.text('SECTION 1 / 3'), findsOneWidget);
   });
+
+  // The translation's headings in place of the original's, and the original's
+  // own with the titles of a translation that has no headings on its pages.
+  for (final (translation, titleOf) in [
+    (_translation, _translatedChapter),
+    (_flatTranslation, _flatChapter),
+    (_lateTranslation, _translatedChapter),
+  ]) {
+    testWidgets('a chapter shows its title in both languages ($translation)', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _showTranslation(tester, translation);
+
+      // In the sheet: the original's title over the translation's.
+      await tester.tap(find.text('· 1 / 3'));
+      await _settle(tester);
+      final sheet = find.byType(ReaderSectionsSheet);
+      Finder inSheet(String text) =>
+          find.descendant(of: sheet, matching: find.text(text));
+      for (var c = 0; c < _chapters.length; c++) {
+        expect(
+          tester.getTopLeft(inSheet(_chapters[c])).dy,
+          lessThan(tester.getTopLeft(inSheet(titleOf(c))).dy),
+        );
+      }
+
+      // And over the chapter's verses.
+      await tester.tap(inSheet(_chapters[1]));
+      await _settle(tester);
+      Finder heading(String text) => find.descendant(
+        of: find.byType(ReaderHeadingTitle),
+        matching: find.text(text),
+      );
+      expect(
+        tester.getTopLeft(heading(_chapters[1])).dy,
+        lessThan(tester.getTopLeft(heading(titleOf(1))).dy),
+      );
+    });
+
+    testWidgets('with the original hidden, the translation\'s title alone '
+        '($translation)', (tester) async {
+      await _pump(tester);
+      await _showTranslation(tester, translation, original: false);
+
+      await tester.tap(find.text('· 1 / 3'));
+      await _settle(tester);
+      expect(find.text(titleOf(2)), findsOneWidget);
+      expect(find.text(_chapters[2]), findsNothing);
+      await tester.tap(find.text(titleOf(1)));
+      await _settle(tester);
+      expect(find.text(titleOf(1)), findsWidgets);
+      expect(find.text(_chapters[1]), findsNothing);
+    });
+  }
 
   testWidgets('the sheet lists every chapter; a tap loads one not yet in', (
     tester,

@@ -1,25 +1,23 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
+import 'package:flutter_pecha/core/widgets/responsive_cover_image.dart';
 import 'package:flutter_pecha/core/widgets/skeletons/skeletons.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
+import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_provider.dart';
 import 'package:flutter_pecha/features/plans/data/utils/plan_utils.dart';
 import 'package:flutter_pecha/features/plans/data/utils/series_plan_utils.dart';
 import 'package:flutter_pecha/features/plans/domain/entities/plan.dart';
-import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/features/plans/domain/day_lock.dart';
-import 'package:flutter_pecha/features/plans/domain/subtask_navigation.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
-import 'package:flutter_pecha/features/plans/presentation/utils/live_tracked_plan_text.dart';
+import 'package:flutter_pecha/features/plans/presentation/utils/event_replays.dart';
+import 'package:flutter_pecha/features/plans/presentation/utils/event_room_day_text.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/plan_analytics.dart';
-import 'package:flutter_pecha/features/plans/presentation/utils/plan_group_collections.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_days_model.dart';
-import 'package:flutter_pecha/features/plans/data/models/plan_tasks_model.dart';
 import 'package:flutter_pecha/features/practice/presentation/providers/routine_api_providers.dart';
 import 'package:flutter_pecha/features/practice/data/models/routine_model.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
@@ -28,6 +26,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../day_carousel.dart';
 import '../day_locked_view.dart';
 import '../plan_cover_image.dart';
+import '../plan_navigation/plan_embedded_host.dart';
 import 'preview_activity_list.dart';
 
 /// A preview screen for viewing plan content before enrollment.
@@ -52,15 +51,14 @@ class PlanPreviewDetails extends ConsumerStatefulWidget {
   final Plan plan;
   final String? seriesId;
 
-  /// The group event this preview was opened from, so the reader follows
-  /// its live recitation.
+  /// The group event this preview was opened from: the page is then the
+  /// event's room.
   final String? eventId;
 
-  /// Online attendees watch the stream, so the reader must not follow the
-  /// live recitation.
+  /// Joined online, so the event's room starts with the video.
   final bool showLiveStream;
 
-  /// When set, the preview opens this live-tracked text once the day loads.
+  /// When set, the room's text is this live-tracked one.
   final String? liveTextId;
   final String? liveSegmentId;
 
@@ -80,9 +78,14 @@ class PlanPreviewDetails extends ConsumerStatefulWidget {
 final _logger = AppLogger('PlanPreviewDetails');
 
 class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
-    with DayUnlockRebuild {
+    with DayUnlockRebuild, EventRoomDayText {
   late int selectedDay;
-  bool _didOpenLiveText = false;
+
+  /// The day the page opened on; the room's text stays with it.
+  late final int _roomDay;
+
+  /// Hosts a task opened from the room's day list.
+  final _embedded = PlanEmbeddedController();
 
   @override
   void initState() {
@@ -92,6 +95,7 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
     selectedDay =
         widget.initialDay?.clamp(1, widget.plan.totalDays) ??
         _defaultSelectedDay();
+    _roomDay = selectedDay;
     ref
         .read(planAnalyticsProvider)
         .planPreviewed(
@@ -100,6 +104,12 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
           totalDays: widget.plan.totalDays,
           source: _previewSource,
         );
+  }
+
+  @override
+  void dispose() {
+    _embedded.dispose();
+    super.dispose();
   }
 
   PlanDaysParams get _selectedDayParams =>
@@ -243,6 +253,12 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
       ..._serverLocks.values,
     ], refusedPastUnlock: _refusedPastUnlock());
 
+    final canAdd = !widget.readOnly && !alreadyInRoutine && !isFuturePlan;
+    final eventId = widget.eventId;
+    if (eventId != null) {
+      return _buildEventRoom(eventId, language, isGuest, canAdd: canAdd);
+    }
+
     return Scaffold(
       appBar: _buildAppBar(context, alreadyInRoutine),
       body: Column(
@@ -259,10 +275,108 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
               ),
             ),
           ),
-          if (!widget.readOnly && !alreadyInRoutine && !isFuturePlan)
-            _buildBottomButton(context, isGuest),
+          if (canAdd) _buildBottomButton(context, isGuest),
         ],
       ),
+    );
+  }
+
+  Widget _buildEventRoom(
+    String eventId,
+    String language,
+    bool isGuest, {
+    required bool canAdd,
+  }) {
+    final dayAsync = ref.watch(
+      planDayContentFutureProvider(
+        PlanDaysParams(planId: widget.plan.id, dayNumber: _roomDay),
+      ),
+    );
+    final content = dayAsync.valueOrNull?.fold((_) => null, (day) => day);
+    final lock = content?.lock;
+    final isOpen =
+        content != null && !(lock != null && lock.isClosedByAuthor());
+    prepareRoomText(
+      isOpen
+          ? EventRoomDayTasks.ofPlan(
+              content.tasks ?? const [],
+              audioUrl: content.audioUrl,
+            )
+          : null,
+      settled: dayAsync.hasValue || dayAsync.hasError,
+      planId: widget.plan.id,
+      dayNumber: _roomDay,
+      planLanguage: language,
+      eventId: eventId,
+      liveTextId: widget.liveTextId,
+      liveSegmentId: widget.liveSegmentId,
+    );
+    return EventRoom(
+      eventId: eventId,
+      title: widget.plan.title,
+      online: widget.showLiveStream,
+      readOnly: widget.readOnly,
+      cover: ResponsiveCoverImage(
+        image: widget.plan.coverImage,
+        fit: BoxFit.cover,
+      ),
+      replaysOf: (_, liveVideoIds) => _dayReplays(liveVideoIds),
+      dayHasBegun: _dayHasBegun,
+      text: roomText,
+      textLoading: roomTextLoading,
+      day: EventRoomDay(
+        controller: _embedded,
+        builder: (context, openText) => Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    _buildDayCarouselSection(language),
+                    _buildDayContentSection(
+                      context,
+                      language,
+                      openRoomText: openText,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (canAdd) _buildBottomButton(context, isGuest),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Whether the selected day's sessions can already have happened: any
+  /// past day, or today once the event's start has passed (or is unknown).
+  bool _dayHasBegun(GroupEvent? event) {
+    final planStart = widget.plan.startDate;
+    if (planStart != null) {
+      final today = PlanUtils.daysBetween(planStart, DateTime.now()) + 1;
+      if (selectedDay < today) return true;
+      if (selectedDay > today) return false;
+    }
+    final start = event?.startDate;
+    return start == null || !DateTime.now().isBefore(start);
+  }
+
+  /// The selected day's recordings, minus the streams that are live right
+  /// now. Null while the day is still loading; a locked day offers none.
+  List<EventReplay>? _dayReplays(Iterable<String> liveVideoIds) {
+    if (_selectedDayLock() != null) return const [];
+    final day =
+        ref.watch(planDayContentFutureProvider(_selectedDayParams)).valueOrNull;
+    if (day == null) return null;
+    final videos = day.fold((_) => null, (content) => content.videos);
+    if (videos == null || videos.isEmpty) return const [];
+    return EventReplays.of(
+      videos,
+      dayNumber: selectedDay,
+      excludeVideoIds: liveVideoIds,
     );
   }
 
@@ -359,7 +473,12 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
     );
   }
 
-  Widget _buildDayContentSection(BuildContext context, String language) {
+  /// [openRoomText] shows the room's Text tab, where today's chant opens.
+  Widget _buildDayContentSection(
+    BuildContext context,
+    String language, {
+    VoidCallback? openRoomText,
+  }) {
     final dayContent = ref.watch(
       planDayContentFutureProvider(
         PlanDaysParams(planId: widget.plan.id, dayNumber: selectedDay),
@@ -381,11 +500,14 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
                   (failure) => _buildDayContentError(context),
                   (content) {
                     final tasks = content.tasks ?? [];
-                    _scheduleLiveTrackedText(tasks, content.audioUrl);
+                    if (openRoomText != null && tasks.isEmpty) {
+                      return const EventRoomEmptyDay();
+                    }
                     return PreviewActivityList(
                       language: language,
                       tasks: tasks,
-                      videos: content.videos,
+                      // An event's recordings live in the Replays menu.
+                      videos: openRoomText != null ? const [] : content.videos,
                       today: selectedDay,
                       totalDays: widget.plan.totalDays,
                       planId: widget.plan.id,
@@ -395,6 +517,17 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
                       isOnlineAttendee: widget.showLiveStream,
                       onPracticeLocked:
                           widget.readOnly ? _showPracticeLocked : null,
+                      onOpenTask:
+                          openRoomText == null
+                              ? null
+                              : (taskId) {
+                                if (selectedDay != _roomDay ||
+                                    taskId != roomTextTaskId) {
+                                  return false;
+                                }
+                                openRoomText();
+                                return true;
+                              },
                     );
                   },
                 );
@@ -405,41 +538,6 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
         ],
       ),
     );
-  }
-
-  void _scheduleLiveTrackedText(
-    List<PlanTasksModel> tasks,
-    String? audioUrl,
-  ) {
-    final liveTextId = widget.liveTextId;
-    if (liveTextId == null || liveTextId.isEmpty || _didOpenLiveText) return;
-    _didOpenLiveText = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final collections = await loadPlanGroupCollections(
-        ref,
-        PlanSubtaskNavigation.groupCollectionIdsForPlanTasks(tasks),
-      );
-      if (!mounted) return;
-      final items = PlanSubtaskNavigation.fromPlanTasks(
-        tasks,
-        collections: collections,
-      );
-      unawaited(
-        openLiveTrackedPlanText(
-          context: context,
-          ref: ref,
-          items: items,
-          liveTextId: liveTextId,
-          liveSegmentId: widget.liveSegmentId,
-          planId: widget.plan.id,
-          dayNumber: selectedDay,
-          dayAudioUrl: audioUrl,
-          eventId: widget.eventId,
-          isOnlineAttendee: false,
-          languages: [ref.read(contentLanguageProvider), widget.plan.language],
-        ),
-      );
-    });
   }
 
   Widget _buildDayContentError(BuildContext context) {

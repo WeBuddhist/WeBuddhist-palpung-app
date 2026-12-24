@@ -282,6 +282,10 @@ class GroupEventModel {
   final GroupEventPracticeRefModel? groupAccumulator;
   final List<GroupEventAccumulationModel> accumulations;
   final GroupEventPracticeRefModel? groupRecitationCollection;
+
+  /// Every chant collection linked to the event, in display order. Empty
+  /// from a list or feed, which carry only the first one.
+  final List<GroupEventPracticeRefModel> groupRecitationCollections;
   final String? groupName;
   final String? groupAvatarUrl;
   final bool groupIsVerified;
@@ -330,6 +334,7 @@ class GroupEventModel {
     this.groupAccumulator,
     this.accumulations = const [],
     this.groupRecitationCollection,
+    this.groupRecitationCollections = const [],
     this.groupName,
     this.groupAvatarUrl,
     this.groupIsVerified = false,
@@ -397,6 +402,10 @@ class GroupEventModel {
         json['group_recitation_collection'] ??
             json['space_recitation_collection'],
       ),
+      groupRecitationCollections: _parsePracticeRefs(
+        json['group_recitation_collections'] ??
+            json['space_recitation_collections'],
+      ),
       groupName: json['group_name'] as String? ?? json['space_name'] as String?,
       groupAvatarUrl:
           json['group_avatar_url'] as String? ??
@@ -458,6 +467,8 @@ class GroupEventModel {
       groupAccumulator: groupAccumulator?.toEntity(),
       accumulations: accumulations.map((item) => item.toEntity()).toList(),
       groupRecitationCollection: groupRecitationCollection?.toEntity(),
+      groupRecitationCollections:
+          groupRecitationCollections.map((item) => item.toEntity()).toList(),
       groupName: groupName,
       groupAvatarUrl: groupAvatarUrl,
       groupIsVerified: groupIsVerified,
@@ -503,6 +514,14 @@ class GroupEventModel {
     if (value is! Map<String, dynamic>) return null;
     final ref = GroupEventPracticeRefModel.fromJson(value);
     return ref.id.isEmpty ? null : ref;
+  }
+
+  static List<GroupEventPracticeRefModel> _parsePracticeRefs(Object? value) {
+    if (value is! List<dynamic>) return const [];
+    return value
+        .map(_parsePracticeRef)
+        .whereType<GroupEventPracticeRefModel>()
+        .toList();
   }
 
   static List<GroupEventAccumulationModel> _parseAccumulations(Object? value) {

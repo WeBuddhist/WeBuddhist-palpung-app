@@ -123,7 +123,7 @@ above the shell:
 | `/home/group/:groupId` | home-group-profile | `GroupProfileScreen` (`?prayers=1`, `?from=` a `GroupViewSource`) — root |
 | `/home/group-accumulator/:accumulatorId` | home-group-accumulator | `GroupAccumulatorScreen` — root |
 | `/home/group-events` | home-group-events | `GroupEventsScreen` — root |
-| `/home/events/:eventId` | home-group-event | `GroupEventDetailScreen` (`?prayers=1`, extra `HomeLiveEventEntry?`) — root |
+| `/home/events/:eventId` | home-group-event | `GroupEventDetailScreen` (`?prayers=1`, extra `EnterGroupEvent?`) — root |
 | `/home/poems` | home-poems | `PoemsViewerScreen` (`?poemId=` or extra `initialPoemId`) — root |
 | `/home/posts/:postId` | home-connect-post | `ConnectPostDetailScreen` — root |
 | `/home/timers` | home-timers | `PresetTimersScreen` |

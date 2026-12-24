@@ -11,8 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum _Filter { all, content, collections, accumulators }
 
-/// Adds [pick] to [current], replacing the single-slot kinds. Returns the new
-/// list and what was replaced, if anything.
+/// Adds [pick] to [current]; a plan or series replaces the one there. Returns
+/// the new list and what was replaced, if anything.
 (List<GroupEventPracticePick>, GroupEventPracticePick?) addPracticePick(
   List<GroupEventPracticePick> current,
   GroupEventPracticePick pick,
@@ -20,10 +20,7 @@ enum _Filter { all, content, collections, accumulators }
   GroupEventPracticePick? replaced;
   final next = <GroupEventPracticePick>[];
   for (final existing in current) {
-    final clashes =
-        pick.isContent && existing.isContent ||
-        pick.kind == GroupEventPracticeKind.collection &&
-            existing.kind == GroupEventPracticeKind.collection;
+    final clashes = pick.isContent && existing.isContent;
     if (clashes && existing.id != pick.id) {
       replaced = existing;
       continue;

@@ -29,6 +29,7 @@ import 'package:flutter_pecha/features/auth/presentation/providers/state_provide
 import 'package:flutter_pecha/features/auth/presentation/utils/auth_analytics.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/guest_name_sheet.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
+import 'package:flutter_pecha/features/connect/presentation/providers/connect_signal_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_attendance_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_post_link_utils.dart';
@@ -44,6 +45,9 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_pract
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_manage_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_collection_entry.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_collection_prefetch.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/event_last_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_actions.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_link_utils.dart';
@@ -51,12 +55,10 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/group_ev
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/add_offline_chants_dialog.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_ended_card.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_accumulator_member_lists.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_more_sheet.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participants_drawer.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participation_dialog.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_enrollment_provider.dart';
-import 'package:flutter_pecha/features/home/presentation/utils/home_live_event_entry.dart';
-import 'package:flutter_pecha/features/home/presentation/utils/home_live_event_navigation.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/plan_list_view.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/youtube_video_player.dart';
@@ -66,9 +68,9 @@ import 'package:flutter_pecha/features/mala/presentation/providers/mala_sync_man
 import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_inline_markdown_view.dart';
-import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_navigator.dart';
 import 'package:flutter_pecha/shared/utils/helper_functions.dart';
-import 'package:flutter_pecha/features/reader/presentation/providers/reader_whole_text_provider.dart';
+import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
+import 'package:flutter_pecha/features/recitation/data/models/recitation_live_position.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -87,9 +89,10 @@ class GroupEventDetailScreen extends ConsumerStatefulWidget {
   /// Set from a prayer-request notification tap.
   final bool openPrayerRequests;
 
-  /// Set by the home live pill. Opens the join-online screen or the live
-  /// text once this page is showing, so Back returns here.
-  final HomeLiveEventEntry? initialEntry;
+  /// Goes straight on into the event when the person has joined it. The
+  /// event takes this page's place, so Back returns to where it was tapped.
+  /// See [EnterGroupEvent].
+  final bool enter;
 
   /// Where the event was opened from, carried on `group_event_viewed`.
   final String? source;
@@ -98,7 +101,7 @@ class GroupEventDetailScreen extends ConsumerStatefulWidget {
     super.key,
     required this.eventId,
     this.openPrayerRequests = false,
-    this.initialEntry,
+    this.enter = false,
     this.source,
   });
 
@@ -136,35 +139,33 @@ class _GroupEventDetailScreenState
   /// doesn't move them off what they're reading.
   _EventTab? _openingTab;
   bool? _attendingOverride;
-  GroupEventParticipationType? _participationOverride;
 
   /// The action-row button whose work is in flight; it shows the spinner.
   GroupEventAction? _pendingAction;
+
+  /// The buttons as they were when [_pendingAction] was tapped. Joining
+  /// turns Join into Continue, which must not flash by while the same tap
+  /// goes on to open the event.
+  List<GroupEventAction> _pendingActions = const [];
   bool _isSubmitting = false;
   bool _isOpeningPuja = false;
   bool _viewTracked = false;
 
-  /// The live collection's texts are being fetched ahead.
+  /// The collections' texts are being fetched ahead.
   bool _collectionFetchedAhead = false;
   bool _didOpenPrayerRequests = false;
-  bool _didOpenInitialEntry = false;
-  bool _spaceEntryPrompted = false;
 
-  /// Keeps the opened collection's completion state alive while its reader
-  /// sits above this page, so the chants it finishes are recorded and
-  /// shown as done on the next swipe.
-  ProviderSubscription<GroupRecitationCollectionCompletionState>?
-  _collectionCompletion;
+  /// On its way into the event ([GroupEventDetailScreen.enter]): the page
+  /// only loads, and what opens replaces it.
+  late bool _passingThrough = widget.enter;
+  bool _spaceEntryPrompted = false;
 
   @override
   void initState() {
     super.initState();
-    final entry = widget.initialEntry;
-    if (entry != null) {
+    if (widget.enter) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _didOpenInitialEntry) return;
-        _didOpenInitialEntry = true;
-        unawaited(_openInitialEntry(entry));
+        if (mounted) unawaited(_passThrough());
       });
     }
     _awaitSpaceEntryEvent();
@@ -211,8 +212,7 @@ class _GroupEventDetailScreenState
   }
 
   /// Once a space entry link has made the user part of this event, the live
-  /// session opens over the page, as from Home's live card: the stream on
-  /// top, the event's content below (#1274). Only while the event is live
+  /// session opens over the page, as Join does (#1274). Only while the event is live
   /// and can be followed online; otherwise the page stays.
   void _awaitSpaceEntryJoin() {
     ref.listenManual<String?>(spaceEntryJoinedProvider, (_, eventId) {
@@ -255,12 +255,6 @@ class _GroupEventDetailScreenState
       return;
     }
     LoginDrawer.show(context, ref, feature: 'space_entry');
-  }
-
-  @override
-  void dispose() {
-    _collectionCompletion?.close();
-    super.dispose();
   }
 
   @override
@@ -308,13 +302,18 @@ class _GroupEventDetailScreenState
           children: [
             _buildAppBar(context, isDark, loadedEvent),
             Expanded(
-              child: ScreenCacheBuilder<GroupEvent>(
-                value: eventAsync,
-                skeleton: const Center(child: CircularProgressIndicator()),
-                onRetry: () =>
-                    ref.invalidate(groupEventDetailProvider(widget.eventId)),
-                data: (event) => _buildContent(context, event, isDark),
-              ),
+              child: _passingThrough
+                  ? const Center(child: CircularProgressIndicator())
+                  : ScreenCacheBuilder<GroupEvent>(
+                      value: eventAsync,
+                      skeleton: const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                      onRetry: () => ref.invalidate(
+                        groupEventDetailProvider(widget.eventId),
+                      ),
+                      data: (event) => _buildContent(context, event, isDark),
+                    ),
             ),
           ],
         ),
@@ -408,7 +407,7 @@ class _GroupEventDetailScreenState
     );
     final participants = participantsState.participants;
 
-    _fetchCollectionAhead(event);
+    _fetchCollectionsAhead(event);
     if (!_viewTracked) {
       _viewTracked = true;
       ref
@@ -424,20 +423,11 @@ class _GroupEventDetailScreenState
           );
     }
 
-    // Clear the optimistic overrides once the server confirms the change,
-    // so subsequent state derives purely from the event.
-    final attendingConfirmed =
-        _attendingOverride != null && _attendingOverride == event.isJoined;
-    final participationConfirmed =
-        _participationOverride != null &&
-        _participationOverride == event.myParticipationType;
-    if (attendingConfirmed || participationConfirmed) {
+    // Clear the optimistic override once the server confirms the change, so
+    // subsequent state derives purely from the event.
+    if (_attendingOverride != null && _attendingOverride == event.isJoined) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() {
-          if (attendingConfirmed) _attendingOverride = null;
-          if (participationConfirmed) _participationOverride = null;
-        });
+        if (mounted) setState(() => _attendingOverride = null);
       });
     }
 
@@ -548,33 +538,50 @@ class _GroupEventDetailScreenState
     );
   }
 
-  Future<void> _openInitialEntry(HomeLiveEventEntry entry) async {
-    switch (entry) {
-      case HomeLiveEventResolveEntry():
-        final event = await _loadInitialEvent();
-        if (event == null || !mounted) return;
-        final resolved = await resolveHomeLiveEntry(ref, event);
-        // The live check can take seconds. If the user moved on from this
-        // page meanwhile, don't push the live screen over where they went.
-        if (resolved == null || !mounted) return;
-        if (ModalRoute.of(context)?.isCurrent != true) return;
-        await _openInitialEntry(resolved);
-      case HomeLiveEventOnlineEntry(:final event):
-        await _enterPuja(event);
-      case HomeLiveEventInPersonEntry(
-        :final event,
-        :final liveTextId,
-        :final liveSegmentId,
-      ):
-        await _enterPuja(
+  /// Opens the event in this page's place for someone who has joined it;
+  /// for anyone else, or when it cannot be opened, the page shows.
+  Future<void> _passThrough() async {
+    final event = await _loadInitialEvent();
+    if (!mounted) return;
+    if (event != null && event.isJoined && !isGroupEventPast(event)) {
+      final position = await _livePositionInPlan(event);
+      // The live check can take seconds. If the user moved on from this page
+      // meanwhile, don't open the event over where they went.
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        final entered = await _enterPuja(
           event,
-          liveTextId: liveTextId,
-          liveSegmentId: liveSegmentId,
+          liveTextId: position?.textId,
+          liveSegmentId: position?.segmentId,
         );
+        // On its way out: no event page while the event slides in over it.
+        if (entered) return;
+      }
     }
+    if (mounted) setState(() => _passingThrough = false);
   }
 
-  /// The event, for an [initialEntry]; null when it fails to load.
+  /// Where the live recitation is, for someone about to read along with a
+  /// plan or series: it opens on that text even when it is not in the plan's
+  /// day. An event's collections find it on their one page.
+  Future<RecitationLivePosition?> _livePositionInPlan(GroupEvent event) async {
+    if (!event.hasPuja || event.practiceCollectionIds.isNotEmpty) return null;
+    final now = DateTime.now();
+    if (!event.isLiveAt(now)) return null;
+    final lastView = ref.read(eventLastViewProvider);
+    await lastView.load(event.id);
+    if (!mounted) return null;
+    final mode = eventStartMode(
+      event: event,
+      online: _participationOf(event) == GroupEventParticipationType.online,
+      last: lastView.of(event.id),
+      now: now,
+    );
+    if (mode != GroupEventMode.text) return null;
+    return currentLivePosition(ref, event.id);
+  }
+
+  /// The event once loaded; null when it fails to.
   Future<GroupEvent?> _loadInitialEvent() async {
     try {
       final either = await ref.read(
@@ -620,34 +627,24 @@ class _GroupEventDetailScreenState
     return math.max(0, count);
   }
 
-  /// A single-format event leaves no choice; hybrid stays null until picked.
-  GroupEventParticipationType? _participationOf(GroupEvent event) {
-    final chosen = _participationOverride ?? event.myParticipationType;
-    if (chosen != null) return chosen;
-    if (isGroupEventHybrid(event)) return null;
-    return isGroupEventOnline(event)
-        ? GroupEventParticipationType.online
-        : GroupEventParticipationType.offline;
-  }
+  /// How the person attends: in person in a hybrid event, until they open
+  /// its video or sound.
+  GroupEventParticipationType _participationOf(GroupEvent event) =>
+      event.myParticipationType ??
+      (isGroupEventOnline(event) && !isGroupEventHybrid(event)
+          ? GroupEventParticipationType.online
+          : GroupEventParticipationType.offline);
 
-  /// Black Practice / Join pills; grey view pills explore the plan read-only.
-  /// Join sits on its own full-width line under the views.
+  /// One black pill, Join or Continue; grey view pills open a past event's
+  /// plan read-only.
   Widget _buildActionRow(
     GroupEvent event,
-    List<GroupEventAction> actions,
+    List<GroupEventAction> current,
     bool isDark,
   ) {
     final l10n = context.l10n;
-    final isHybrid = isGroupEventHybrid(event);
+    final actions = _pendingAction == null ? current : _pendingActions;
     final isBusy = _isSubmitting || _isOpeningPuja;
-
-    // A hybrid attendee switching format re-joins with it, which also
-    // enters. Tapping the format already saved, or any Practice button on a
-    // single-format event, goes straight in without a server round trip.
-    Future<void> practice(GroupEventParticipationType participation) =>
-        isHybrid && _participationOf(event) != participation
-        ? _attendEvent(event, participation: participation)
-        : _enterPuja(event);
 
     Widget button(GroupEventAction action) {
       final (String label, Future<void> Function() run) = switch (action) {
@@ -660,13 +657,13 @@ class _GroupEventDetailScreenState
           () => _explorePuja(event, online: true),
         ),
         GroupEventAction.join => (l10n.join, () => _attendEvent(event)),
-        GroupEventAction.practiceInPerson => (
-          l10n.connect_event_practice_in_person,
-          () => practice(GroupEventParticipationType.offline),
+        GroupEventAction.joinAndEnter => (
+          l10n.join,
+          () => _attendEvent(event, enter: true),
         ),
-        GroupEventAction.practiceOnline => (
-          l10n.connect_event_practice_online,
-          () => practice(GroupEventParticipationType.online),
+        GroupEventAction.enter => (
+          l10n.group_event_continue,
+          () => _enterPuja(event),
         ),
       };
       return _EventActionButton(
@@ -676,30 +673,18 @@ class _GroupEventDetailScreenState
             action == GroupEventAction.viewOnline,
         isPending: _pendingAction == action,
         isDark: isDark,
-        onPressed: isBusy ? null : () => _runAction(action, run),
+        onPressed: isBusy || _pendingAction != null
+            ? null
+            : () => _runAction(action, actions, run),
       );
     }
 
-    final hasJoin = actions.contains(GroupEventAction.join);
-    final paired = actions.where((a) => a != GroupEventAction.join).toList();
-
-    return Column(
+    return Row(
       children: [
-        if (paired.isNotEmpty)
-          Row(
-            children: [
-              for (var i = 0; i < paired.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                Expanded(child: button(paired[i])),
-              ],
-            ],
-          ),
-        if (paired.isNotEmpty && hasJoin) const SizedBox(height: 12),
-        if (hasJoin)
-          SizedBox(
-            width: double.infinity,
-            child: button(GroupEventAction.join),
-          ),
+        for (var i = 0; i < actions.length; i++) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(child: button(actions[i])),
+        ],
       ],
     );
   }
@@ -707,9 +692,13 @@ class _GroupEventDetailScreenState
   /// Runs an action-row button's work with its spinner showing.
   Future<void> _runAction(
     GroupEventAction action,
+    List<GroupEventAction> shown,
     Future<void> Function() run,
   ) async {
-    setState(() => _pendingAction = action);
+    setState(() {
+      _pendingAction = action;
+      _pendingActions = shown;
+    });
     try {
       await run();
     } finally {
@@ -744,38 +733,31 @@ class _GroupEventDetailScreenState
 
   /// Opens the event's puja: auto-enrolls in its series and opens the (only)
   /// plan's day list, previews the plan when the event has no series, or
-  /// opens its recitation collection in the reader when it has neither.
-  /// Only online attendees get the live stream; a hybrid attendee who never
-  /// picked is asked first, since the choice decides the layout.
-  Future<void> _enterPuja(
+  /// opens its recitation collections, or only its stream, when it has
+  /// neither. It opens on what the person last chose (see [eventStartMode]).
+  Future<bool> _enterPuja(
     GroupEvent event, {
     String? liveTextId,
     String? liveSegmentId,
   }) async {
-    if (_isOpeningPuja) return;
+    if (_isOpeningPuja) return false;
     final seriesId = event.series?.id ?? event.seriesId;
     final planId = event.plan?.id ?? event.planId;
-    final collectionId = event.practiceCollectionId;
-    if (seriesId == null && planId == null && collectionId == null) return;
+    if (!canEnterGroupEvent(event)) return false;
 
     final authState = ref.read(authProvider);
     if (authState.isGuest || !authState.isLoggedIn) {
       LoginDrawer.show(context, ref, feature: 'event_puja_enter');
-      return;
+      return false;
     }
 
-    var participation = _participationOf(event);
-    final needsChoice = participation == null;
-    if (needsChoice) {
-      participation = await GroupEventParticipationDialog.show(context);
-      if (participation == null || !mounted) return;
-    }
-
+    final participation = _participationOf(event);
+    final analytics = ref.read(groupEventAnalyticsProvider);
     setState(() => _isOpeningPuja = true);
     try {
-      if (needsChoice && !await _saveParticipation(event, participation)) {
-        return;
-      }
+      // The room reads it as it opens.
+      await ref.read(eventLastViewProvider).load(event.id);
+      if (!mounted) return false;
       final showLiveStream =
           participation == GroupEventParticipationType.online;
       final bool entered;
@@ -798,28 +780,25 @@ class _GroupEventDetailScreenState
           liveTextId: liveTextId,
           liveSegmentId: liveSegmentId,
         );
+      } else if (event.practiceCollectionIds.isEmpty) {
+        target = GroupEventLiveTarget.stream;
+        unawaited(_openRoom(event, online: showLiveStream));
+        entered = true;
       } else {
         target = GroupEventLiveTarget.collection;
-        entered = await _openCollection(
-          event,
-          collectionId!,
-          online: showLiveStream,
-          liveTextId: liveTextId,
-          liveSegmentId: liveSegmentId,
-        );
+        entered = await _openCollections(event, online: showLiveStream);
       }
       // Only an opened practice counts; a missing plan or a failed series
       // enrollment leaves the user here.
-      if (entered && mounted) {
-        ref
-            .read(groupEventAnalyticsProvider)
-            .eventLiveEntered(
-              eventId: event.id,
-              groupId: event.groupId,
-              participation: participation,
-              target: target,
-            );
+      if (entered) {
+        analytics.eventLiveEntered(
+          eventId: event.id,
+          groupId: event.groupId,
+          participation: participation,
+          target: target,
+        );
       }
+      return entered;
     } finally {
       if (mounted) setState(() => _isOpeningPuja = false);
     }
@@ -832,8 +811,7 @@ class _GroupEventDetailScreenState
     if (_isOpeningPuja) return;
     final seriesId = event.series?.id ?? event.seriesId;
     final planId = event.plan?.id ?? event.planId;
-    final collectionId = event.practiceCollectionId;
-    if (seriesId == null && planId == null && collectionId == null) return;
+    if (!event.hasPuja) return;
 
     final authState = ref.read(authProvider);
     if (authState.isGuest || !authState.isLoggedIn) {
@@ -858,44 +836,18 @@ class _GroupEventDetailScreenState
           readOnly: true,
         );
       } else {
-        await _openCollection(
-          event,
-          collectionId!,
-          online: online,
-          readOnly: true,
-        );
+        await _openCollections(event, online: online, readOnly: true);
       }
     } finally {
       if (mounted) setState(() => _isOpeningPuja = false);
     }
   }
 
-  Future<bool> _saveParticipation(
-    GroupEvent event,
-    GroupEventParticipationType participation,
-  ) async {
-    final result = await ref
-        .read(groupProfileRepositoryProvider)
-        .joinGroupEvent(event.id, participationType: participation);
-    if (!mounted) return false;
-    return result.fold(
-      (failure) {
-        _showError(
-          actionErrorTextOr(
-            context.l10n,
-            failure,
-            context.l10n.onboarding_live_events_join_failed,
-          ),
-        );
-        return false;
-      },
-      (_) {
-        setState(() => _participationOverride = participation);
-        _refreshEvent(event);
-        return true;
-      },
-    );
-  }
+  /// Opens [path] over this page, or in its place while only passing
+  /// through. Completes when what opened is left.
+  Future<void> _open(String path, Object extra) => _passingThrough
+      ? GoRouter.of(context).pushReplacement<void>(path, extra: extra)
+      : context.push<void>(path, extra: extra);
 
   Future<bool> _openPlanPreview(
     String planId, {
@@ -912,146 +864,124 @@ class _GroupEventDetailScreenState
       _showError(context.l10n.notFound);
       return false;
     }
-    context.push(
-      AppRoutes.practicePlanPreview,
-      extra: {
+    unawaited(
+      _open(AppRoutes.practicePlanPreview, {
         'plan': plan,
         if (eventId != null) 'eventId': eventId,
         'showLiveStream': showLiveStream,
         if (liveTextId != null) 'liveTextId': liveTextId,
         if (liveSegmentId != null) 'liveSegmentId': liveSegmentId,
         'readOnly': readOnly,
-      },
+      }),
     );
     return true;
   }
 
-  /// A recitation collection the person may soon follow in person is
-  /// fetched ahead, every text whole, as the reader reads it in a live
-  /// event: the reader then opens from memory, and the room moving between
-  /// texts needs no network. Only while the event is live or about to be,
-  /// and not for one followed online, whose reader reads in pages.
-  void _fetchCollectionAhead(GroupEvent event) {
-    if (_collectionFetchedAhead || !readerLiveWholeCollection) return;
-    final collectionId = event.practiceCollectionId;
-    if (collectionId == null) return;
-    if (_participationOf(event) == GroupEventParticipationType.online) return;
+  /// The texts of the event's collections are fetched ahead for whoever has
+  /// joined it, and for anyone once it is live or about to be: see
+  /// [fetchEventCollectionsAhead].
+  void _fetchCollectionsAhead(GroupEvent event) {
+    if (_collectionFetchedAhead || event.practiceCollectionIds.isEmpty) return;
     final now = DateTime.now();
-    if (!event.isLiveAt(now) &&
-        !event.isLiveAt(now.add(const Duration(hours: 1)))) {
+    final joined = _attendingOverride ?? event.isJoined;
+    if (isGroupEventPast(event) ||
+        !joined &&
+            !event.isLiveAt(now) &&
+            !event.isLiveAt(now.add(const Duration(hours: 1)))) {
       return;
     }
-    final auth = ref.read(authProvider);
-    if (auth.isGuest || !auth.isLoggedIn) return;
     _collectionFetchedAhead = true;
-    final key = GroupRecitationCollectionKey(
-      groupId: event.groupId,
-      collectionId: collectionId,
-    );
     // Not while the tree builds, which this can run in.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final detail = ref.listenManual(
-        groupRecitationCollectionDetailProvider(key).future,
-        (_, _) {},
+      unawaited(
+        fetchEventCollectionsAhead(
+          ProviderScope.containerOf(context, listen: false),
+          event,
+        ),
       );
-      try {
-        final collection = (await detail.read()).fold(
-          (_) => null,
-          (value) => value,
-        );
-        if (!mounted || collection == null) return;
-        unawaited(
-          ref.read(readerWholeTextDownloadsProvider).prefetchCollection([
-            for (final item in collection.items)
-              (textId: item.textId, language: item.language),
-          ]),
-        );
-      } catch (_) {
-        // Fetched when the reader opens instead.
-      } finally {
-        detail.close();
-      }
     });
   }
 
-  /// Opens the event's recitation collection in the reader, every text on
-  /// one page: straight in for an in-person attendee, under the stream for
-  /// an online one. [readOnly] records no completions.
-  Future<bool> _openCollection(
-    GroupEvent event,
-    String collectionId, {
+  /// Opens the event's recitation collections in the reader, every text on
+  /// one page, in the event's room. [readOnly] records no completions.
+  Future<bool> _openCollections(
+    GroupEvent event, {
     required bool online,
-    String? liveTextId,
-    String? liveSegmentId,
     bool readOnly = false,
   }) async {
-    final key = GroupRecitationCollectionKey(
-      groupId: event.groupId,
-      collectionId: collectionId,
-    );
-    // The detail provider is autoDispose; hold it while the request runs.
-    final detail = ref.listenManual(
-      groupRecitationCollectionDetailProvider(key).future,
-      (_, _) {},
-    );
-    final GroupRecitationCollection? collection;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final List<GroupRecitationCollection> collections;
     try {
-      final either = await detail.read();
-      collection = either.fold((_) => null, (value) => value);
+      collections = await loadEventCollections(container, event);
     } catch (_) {
       if (mounted) _showError(context.l10n.something_went_wrong);
       return false;
-    } finally {
-      detail.close();
     }
     if (!mounted) return false;
-    if (collection == null || collection.items.isEmpty) {
+    if (collections.isEmpty) {
       _showError(context.l10n.notFound);
       return false;
     }
 
-    _collectionCompletion?.close();
-    _collectionCompletion = readOnly
-        ? null
-        : ref.listenManual(
-            groupRecitationCollectionCompletionProvider(key),
+    // Kept alive until the room is left, so the chants its reader finishes
+    // are recorded and shown as done the next time.
+    final completions = {
+      if (!readOnly)
+        for (final collection in collections)
+          collection.id: container.listen(
+            groupRecitationCollectionCompletionProvider(
+              GroupRecitationCollectionKey(
+                groupId: event.groupId,
+                collectionId: collection.id,
+              ),
+            ),
             (_, _) {},
-          );
+          ),
+    };
     final navigationContext = groupEventCollectionNavigationContext(
       eventId: event.id,
-      key: key,
-      collection: collection,
-      completionState:
-          _collectionCompletion?.read() ??
+      groupId: event.groupId,
+      collections: collections,
+      completionOf: (id) =>
+          completions[id]?.read() ??
           const GroupRecitationCollectionCompletionState(),
-      isOnlineAttendee: online,
       groupName: event.groupName,
-      liveTextId: liveTextId,
-      liveSegmentId: liveSegmentId,
       readOnly: readOnly,
     );
 
-    if (online) {
-      unawaited(
-        context.push(
-          AppRoutes.groupEventCollectionPath(event.id),
-          extra: GroupEventCollectionLiveArgs(
-            event: event,
-            navigationContext: navigationContext,
-          ),
-        ),
-      );
-    } else {
-      unawaited(
-        PlanNavigator.push<void>(
-          context,
-          navigationContext.currentItem!,
-          navigationContext,
-        ),
-      );
-    }
+    unawaited(
+      _openRoom(
+        event,
+        online: online,
+        navigationContext: navigationContext,
+        readOnly: readOnly,
+      ).whenComplete(() {
+        for (final completion in completions.values) {
+          completion.close();
+        }
+      }),
+    );
     return true;
+  }
+
+  /// The room of an event without a plan; [navigationContext] is null when
+  /// there is only the stream. Completes when the room is left.
+  Future<void> _openRoom(
+    GroupEvent event, {
+    required bool online,
+    NavigationContext? navigationContext,
+    bool readOnly = false,
+  }) {
+    return _open(
+      AppRoutes.groupEventCollectionPath(event.id),
+      GroupEventCollectionLiveArgs(
+        event: event,
+        online: online,
+        navigationContext: navigationContext,
+        readOnly: readOnly,
+      ),
+    );
   }
 
   /// [readOnly] opens the plan without enrolling in the series.
@@ -1102,9 +1032,8 @@ class _GroupEventDetailScreenState
         .firstOrNull;
     final userPlan = enrolled ?? userPlanFromCatalogPlan(plan);
     final startDate = userPlan.effectiveStartDate;
-    context.push(
-      '/practice/details',
-      extra: {
+    unawaited(
+      _open('/practice/details', {
         'plan': userPlan,
         'selectedDay': selectedDayForStart(startDate, userPlan.totalDays),
         'startDate': startDate,
@@ -1114,7 +1043,7 @@ class _GroupEventDetailScreenState
         if (liveTextId != null) 'liveTextId': liveTextId,
         if (liveSegmentId != null) 'liveSegmentId': liveSegmentId,
         'readOnly': readOnly,
-      },
+      }),
     );
     return true;
   }
@@ -1129,12 +1058,8 @@ class _GroupEventDetailScreenState
         .toList();
   }
 
-  /// [participation] is only set for hybrid events; the server fills in the
-  /// rest.
-  Future<void> _attendEvent(
-    GroupEvent event, {
-    GroupEventParticipationType? participation,
-  }) async {
+  /// [enter] opens the event once joined, in the same tap.
+  Future<void> _attendEvent(GroupEvent event, {bool enter = false}) async {
     if (isGroupEventPast(event)) return;
 
     final authState = ref.read(authProvider);
@@ -1143,10 +1068,7 @@ class _GroupEventDetailScreenState
       return;
     }
 
-    // A hybrid attendee taps a format to switch and enter: that is a change,
-    // not another attend.
-    final wasAttending = _attendingOverride ?? event.isJoined;
-    final previousParticipation = _participationOf(event);
+    final participation = groupEventJoinParticipation(event);
     setState(() => _isSubmitting = true);
     final result = await joinGroupEventEnsuringGroupMembership(
       container: ProviderScope.containerOf(context, listen: false),
@@ -1168,34 +1090,19 @@ class _GroupEventDetailScreenState
         return false;
       },
       (_) {
-        setState(() {
-          _attendingOverride = true;
-          _participationOverride = participation;
-        });
-        final analytics = ref.read(groupEventAnalyticsProvider);
-        if (!wasAttending) {
-          analytics.eventAttended(
-            eventId: event.id,
-            groupId: event.groupId,
-            participation: participation,
-          );
-        } else if (participation != null &&
-            participation != previousParticipation) {
-          analytics.eventParticipationChanged(
-            eventId: event.id,
-            groupId: event.groupId,
-            participation: participation,
-          );
-        }
+        setState(() => _attendingOverride = true);
+        ref
+            .read(groupEventAnalyticsProvider)
+            .eventAttended(
+              eventId: event.id,
+              groupId: event.groupId,
+              participation: participation,
+            );
         _refreshEvent(event);
         return true;
       },
     );
-    // A Practice button on a hybrid event picks the format and opens the
-    // puja in one tap; plain Join stays on the page.
-    if (joined && participation != null && event.hasPuja) {
-      await _enterPuja(event);
-    }
+    if (joined && enter) await _enterPuja(event);
   }
 
   /// From the ⋮ menu. The dialog keeps its spinner until the server answers.
@@ -1229,10 +1136,8 @@ class _GroupEventDetailScreenState
       return;
     }
 
-    setState(() {
-      _attendingOverride = false;
-      _participationOverride = null;
-    });
+    setState(() => _attendingOverride = false);
+    ref.read(eventLastViewProvider).forget(event.id);
     ref
         .read(groupEventAnalyticsProvider)
         .eventLeft(
@@ -1250,6 +1155,9 @@ class _GroupEventDetailScreenState
     if (event.groupId.isNotEmpty) {
       ref.invalidate(groupEventsProvider(event.groupId));
     }
+    // Home and the event lists under this page: a row has Continue only
+    // while its event says the person is in.
+    refreshEventListsIfShown(ProviderScope.containerOf(context, listen: false));
   }
 
   Future<void> _shareEvent() async {

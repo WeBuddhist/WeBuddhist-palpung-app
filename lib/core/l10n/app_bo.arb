@@ -1192,9 +1192,6 @@
   "chat_official_badge": "ཁུངས་ལྡན།",
   "space_verified_badge": "ར་སྤྲོད་ཟིན།",
   "chat_team_reply_time": "སྤྱིར་བཏང་ཉིན་ ༡ ནང་ལན་འདེབས་བྱེད།",
-  "connect_event_participation_prompt": "ཁྱེད་རང་ཇི་ལྟར་ཞུགས་ཀྱི་ཡིན་ནམ།",
-  "connect_event_practice_in_person": "ངོ་བཅར་ཉམས་ལེན།",
-  "connect_event_practice_online": "དྲ་ཐོག་ཉམས་ལེན།",
   "connect_event_view_in_person": "ངོ་བཅར་ལ་ལྟ།",
   "connect_event_view_online": "དྲ་ཐོག་ལ་ལྟ།",
   "connect_event_join_to_practice": "ཉམས་ལེན་ཆེད་བྱེད་སྒོར་ཞུགས།",
@@ -2738,5 +2735,7 @@
   "onboarding_invited_title": "ཁྱེད་བྱེད་སྒོ་འདིར་གདན་འདྲེན་ཞུས་འདུག",
   "onboarding_invited_subtitle": "ཁྱེད་ཀྱིས་ཁ་ཕྱེས་པའི་དྲ་འབྲེལ་ནི་བྱེད་སྒོ་འདིའི་ཡིན།",
   "onboarding_choose_another_event": "བྱེད་སྒོ་གཞན་ཞིག་འདེམས།",
-  "onboarding_event_over": "བྱེད་སྒོ་འདི་མཇུག་བསྡུས་ཟིན།"
+  "onboarding_event_over": "བྱེད་སྒོ་འདི་མཇུག་བསྡུས་ཟིན།",
+  "event_room_plan": "ཐུན་འཆར།",
+  "event_room_day_empty": "ཉིན་འདིར་གང་ཡང་མི་འདུག"
 }

@@ -1200,9 +1200,6 @@
   "chat_official_badge": "आधिकारिक",
   "space_verified_badge": "प्रमाणित",
   "chat_team_reply_time": "प्रायः 1 दिनभित्र जवाफ दिन्छ",
-  "connect_event_participation_prompt": "तपाईं कसरी सहभागी हुँदै हुनुहुन्छ?",
-  "connect_event_practice_in_person": "प्रत्यक्ष रूपमा अभ्यास गर्नुहोस्",
-  "connect_event_practice_online": "अनलाइन अभ्यास गर्नुहोस्",
   "connect_event_view_in_person": "प्रत्यक्ष दृश्य",
   "connect_event_view_online": "अनलाइन दृश्य",
   "connect_event_join_to_practice": "अभ्यास गर्न कार्यक्रममा सहभागी हुनुहोस्",
@@ -2749,5 +2746,7 @@
   "onboarding_invited_title": "तपाईंलाई यो कार्यक्रममा निमन्त्रणा छ",
   "onboarding_invited_subtitle": "तपाईंले खोल्नुभएको लिङ्क यही कार्यक्रमको हो।",
   "onboarding_choose_another_event": "अर्को कार्यक्रम छान्नुहोस्",
-  "onboarding_event_over": "यो कार्यक्रम समाप्त भएको छ।"
+  "onboarding_event_over": "यो कार्यक्रम समाप्त भएको छ।",
+  "event_room_plan": "योजना",
+  "event_room_day_empty": "यस दिन केही छैन"
 }

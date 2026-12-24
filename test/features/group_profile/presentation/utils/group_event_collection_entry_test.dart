@@ -53,23 +53,26 @@ final _collection = GroupRecitationCollection(
   items: [_chant('i1', 't1', 1), _chant('i2', 't2', 2), _chant('i3', 't3', 3)],
 );
 
+final _tuesday = GroupRecitationCollection(
+  id: 'c2',
+  groupId: 'g1',
+  name: 'Tuesday',
+  items: [_chant('i4', 't4', 1), _chant('i5', 't5', 2)],
+);
+
 NavigationContext _context({
-  String? liveTextId,
-  String? liveSegmentId,
-  bool online = false,
+  List<GroupRecitationCollection>? collections,
   bool readOnly = false,
   Set<String> completed = const {},
 }) => groupEventCollectionNavigationContext(
   eventId: 'e1',
-  key: _key,
-  collection: _collection,
-  completionState: GroupRecitationCollectionCompletionState(
-    completedChantIds: completed,
-  ),
-  isOnlineAttendee: online,
+  groupId: 'g1',
+  collections: collections ?? [_collection],
+  completionOf:
+      (_) => GroupRecitationCollectionCompletionState(
+        completedChantIds: completed,
+      ),
   groupName: 'Sangha',
-  liveTextId: liveTextId,
-  liveSegmentId: liveSegmentId,
   readOnly: readOnly,
 );
 
@@ -95,6 +98,9 @@ class _RecordingAnalytics implements AnalyticsService {
 class _FakeRepository extends Fake implements GroupProfileRepositoryInterface {
   final completedCalls = <String>[];
 
+  /// The collection each chant was completed in.
+  final collectionOf = <String, String>{};
+
   /// When set, every completion waits for it, so the answers land together.
   Completer<void>? gate;
 
@@ -109,21 +115,35 @@ class _FakeRepository extends Fake implements GroupProfileRepositoryInterface {
     required String chantId,
   }) async {
     completedCalls.add(chantId);
+    collectionOf[chantId] = collectionId;
     await gate?.future;
     return const Right(null);
   }
 }
 
 void main() {
-  group('GroupEvent.practiceCollectionId', () {
+  group('GroupEvent.practiceCollectionIds', () {
     test('is the collection when no plan or series is attached', () {
       const event = GroupEvent(
         id: 'e1',
         groupId: 'g1',
         groupRecitationCollection: _collectionRef,
       );
-      expect(event.practiceCollectionId, 'c1');
+      expect(event.practiceCollectionIds, ['c1']);
       expect(event.hasPuja, isTrue);
+    });
+
+    test('every collection of the event, in order', () {
+      const event = GroupEvent(
+        id: 'e1',
+        groupId: 'g1',
+        groupRecitationCollection: _collectionRef,
+        groupRecitationCollections: [
+          _collectionRef,
+          GroupEventPracticeRef(id: 'c2', name: 'Tuesday'),
+        ],
+      );
+      expect(event.practiceCollectionIds, ['c1', 'c2']);
     });
 
     test('falls back to the bare collection id', () {
@@ -132,7 +152,7 @@ void main() {
         groupId: 'g1',
         groupRecitationCollectionId: 'c9',
       );
-      expect(event.practiceCollectionId, 'c9');
+      expect(event.practiceCollectionIds, ['c9']);
     });
 
     test('a plan or series wins over the collection', () {
@@ -148,17 +168,17 @@ void main() {
         seriesId: 's1',
         groupRecitationCollection: _collectionRef,
       );
-      expect(withPlan.practiceCollectionId, isNull);
-      expect(withSeriesId.practiceCollectionId, isNull);
+      expect(withPlan.practiceCollectionIds, isEmpty);
+      expect(withSeriesId.practiceCollectionIds, isEmpty);
     });
 
     test('no content leaves the event without a puja', () {
       const event = GroupEvent(id: 'e1', groupId: 'g1');
-      expect(event.practiceCollectionId, isNull);
+      expect(event.practiceCollectionIds, isEmpty);
       expect(event.hasPuja, isFalse);
     });
 
-    test('a collection-only event offers the view and practice buttons', () {
+    test('a collection-only event offers Join, then Continue', () {
       const event = GroupEvent(
         id: 'e1',
         groupId: 'g1',
@@ -166,13 +186,10 @@ void main() {
         groupRecitationCollection: _collectionRef,
       );
       expect(groupEventActionsFor(event, isAttending: false, isPast: false), [
-        GroupEventAction.viewInPerson,
-        GroupEventAction.viewOnline,
-        GroupEventAction.join,
+        GroupEventAction.joinAndEnter,
       ]);
       expect(groupEventActionsFor(event, isAttending: true, isPast: false), [
-        GroupEventAction.practiceInPerson,
-        GroupEventAction.practiceOnline,
+        GroupEventAction.enter,
       ]);
     });
   });
@@ -203,21 +220,20 @@ void main() {
       expect(ctx.groupTitle, 'Sangha');
     });
 
-    test('an online attendee leaves live following to the stream', () {
-      final ctx = _context(online: true);
-      expect(ctx.isOnlineAttendee, isTrue);
-      expect(ctx.isLiveRecitation, isFalse);
+    test('several collections make one page, each text with its own', () {
+      final ctx = _context(collections: [_collection, _tuesday]);
+      expect(ctx.planTextItems, hasLength(1));
+      final sources = ctx.currentItem!.sources;
+      expect(sources.map((s) => s.textId), ['t1', 't2', 't3', 't4', 't5']);
+      expect(sources.map((s) => s.collectionId), [
+        'c1', 'c1', 'c1', 'c2', 'c2', //
+      ]);
+      expect(sources.last.collectionName, 'Tuesday');
     });
 
-    test('keeps the live segment only when the first text is live', () {
-      expect(
-        _context(liveTextId: 't1', liveSegmentId: 's9').targetSegmentId,
-        's9',
-      );
-      expect(
-        _context(liveTextId: 't2', liveSegmentId: 's9').targetSegmentId,
-        isNull,
-      );
+    test('one collection is not named over its texts', () {
+      final sources = _context().currentItem!.sources;
+      expect(sources.map((s) => s.collectionName), everyElement(isNull));
     });
 
     test('each chant of a mixed collection loads in its own language', () {
@@ -232,10 +248,9 @@ void main() {
       );
       final ctx = groupEventCollectionNavigationContext(
         eventId: 'e1',
-        key: _key,
-        collection: mixed,
-        completionState: const GroupRecitationCollectionCompletionState(),
-        isOnlineAttendee: false,
+        groupId: 'g1',
+        collections: [mixed],
+        completionOf: (_) => const GroupRecitationCollectionCompletionState(),
       );
       expect(ctx.language, 'bo');
       final params = [
@@ -315,6 +330,36 @@ void main() {
           (e) => e == AnalyticsEvents.recitationCollectionCompleted,
         ),
         hasLength(1),
+      );
+    });
+
+    test('chants of several collections are completed in their own', () async {
+      const tuesdayKey = GroupRecitationCollectionKey(
+        groupId: 'g1',
+        collectionId: 'c2',
+      );
+      final sub = container.listen(
+        groupRecitationCollectionCompletionProvider(tuesdayKey),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+      await container
+          .read(groupRecitationCompletionProvider)
+          .completeCurrent(_context(collections: [_collection, _tuesday]));
+      expect(repository.collectionOf, {
+        'i1': 'c1',
+        'i2': 'c1',
+        'i3': 'c1',
+        'i4': 'c2',
+        'i5': 'c2',
+      });
+      expect(sub.read().isCompleted('i4'), isTrue);
+      expect(sub.read().isCompleted('i1'), isFalse);
+      expect(
+        analytics.events.where(
+          (e) => e == AnalyticsEvents.recitationCollectionCompleted,
+        ),
+        hasLength(2),
       );
     });
 

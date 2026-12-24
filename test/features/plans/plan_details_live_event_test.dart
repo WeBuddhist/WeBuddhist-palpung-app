@@ -15,8 +15,9 @@ import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_watch_store.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_tabs.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_prayer_requests_tab.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_not_started_card.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_replays_menu.dart';
@@ -36,6 +37,9 @@ import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigatio
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/activity_list.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/missed_days_badge.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/plan_details.dart';
+import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_subtask_completion.dart';
+import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
+import 'package:flutter_pecha/features/recitation/presentation/providers/recitation_live_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -110,14 +114,52 @@ class _FakeStorage implements LocalStorageService {
   Future<bool> containsKey(String key) async => false;
 }
 
-UserPlansModel _makePlan() => UserPlansModel(
+/// Notes what is marked as read instead of sending it.
+class _Completions extends PlanSubtaskCompletionService {
+  _Completions(super.ref, this.completed);
+
+  final List<String> completed;
+
+  @override
+  Future<void> completeCurrent(NavigationContext? navContext) async =>
+      completed.addAll(navContext?.currentItem?.subtaskIds ?? const []);
+}
+
+/// A day that is one chant and nothing else.
+final _chantDay = UserPlanDayDetailResponse(
+  id: 'day-1',
+  dayNumber: 1,
+  videos: const [],
+  tasks: [
+    UserTasksDto(
+      id: 'task-1',
+      title: 'Tara chant',
+      estimatedTime: null,
+      displayOrder: 1,
+      isCompleted: false,
+      subTasks: [
+        UserSubtasksDto(
+          id: 'sub-1',
+          isCompleted: false,
+          contentType: 'SOURCE_REFERENCE',
+          content: '',
+          sourceTextId: 'tara',
+          segmentIds: const ['tara-1'],
+        ),
+      ],
+    ),
+  ],
+  isCompleted: false,
+);
+
+UserPlansModel _makePlan({int totalDays = 21}) => UserPlansModel(
   id: 'plan-1',
   title: 'Green Tara',
   description: 'Test plan',
   language: 'en',
   difficultyLevel: null,
   startedAt: DateTime.now(),
-  totalDays: 21,
+  totalDays: totalDays,
   tags: null,
 );
 
@@ -212,6 +254,11 @@ Future<void> _pumpLiveEventDetails(
   bool readOnly = false,
   bool taskCompleted = false,
   bool withAccumulationTask = false,
+  // Wins over the day the options above make.
+  UserPlanDayDetailResponse? planDay,
+  int totalDays = 21,
+  // Filled with the subtasks marked as read.
+  List<String>? completed,
   // Languages of the event's YouTube links, for the language menu.
   List<String> streamLanguages = const ['en', 'bo', 'zh'],
   // The language list as it changes; wins over [streamLanguages].
@@ -227,11 +274,13 @@ Future<void> _pumpLiveEventDetails(
   // A live stream or a replay mounts the YouTube player's WebView.
   FakeInAppWebViewPlatform.install();
 
-  final day = _makeDay(
-    videos: videos,
-    taskCompleted: taskCompleted,
-    withAccumulationTask: withAccumulationTask,
-  );
+  final day =
+      planDay ??
+      _makeDay(
+        videos: videos,
+        taskCompleted: taskCompleted,
+        withAccumulationTask: withAccumulationTask,
+      );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -269,6 +318,19 @@ Future<void> _pumpLiveEventDetails(
                     ? AsyncData(streamLanguages)
                     : ref.watch(languageList),
           ),
+        if (completed != null)
+          planSubtaskCompletionProvider.overrideWith(
+            (ref) => _Completions(ref, completed),
+          ),
+        // Signed out of the room's socket: a text opens without following.
+        recitationLiveProvider.overrideWith(
+          (ref, eventId) => RecitationLiveNotifier(
+            eventId: eventId,
+            restBaseUrl: 'https://api.example.com/api/v1',
+            getToken: () async => null,
+            observeLifecycle: false,
+          ),
+        ),
         userPlanDayContentFutureProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(Right(day)),
         ),
@@ -290,7 +352,7 @@ Future<void> _pumpLiveEventDetails(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: PlanDetails(
-          plan: _makePlan(),
+          plan: _makePlan(totalDays: totalDays),
           selectedDay: 1,
           startDate: startDate ?? DateTime.now(),
           eventId: eventId,
@@ -306,10 +368,26 @@ Future<void> _pumpLiveEventDetails(
 
 Finder _body() => find.textContaining('swift protector', findRichText: true);
 
-/// The day's list, even while the live page's Plans tab is not the one
+/// The day's list, even while the room's Plan tab is not the one
 /// showing: it stays mounted behind the prayer requests.
 ActivityList _activityList(WidgetTester tester) =>
     tester.widget<ActivityList>(find.byType(ActivityList, skipOffstage: false));
+
+/// The prayer requests tab, an icon beside the other tabs.
+final _requestsTab = find.descendant(
+  of: find.byType(EventRoomTabPill),
+  matching: find.byIcon(AppAssets.handsPraying),
+);
+
+/// The video starts on the prayer requests; the plan is a tab away.
+Future<void> _openPlan(WidgetTester tester) async {
+  await tester.tap(find.text('Plan'));
+  // The slide starts a frame after the tap.
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump();
+}
 
 // The pending stream shimmers forever, so settle for a fixed time instead.
 Future<void> _settle(WidgetTester tester) =>
@@ -329,16 +407,16 @@ void main() {
     await _pumpLiveEventDetails(tester);
 
     expect(find.byType(GroupEventLiveHeader), findsOneWidget);
-    // Stream still loading: neither the title nor the toggles yet.
-    expect(find.byType(GroupEventMediaToggle), findsNothing);
+    // Joined online: the switch is there while the stream still loads.
+    expect(find.byType(GroupEventModeSwitch), findsOneWidget);
     expect(find.text('Green Tara'), findsNothing);
+    await _openPlan(tester);
     expect(find.text('Tara of the day'), findsOneWidget);
     // Already practicing via the event, so no "Practice now".
     expect(find.text('Practice now'), findsNothing);
     expect(find.byType(PlanEmbeddedHeader), findsNothing);
-    // Online readers keep the event for prayer requests but stay off the
-    // live socket: the stream's overlays carry the text, and sync would lag
-    // behind the video.
+    // A task opened from the day's list keeps the event for prayer requests
+    // but stays off the live socket: only the Text tab follows it.
     expect(_activityList(tester).eventId, 'event-1');
     expect(_activityList(tester).isOnlineAttendee, isTrue);
 
@@ -364,43 +442,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('the live page opens on prayer requests; closed, the day', (
-    tester,
-  ) async {
-    await _pumpLiveEventDetails(tester, fetch: () async => Right(_liveEvent()));
-    await _settle(tester);
-
-    expect(find.byType(GroupEventPrayerPanel), findsOneWidget);
-    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
-    expect(find.text('Swipe down for the plan days'), findsOneWidget);
-    expect(find.text('Tara of the day'), findsNothing);
-    expect(find.byKey(GroupEventPrayerPanel.closedCardKey), findsNothing);
-
-    // The labelled button closes the panel onto the day's plan.
-    await tester.tap(find.text('Plans'));
-    await _settle(tester);
-
-    expect(find.text('Tara of the day'), findsOneWidget);
-    expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
-    expect(find.byKey(GroupEventPrayerPanel.closedCardKey), findsOneWidget);
-
-    // The card on top opens it again.
-    await tester.tap(find.byKey(GroupEventPrayerPanel.closedCardKey));
-    await _settle(tester);
-    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
-    expect(find.text('Tara of the day'), findsNothing);
-
-    // A swipe down on the panel's top closes it too.
-    await tester.drag(
-      find.byKey(GroupEventPrayerPanel.headerKey),
-      const Offset(0, 120),
-    );
-    await _settle(tester);
-    expect(find.text('Tara of the day'), findsOneWidget);
-    expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
-  });
-
-  testWidgets('on a small phone the requests get the space under the stream', (
+  testWidgets('the day and the prayer requests share the space in tabs', (
     tester,
   ) async {
     await _pumpLiveEventDetails(
@@ -410,15 +452,42 @@ void main() {
     );
     await _settle(tester);
 
+    // Today has no chant to open. The video starts on the requests.
+    expect(find.text('Text'), findsNothing);
+    expect(find.text('Tara of the day'), findsNothing);
+    expect(_requestsTab, findsOneWidget);
     // Slim 40pt row, 4pt gap, then the 16:9 stream.
-    final stream = tester.getRect(find.byType(GroupEventLiveHeader));
-    expect(stream.top, 44);
-    // Below it the requests take the rest, less the panel's top (handle,
-    // title row and hint). Before #1378 the days, the tabs and a 12pt gap
-    // left them 255pt here.
+    expect(tester.getRect(find.byType(GroupEventLiveHeader)).top, 44);
+
+    // They take all that is left under the stream and the tabs.
     final requests = tester.getRect(find.byType(GroupEventPrayerRequestsTab));
     expect(requests.bottom, 667);
     expect(requests.height, greaterThan(330));
+
+    await _openPlan(tester);
+    expect(find.text('Tara of the day'), findsOneWidget);
+    expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
+  });
+
+  testWidgets('opening an event that is one chant does not mark it read', (
+    tester,
+  ) async {
+    final completed = <String>[];
+    await _pumpLiveEventDetails(
+      tester,
+      fetch: () async => Right(_liveEvent()),
+      planDay: _chantDay,
+      totalDays: 1,
+      completed: completed,
+    );
+    for (var i = 0; i < 5; i++) {
+      await _settle(tester);
+    }
+    // The chant is found. The event has a plan, so its tab stays, however
+    // little the plan holds.
+    expect(find.text('Text'), findsOneWidget);
+    expect(find.text('Plan'), findsOneWidget);
+    expect(completed, isEmpty);
   });
 
   testWidgets('the slim top row slides away on scroll down, back on up', (
@@ -426,12 +495,11 @@ void main() {
   ) async {
     await _pumpLiveEventDetails(tester, fetch: () async => Right(_liveEvent()));
     await _settle(tester);
+    await _openPlan(tester);
     final streamTop = tester.getRect(find.byType(GroupEventLiveHeader)).top;
 
     void scroll(ScrollDirection direction, {double pixels = 200}) {
-      final context = tester.element(
-        find.byKey(GroupEventPrayerPanel.headerKey),
-      );
+      final context = tester.element(find.byType(GroupEventLiveHeader));
       UserScrollNotification(
         metrics: FixedScrollMetrics(
           minScrollExtent: 0,
@@ -446,7 +514,7 @@ void main() {
       ).dispatch(context);
     }
 
-    // The slide starts on the next frame and takes 500ms.
+    // The slide starts on the next frame and takes 250ms.
     Future<void> slide() async {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
@@ -475,22 +543,32 @@ void main() {
     await slide();
     expect(tester.getRect(find.byType(GroupEventLiveHeader)).top, streamTop);
 
-    // Closing the panel brings the row back, as the plan may not scroll.
+    // So does a tap on what is under it.
     scroll(ScrollDirection.reverse);
     await slide();
-    await tester.tap(find.text('Plans'));
+    await tester.tap(find.text('Day 1 of 21'));
+    await slide();
+    expect(tester.getRect(find.byType(GroupEventLiveHeader)).top, streamTop);
+
+    // Another tab brings the row back, as it may not scroll.
+    scroll(ScrollDirection.reverse);
+    await slide();
+    scroll(ScrollDirection.forward);
+    await slide();
+    await tester.tap(_requestsTab);
     await slide();
     expect(tester.getRect(find.byType(GroupEventLiveHeader)).top, streamTop);
   });
 
-  testWidgets('without a stream the page shows the plain plan layout', (
+  testWidgets('a stream that cannot load keeps its place and offers Retry', (
     tester,
   ) async {
     await _pumpLiveEventDetails(tester, streamKnownAbsent: true);
 
     // An event page carries no plan title.
     expect(find.text('Green Tara'), findsNothing);
-    expect(find.byType(GroupEventMediaToggle), findsNothing);
+    expect(find.byType(GroupEventModeSwitch), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
     expect(find.byType(GroupEventLanguageDropdown), findsNothing);
     expect(find.byType(PlanEmbeddedHeader), findsNothing);
     expect(find.text('Tara of the day'), findsOneWidget);
@@ -522,7 +600,7 @@ void main() {
 
     // Known from the start, so no English request is wasted.
     expect(asked, ['bo']);
-    expect(find.byType(GroupEventMediaToggle), findsOneWidget);
+    expect(find.byType(GroupEventModeSwitch), findsOneWidget);
     // One language: nothing to choose.
     expect(find.byType(GroupEventLanguageDropdown), findsNothing);
   });
@@ -786,52 +864,67 @@ void main() {
     });
   });
 
-  testWidgets('an in-person attendee gets the plain layout despite a stream', (
+  testWidgets('an in-person attendee starts without the stream, one tap away', (
+    tester,
+  ) async {
+    await _pumpLiveEventDetails(
+      tester,
+      showLiveStream: false,
+      fetch: () async => Right(_liveEvent()),
+    );
+    await _settle(tester);
+
+    // No video, no countdown and no cover: the day, under the switch.
+    expect(find.byType(PlanCoverImage), findsNothing);
+    expect(find.byType(GroupEventLiveHeader), findsNothing);
+    expect(find.byType(GroupEventModeSwitch), findsOneWidget);
+    expect(find.text('Tara of the day'), findsOneWidget);
+    expect(_requestsTab, findsOneWidget);
+    expect(_activityList(tester).eventId, 'event-1');
+    expect(_activityList(tester).isOnlineAttendee, isFalse);
+
+    // Asking for the video of an event that streams is asking for its sound.
+    await tester.tap(find.byIcon(AppAssets.monitorPlay));
+    await _settle(tester);
+    GroupEventLivePlayer player() =>
+        tester.widget(find.byType(GroupEventLivePlayer));
+    expect(player().muted, isFalse);
+    expect(player().audioOnly, isFalse);
+    expect(find.text('Tara of the day'), findsOneWidget);
+
+    await tester.tap(find.byIcon(AppAssets.headphones));
+    await _settle(tester);
+    expect(player().audioOnly, isTrue);
+    expect(player().muted, isFalse);
+
+    await tester.tap(find.byIcon(AppAssets.bookOpenText));
+    await _settle(tester);
+    expect(find.byType(GroupEventLiveHeader), findsNothing);
+  });
+
+  testWidgets('an in-person event without a stream shows its title', (
     tester,
   ) async {
     await _pumpLiveEventDetails(
       tester,
       showLiveStream: false,
       fetch:
-          () async => Right(
+          () async => const Right(
             GroupEvent(
               id: 'event-1',
               groupId: 'group-1',
-              chatEnabled: true,
-              youtube: const [
-                GroupEventLink(
-                  id: 'y1',
-                  type: 'youtube',
-                  url: 'https://youtu.be/BNDTusn8TO8',
-                  label: 'live',
-                ),
-              ],
+              title: 'Tara Puja in the hall',
+              eventFormat: 'offline',
             ),
           ),
     );
     await _settle(tester);
 
-    // Static cover, no stream, no countdown, no toggles.
-    expect(find.byType(PlanCoverImage), findsOneWidget);
-    expect(find.byType(GroupEventLiveHeader), findsNothing);
-    expect(find.byType(GroupEventNotStartedCard), findsNothing);
-    expect(find.byType(GroupEventMediaToggle), findsNothing);
-    expect(find.text('Green Tara'), findsNothing);
-    // Prayer requests still belong to the event, now in the app bar.
-    expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('Blessing request'),
-      ),
-      findsOneWidget,
-    );
-
-    // No embedded scope, so a tapped task pushes its own route.
-    expect(find.byType(PlanEmbeddedScope), findsNothing);
-    expect(find.text('Tara of the day'), findsOneWidget);
-    // That route follows the event's live recitation.
-    expect(_activityList(tester).eventId, 'event-1');
-    expect(_activityList(tester).isOnlineAttendee, isFalse);
+    expect(find.byType(GroupEventModeSwitch), findsNothing);
+    expect(find.text('Tara Puja in the hall'), findsOneWidget);
+    // One plan alone needs no tab to name it.
+    expect(find.text('Plan'), findsNothing);
+    expect(find.text('Day 1 of 21'), findsOneWidget);
   });
 
   testWidgets('an event without a stream counts down to its start', (
@@ -919,6 +1012,7 @@ void main() {
   ) async {
     final stream = Completer<Either<Failure, GroupEvent>>();
     await _pumpLiveEventDetails(tester, stream: stream);
+    await _openPlan(tester);
 
     await tester.tap(find.text('Tara of the day'));
     await _settle(tester);
@@ -930,7 +1024,7 @@ void main() {
     expect(_body(), findsOneWidget);
     expect(find.byType(PlanEmbeddedHeader), findsOneWidget);
 
-    // Closing it hands over to the plain layout with the retry row.
+    // Closing it leaves the day under the retry row.
     await tester.tap(find.byIcon(AppAssets.x));
     await _settle(tester);
     expect(_body(), findsNothing);
@@ -943,6 +1037,7 @@ void main() {
     tester,
   ) async {
     await _pumpLiveEventDetails(tester);
+    await _openPlan(tester);
 
     await tester.tap(find.text('Tara of the day'));
     await _settle(tester);
@@ -973,6 +1068,7 @@ void main() {
       completion: threeMissed,
     );
     await _settle(tester);
+    await _openPlan(tester);
 
     expect(find.text('Day 1 of 21'), findsOneWidget);
     expect(find.byType(MissedDaysBadge), findsNothing);
@@ -990,7 +1086,6 @@ void main() {
     );
     await _settle(tester);
 
-    expect(find.byType(PlanCoverImage), findsOneWidget);
     expect(find.text('Day 1 of 21'), findsOneWidget);
     expect(find.byType(MissedDaysBadge), findsNothing);
     expect(find.textContaining('missed'), findsNothing);
@@ -1035,7 +1130,7 @@ void main() {
       await _settle(tester);
 
       expect(tick(), findsOneWidget);
-      expect(find.text('Blessing request'), findsOneWidget);
+      expect(_requestsTab, findsOneWidget);
     });
 
     testWidgets('the in-person page has no ticks or prayer requests', (
@@ -1050,10 +1145,9 @@ void main() {
       );
       await _settle(tester);
 
-      expect(find.byType(PlanCoverImage), findsOneWidget);
       expect(find.text('Tara of the day'), findsOneWidget);
       expect(tick(), findsNothing);
-      expect(find.text('Blessing request'), findsNothing);
+      expect(_requestsTab, findsNothing);
       expect(find.text('Practice now'), findsNothing);
       expect(_activityList(tester).readOnly, isTrue);
     });
@@ -1065,9 +1159,8 @@ void main() {
       await _settle(tester);
 
       expect(find.byType(GroupEventLiveHeader), findsOneWidget);
-      expect(find.byType(GroupEventMediaToggle), findsOneWidget);
-      expect(find.text('Blessing request'), findsNothing);
-      expect(find.byType(GroupEventPrayerPanel), findsNothing);
+      expect(find.byType(GroupEventModeSwitch), findsOneWidget);
+      expect(_requestsTab, findsNothing);
     });
 
     Future<List<String>> openedSubtaskIds(WidgetTester tester) async {
@@ -1093,6 +1186,7 @@ void main() {
       tester,
     ) async {
       await _pumpLiveEventDetails(tester);
+      await _openPlan(tester);
 
       expect(await openedSubtaskIds(tester), ['sub-1']);
       await tester.pump(const Duration(seconds: 1));
@@ -1173,11 +1267,11 @@ void main() {
       expect(replaysTrigger, findsOneWidget);
       expect(find.text('Replays'), findsNothing);
       expect(find.byType(GroupEventBackToLivePill), findsNothing);
-      // Prayer requests have their own panel, not a button by the player.
-      expect(find.byType(GroupEventPrayerPanel), findsOneWidget);
-      expect(find.text('Blessing request'), findsOneWidget);
+      // Prayer requests have their own tab, not a button by the player.
+      expect(_requestsTab, findsOneWidget);
       // The recordings moved out of the shorts carousel (which hides itself
       // when it is handed no videos).
+      await _openPlan(tester);
       expect(_activityList(tester).videos, isEmpty);
 
       await openReplays(tester);
@@ -1212,15 +1306,14 @@ void main() {
       // The trigger stays the icon; the list is where the pick shows.
       expect(replaysTrigger, findsOneWidget);
       expect(find.byType(GroupEventBackToLivePill), findsOneWidget);
-      // The pill alone under the player, at the left margin: prayer
-      // requests are the panel below.
+      // The pill alone under the player, at the left margin; the tabs are
+      // below it.
       final pill = tester.getRect(find.byType(GroupEventBackToLivePill));
       expect(pill.left, 16);
-      final panel = tester.getRect(find.byType(GroupEventPrayerPanel));
-      expect(panel.top, greaterThanOrEqualTo(pill.bottom));
-      expect(find.text('Blessing request'), findsOneWidget);
+      final tab = tester.getRect(_requestsTab);
+      expect(tab.top, greaterThanOrEqualTo(pill.bottom));
       // Video / audio stays; the language switch belongs to the stream.
-      expect(find.byType(GroupEventMediaToggle), findsOneWidget);
+      expect(find.byType(GroupEventModeSwitch), findsOneWidget);
       expect(find.byType(GroupEventLanguageDropdown), findsOneWidget);
 
       // Reopened, the list checks the session that is playing.
@@ -1308,17 +1401,9 @@ void main() {
       // Nothing live to go back to.
       expect(find.byType(GroupEventBackToLivePill), findsNothing);
       // Audio mode still offered; no stream language to switch.
-      expect(find.byType(GroupEventMediaToggle), findsOneWidget);
+      expect(find.byType(GroupEventModeSwitch), findsOneWidget);
       expect(find.byType(GroupEventLanguageDropdown), findsNothing);
-      // Prayer requests in their tab only, not doubled in the bar.
-      expect(find.text('Blessing request'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text('Blessing request'),
-        ),
-        findsNothing,
-      );
+      expect(_requestsTab, findsOneWidget);
     });
 
     testWidgets('a day with no recordings says so in the menu', (
@@ -1337,7 +1422,7 @@ void main() {
       expect(find.text('Recording'), findsNothing);
     });
 
-    testWidgets('an in-person attendee keeps the plain page, no menu', (
+    testWidgets('in person, the recordings come with the video', (
       tester,
     ) async {
       await _pumpLiveEventDetails(
@@ -1350,9 +1435,16 @@ void main() {
 
       expect(find.byType(GroupEventReplaysMenu), findsNothing);
       expect(find.byType(GroupEventLivePlayer), findsNothing);
-      expect(find.byType(PlanCoverImage), findsOneWidget);
-      // Their recordings still come as the shorts carousel.
-      expect(_activityList(tester).videos, hasLength(2));
+      expect(_activityList(tester).videos, isEmpty);
+
+      await tester.tap(find.byIcon(AppAssets.monitorPlay));
+      await _settle(tester);
+      expect(find.byType(GroupEventReplaysMenu), findsOneWidget);
+      await openReplays(tester);
+      await pick(tester, 'Day 1 · Session 1');
+      // A recording is not what the hall is hearing: it plays with sound.
+      expect(player(tester).isReplay, isTrue);
+      expect(player(tester).muted, isFalse);
     });
 
     testWidgets('the menu and both pills fit a narrow phone', (tester) async {
@@ -1365,7 +1457,7 @@ void main() {
       await _settle(tester);
 
       expect(replaysTrigger, findsOneWidget);
-      expect(find.byType(GroupEventMediaToggle), findsOneWidget);
+      expect(find.byType(GroupEventModeSwitch), findsOneWidget);
       expect(find.byType(GroupEventLanguageDropdown), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -1380,7 +1472,7 @@ void main() {
       );
       await _settle(tester);
 
-      expect(find.byType(GroupEventMediaToggle), findsOneWidget);
+      expect(find.byType(GroupEventModeSwitch), findsOneWidget);
       expect(find.byType(GroupEventLanguageDropdown), findsNothing);
     });
 

@@ -286,9 +286,6 @@
   "connect_events_filter_empty_hybrid": "ไม่มีกิจกรรมแบบไฮบริด",
   "connect_event_fallback_title": "กิจกรรม",
   "connect_group_fallback_title": "กลุ่ม",
-  "connect_event_participation_prompt": "คุณจะเข้าร่วมแบบไหน",
-  "connect_event_practice_in_person": "ปฏิบัติแบบออนไซต์",
-  "connect_event_practice_online": "ปฏิบัติแบบออนไลน์",
   "connect_event_view_in_person": "มุมมองออนไซต์",
   "connect_event_view_online": "มุมมองออนไลน์",
   "connect_event_accumulation_online": "ออนไลน์",
@@ -2134,5 +2131,7 @@
   "onboarding_invited_title": "คุณได้รับเชิญให้เข้าร่วมกิจกรรมนี้",
   "onboarding_invited_subtitle": "ลิงก์ที่คุณเปิดเป็นของกิจกรรมนี้",
   "onboarding_choose_another_event": "เลือกกิจกรรมอื่น",
-  "onboarding_event_over": "กิจกรรมนี้สิ้นสุดแล้ว"
+  "onboarding_event_over": "กิจกรรมนี้สิ้นสุดแล้ว",
+  "event_room_plan": "แผนการปฏิบัติ",
+  "event_room_day_empty": "ไม่มีรายการในวันนี้"
 }

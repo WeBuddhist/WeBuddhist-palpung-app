@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_recitation_completion_service.dart';
+import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_navigation_bottom_bar.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_navigator.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_subtask_completion.dart';
@@ -116,6 +117,8 @@ class _SwipeNavigationWrapperState
     final showBottomBar = SwipeNavigationWrapper.showsBottomBar(state);
 
     final canSwipe = navigationContext != null && navigationContext.canSwipe;
+    final hostSwipes =
+        PlanEmbeddedScope.maybeOf(context)?.hostShowsHeader ?? false;
 
     // The text's title as the page shows it: the translation's when one is
     // shown, else the original's in the script it is shown in.
@@ -150,7 +153,9 @@ class _SwipeNavigationWrapperState
 
     return GestureDetector(
       onHorizontalDragEnd:
-          canSwipe ? (details) => _onDragEnd(details, navigationContext) : null,
+          canSwipe && !hostSwipes
+              ? (details) => _onDragEnd(details, navigationContext)
+              : null,
       child: Stack(
         children: [
           widget.child,

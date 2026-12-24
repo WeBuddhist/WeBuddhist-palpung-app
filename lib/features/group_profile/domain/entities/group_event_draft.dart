@@ -296,8 +296,8 @@ enum GroupEventCountMode {
   final String countMode;
 }
 
-/// A practice linked to the event. Plans/series and chant collections are
-/// single slots on the API; accumulations are a list.
+/// A practice linked to the event. A plan or series is a single slot on the
+/// API; chant collections and accumulations are lists.
 class GroupEventPracticePick {
   final String id;
   final GroupEventPracticeKind kind;
