@@ -418,7 +418,13 @@ void main() {
           find.byType(GroupEventLiveHeader),
           online ? findsOneWidget : findsNothing,
         );
-        expect(find.text('Tara of the day'), findsOneWidget);
+        // The video opens on the prayer requests, which are not known to be
+        // there yet: the plan waits in its tab.
+        expect(
+          find.text('Tara of the day'),
+          online ? findsNothing : findsOneWidget,
+        );
+        if (online) expect(find.text('Plan'), findsOneWidget);
       });
     }
 

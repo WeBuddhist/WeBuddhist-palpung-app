@@ -4,10 +4,10 @@ import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_notifier.dart';
 import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_days_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_subtasks_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_tasks_model.dart';
+import 'package:flutter_pecha/features/plans/data/models/plan_video_model.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/event_room_day_text.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
@@ -69,11 +69,6 @@ class _Page extends ConsumerStatefulWidget {
 }
 
 class _PageState extends ConsumerState<_Page> with EventRoomDayText {
-  final hidden = <EventRoomText>[];
-
-  @override
-  void onRoomDaysHidden(EventRoomText text) => hidden.add(text);
-
   @override
   Widget build(BuildContext context) {
     final tasks = widget.tasks;
@@ -94,6 +89,7 @@ Future<_PageState> _pump(
   WidgetTester tester,
   List<PlanTasksModel>? tasks, {
   Map<int, List<PlanTasksModel>> others = const {},
+  Map<int, List<PlanVideoModel>> videos = const {},
   int? totalDays,
   List<int>? asked,
 }) async {
@@ -115,6 +111,7 @@ Future<_PageState> _pump(
                     id: 'd${params.dayNumber}',
                     dayNumber: params.dayNumber,
                     tasks: day,
+                    videos: videos[params.dayNumber] ?? const [],
                   ),
                 );
           }),
@@ -163,7 +160,6 @@ void main() {
     expect(page.roomText?.context.eventId, 'e1');
     expect(page.roomText?.context.isLiveRecitation, isTrue);
     expect(page.roomShowsDays, isTrue);
-    expect(page.hidden, isEmpty);
   });
 
   testWidgets('a day without a text has none', (tester) async {
@@ -199,7 +195,28 @@ void main() {
       },
     );
     expect(page.roomShowsDays, isFalse);
-    expect(page.hidden.single.item.taskId, 'c1');
+  });
+
+  testWidgets('recordings on another day bring the days back', (tester) async {
+    final page = await _pump(
+      tester,
+      [_chantTask('c1', 'tara')],
+      others: {
+        2: [_chantTask('c2', 'tara')],
+        3: [_chantTask('c3', 'tara')],
+      },
+      videos: {
+        3: [
+          PlanVideoModel(
+            id: 'v3',
+            url: 'https://youtu.be/BNDTusn8TO8',
+            videoId: 'BNDTusn8TO8',
+            displayOrder: 0,
+          ),
+        ],
+      },
+    );
+    expect(page.roomShowsDays, isTrue);
   });
 
   testWidgets('one day that differs brings the days back, asking no further', (
@@ -216,13 +233,11 @@ void main() {
       asked: asked,
     );
     expect(page.roomShowsDays, isTrue);
-    expect(page.hidden, isEmpty);
     expect(asked, [2]);
   });
 
   testWidgets('a day that cannot be read brings the days back', (tester) async {
     final page = await _pump(tester, [_chantTask('c1', 'tara')], totalDays: 2);
     expect(page.roomShowsDays, isTrue);
-    expect(page.hidden, isEmpty);
   });
 }

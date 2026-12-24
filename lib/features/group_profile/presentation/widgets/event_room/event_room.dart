@@ -292,10 +292,14 @@ class _EventRoomState extends ConsumerState<EventRoom>
   void _syncFollowing(GroupEventMode mode) {
     final follow = mode == GroupEventMode.text;
     if (_followsLive == follow) return;
-    final notifier = ref.read(recitationLiveProvider(widget.eventId).notifier);
+    final provider = recitationLiveProvider(widget.eventId);
+    final live = ref.read(provider);
+    final notifier = ref.read(provider.notifier);
     if (!follow) {
       notifier.stopFollowing();
-    } else if (_followsLive != null) {
+    } else if (_followsLive != null || live.isOff) {
+      // Off from the start: left on the video a moment ago, and back before
+      // the connection was let go.
       notifier.resumeFollowing();
     }
     _followsLive = follow;
