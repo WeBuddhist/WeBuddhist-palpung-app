@@ -17,6 +17,7 @@ import 'package:flutter_pecha/features/group_chat/domain/prayer_room_scope.dart'
 import 'package:flutter_pecha/features/group_chat/presentation/providers/prayer_requests_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/event_last_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
@@ -49,9 +50,10 @@ enum EventRoomTab { text, day, requests }
 ///
 /// Reading starts on the text. Video and sound start on the prayer requests.
 ///
-/// Both ways of joining get the same page; they only start apart: in person
-/// with the text, online with the video. Changing the switch is not changing
-/// how one joined.
+/// It opens on what the person last picked for the event, or as
+/// [eventStartMode] says. Picking the video or the sound of a hybrid event
+/// joined in person makes them an online attendee; going back to the text
+/// does not undo that.
 class EventRoom extends ConsumerStatefulWidget {
   const EventRoom({
     super.key,
@@ -73,9 +75,8 @@ class EventRoom extends ConsumerStatefulWidget {
   /// Shown until the event itself has loaded.
   final String title;
 
-  /// Joined online: starts with the video. In person it starts with the
-  /// text, and a live video has no sound until asked for, since the hall
-  /// already has it.
+  /// Joined online. In person a live video has no sound until it is asked
+  /// for, since the hall already has it.
   final bool online;
 
   /// Behind the countdown to the start.
@@ -118,8 +119,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
 
   /// The way of following picked on the switch, and the tab picked under
   /// it; null for the mode's own. What shows falls back to what the event has.
-  late GroupEventMode _mode =
-      widget.online ? GroupEventMode.video : GroupEventMode.text;
+  late GroupEventMode _mode;
   EventRoomTab? _tab;
 
   /// The pages under the tabs, made anew when the event gains or loses one.
@@ -130,8 +130,16 @@ class _EventRoomState extends ConsumerState<EventRoom>
   /// it was set at all.
   bool? _followsLive;
 
-  /// Someone in the hall asked for the video's sound.
+  /// Someone in the hall asked for the video, or its sound.
   bool _unmuted = false;
+
+  /// Whether the person counts as an online attendee, or is being made one.
+  late bool _attendsOnline = widget.online;
+
+  /// Builds again when the event starts or stops being on, for whoever is
+  /// here at the time.
+  late final Timer _hours;
+  (bool, bool)? _shownHours;
 
   /// The text the operator is on was looked for once, as the room opened.
   bool _didPlaceByLive = false;
@@ -170,12 +178,22 @@ class _EventRoomState extends ConsumerState<EventRoom>
   @override
   void initState() {
     super.initState();
+    _mode = _startMode();
+    // Picked the last time, sound and all.
+    _unmuted =
+        !widget.readOnly &&
+        _mode != GroupEventMode.text &&
+        ref.read(eventLastViewProvider).of(widget.eventId) != null;
     _preferredLanguage = GroupEventLiveUtils.initialLanguage(
       ref.read(contentLanguageProvider),
     );
     _liveLanguage = _preferredLanguage;
     _text.addListener(_onHostChanged);
     widget.day?.controller.addListener(_onDayChanged);
+    _hours = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _checkHours(),
+    );
   }
 
   @override
@@ -195,7 +213,85 @@ class _EventRoomState extends ConsumerState<EventRoom>
     _text.removeListener(_onHostChanged);
     _text.dispose();
     _pages?.dispose();
+    _hours.cancel();
     super.dispose();
+  }
+
+  GroupEventMode _startMode() {
+    // Explored, not joined: the button said which.
+    if (widget.readOnly) {
+      return widget.online ? GroupEventMode.video : GroupEventMode.text;
+    }
+    final detail = groupEventDetailProvider(widget.eventId);
+    return eventStartMode(
+      event:
+          widget.event ??
+          // The event's page has it, when it opened the room.
+          (ref.exists(detail)
+              ? ref
+                  .read(detail)
+                  .valueOrNull
+                  ?.fold((_) => null, (event) => event)
+              : null),
+      online: widget.online,
+      last: ref.read(eventLastViewProvider).of(widget.eventId),
+      now: DateTime.now(),
+    );
+  }
+
+  // ── How the person attends ─────────────────────────────────────────────
+
+  /// Counts someone who joined a hybrid event in person as online, once they
+  /// follow its video or sound. Tried again the next time when it fails.
+  Future<void> _attendOnline() async {
+    final event = _event(listen: false);
+    if (_attendsOnline || widget.readOnly || event == null) return;
+    if (!isGroupEventHybrid(event)) return;
+    _attendsOnline = true;
+    final container = ProviderScope.containerOf(context, listen: false);
+    const online = GroupEventParticipationType.online;
+    final result = await container
+        .read(groupProfileRepositoryProvider)
+        .joinGroupEvent(event.id, participationType: online);
+    result.fold((_) => _attendsOnline = false, (_) {
+      container
+          .read(groupEventAnalyticsProvider)
+          .eventParticipationChanged(
+            eventId: event.id,
+            groupId: event.groupId,
+            participation: online,
+          );
+      container.invalidate(groupEventDetailProvider(event.id));
+      container.invalidate(groupEventParticipantsProvider(event.id));
+      if (event.groupId.isNotEmpty) {
+        container.invalidate(groupEventsProvider(event.groupId));
+      }
+    });
+  }
+
+  /// Someone who waited for the start under the countdown attends online
+  /// once the stream is on. Before that they only looked.
+  void _attendOnceLive(GroupEvent? event, {required bool watching}) {
+    if (event == null || _attendsOnline || widget.readOnly) return;
+    if (!watching || !event.isLiveAt(DateTime.now())) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_attendOnline());
+    });
+  }
+
+  /// Where the event is in its hours: whether it has started at all, and
+  /// whether it is on.
+  static (bool, bool) _hoursOf(GroupEvent? event) {
+    final now = DateTime.now();
+    final start = event?.startDate;
+    return (
+      start == null || !now.isBefore(start),
+      event?.isLiveAt(now) ?? false,
+    );
+  }
+
+  void _checkHours() {
+    if (_shownHours != _hoursOf(_event(listen: false))) setState(() {});
   }
 
   void _onHostChanged() {
@@ -443,6 +539,38 @@ class _EventRoomState extends ConsumerState<EventRoom>
       (event != null &&
           (isGroupEventHybrid(event) || isGroupEventOnline(event)));
 
+  /// Whether there is something to listen to: the stream, once the event has
+  /// started, or a recording. Before that there is only the countdown.
+  bool _hasSound(_LiveStatus live, GroupEvent? event, EventReplay? replay) {
+    if (replay != null) return true;
+    final (started, _) = _hoursOf(event);
+    if (!started) return false;
+    // Not known yet counts, for the switch not to grow once it is.
+    return live != _LiveStatus.none;
+  }
+
+  /// Whether [mode] follows what happens now: the stream, or the text as it
+  /// is recited. Not a recording, nor anything outside the event's hours.
+  bool _isLive(
+    GroupEventMode mode, {
+    required _LiveStatus live,
+    required GroupEvent? event,
+    required EventReplay? replay,
+  }) {
+    final (_, on) = _hoursOf(event);
+    if (!on) return false;
+    if (mode != GroupEventMode.text) {
+      return live == _LiveStatus.live && replay == null;
+    }
+    return live == _LiveStatus.live ||
+        widget.text != null &&
+            ref.watch(
+              recitationLiveProvider(
+                widget.eventId,
+              ).select((state) => state.hasPosition),
+            );
+  }
+
   /// Whether there is, or may still be, something to watch or listen to.
   bool _hasStream(
     _LiveStatus live,
@@ -453,7 +581,9 @@ class _EventRoomState extends ConsumerState<EventRoom>
       return true;
     }
     // Not known yet: only someone who came for the video sees its place.
-    if (!_knowsStream(live) || replays == null) return widget.online;
+    if (!_knowsStream(live) || replays == null) {
+      return widget.online || _mode != GroupEventMode.text;
+    }
     if (replays.isNotEmpty) return true;
     // The link often comes minutes before, or after, the start: until the
     // event is over, one that streams keeps its countdown.
@@ -475,13 +605,21 @@ class _EventRoomState extends ConsumerState<EventRoom>
     final isReading = mode == GroupEventMode.text;
     setState(() {
       _mode = mode;
-      // Listening is asking for the sound.
-      if (mode == GroupEventMode.audio) _unmuted = true;
+      // Listening is asking for the sound; so is the video, for whoever can
+      // follow the event from elsewhere.
+      if (mode == GroupEventMode.audio ||
+          mode == GroupEventMode.video && _mayStream(_event(listen: false))) {
+        _unmuted = true;
+      }
       // Between reading and the stream, on to that mode's own tab; but the
       // stream does not close a task someone has open.
       final taskOpen = widget.day?.controller.isOpen ?? false;
       if (isReading || (wasReading && !taskOpen)) _tab = null;
     });
+    if (!widget.readOnly) {
+      ref.read(eventLastViewProvider).save(widget.eventId, mode);
+    }
+    if (!isReading) unawaited(_attendOnline());
     // Finished and closed earlier in this visit: it opens again.
     if (isReading) _openText();
   }
@@ -576,6 +714,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   Widget build(BuildContext context) {
     final live = _liveStatus();
     final event = _event();
+    _shownHours = _hoursOf(event);
     // Until the event has loaded, nothing says which video is the live
     // stream, so the menu waits rather than offer it as a replay.
     final replays =
@@ -607,9 +746,16 @@ class _EventRoomState extends ConsumerState<EventRoom>
     final hasReading = widget.textLoading || widget.text != null || day != null;
     final modes = [
       if (hasReading || !hasStream) GroupEventMode.text,
-      if (hasStream) ...[GroupEventMode.video, GroupEventMode.audio],
+      if (hasStream) GroupEventMode.video,
+      if (hasStream && _hasSound(live, event, replay)) GroupEventMode.audio,
     ];
-    final mode = modes.contains(_mode) ? _mode : modes.first;
+    final mode =
+        modes.contains(_mode)
+            ? _mode
+            // The sound is still to come: its countdown is the video's.
+            : _mode == GroupEventMode.audio && hasStream
+            ? GroupEventMode.video
+            : modes.first;
     final tab =
         tabs.contains(_tab)
             ? _tab
@@ -626,6 +772,13 @@ class _EventRoomState extends ConsumerState<EventRoom>
     _shownMode = mode;
     _shownTab = tab;
     _openTextWhenShown(tab);
+    _attendOnceLive(
+      event,
+      watching:
+          mode != GroupEventMode.text &&
+          live == _LiveStatus.live &&
+          replay == null,
+    );
 
     if (widget.text != null) {
       final provider = recitationLiveProvider(widget.eventId);
@@ -680,7 +833,9 @@ class _EventRoomState extends ConsumerState<EventRoom>
                             replay: replay,
                             modes: modes,
                             mode:
-                                mode != GroupEventMode.text && audioOnly
+                                mode != GroupEventMode.text &&
+                                        audioOnly &&
+                                        modes.contains(GroupEventMode.audio)
                                     ? GroupEventMode.audio
                                     : mode,
                             onBack:
@@ -784,6 +939,10 @@ class _EventRoomState extends ConsumerState<EventRoom>
     }
     final streaming = mode != GroupEventMode.text;
     final languages = _streamLanguages ?? const <String>[];
+    // Recordings come in one language only, so the language goes with the
+    // stream.
+    final showsLanguage =
+        streaming && live == _LiveStatus.live && languages.length > 1;
     return AppBar(
       primary: false,
       toolbarHeight: _barHeight,
@@ -804,12 +963,11 @@ class _EventRoomState extends ConsumerState<EventRoom>
         toggle: GroupEventModeSwitch(
           modes: modes,
           mode: mode,
+          live: _isLive(mode, live: live, event: event, replay: replay),
           onChanged: _selectMode,
         ),
-        // Recordings come in one language only, so the language goes with
-        // the stream.
         end:
-            streaming && live == _LiveStatus.live && languages.length > 1
+            showsLanguage
                 ? GroupEventLanguageDropdown(
                   language: _liveLanguage,
                   languages: languages,

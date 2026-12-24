@@ -1139,9 +1139,6 @@
   "event_prayer_load_failed": "無法載入迴向祈願",
   "event_prayer_closed": "本活動的迴向名單已關閉",
   "event_prayer_pray": "迴向祈願",
-  "connect_event_participation_prompt": "您會怎麼參加?",
-  "connect_event_practice_in_person": "現場修持",
-  "connect_event_practice_online": "線上修持",
   "connect_event_view_in_person": "現場檢視",
   "connect_event_view_online": "線上檢視",
   "connect_event_join_to_practice": "參加活動即可修持",
@@ -2733,8 +2730,6 @@
   "onboarding_invited_subtitle": "您開啟的連結就是此活動。",
   "onboarding_choose_another_event": "選擇其他活動",
   "onboarding_event_over": "此活動已結束。",
-  "connect_event_join_in_person": "現場參加",
-  "connect_event_join_online": "線上參加",
   "event_room_plan": "計劃",
   "event_room_day_empty": "這一天沒有內容"
 }

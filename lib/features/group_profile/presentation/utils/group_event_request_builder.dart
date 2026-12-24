@@ -110,7 +110,7 @@ class GroupEventRequestBuilder {
 
     String? planId;
     String? seriesId;
-    String? collectionId;
+    final collectionIds = <String>[];
     final accumulations = <GroupEventAccumulationRequest>[];
     for (final pick in draft.practices) {
       switch (pick.kind) {
@@ -119,7 +119,7 @@ class GroupEventRequestBuilder {
         case GroupEventPracticeKind.series:
           seriesId = pick.id;
         case GroupEventPracticeKind.collection:
-          collectionId = pick.id;
+          collectionIds.add(pick.id);
         case GroupEventPracticeKind.accumulator:
           accumulations.add(
             GroupEventAccumulationRequest(
@@ -144,7 +144,7 @@ class GroupEventRequestBuilder {
       imageUrl: imageUrl,
       planId: planId,
       seriesId: seriesId,
-      groupRecitationCollectionId: collectionId,
+      groupRecitationCollectionIds: collectionIds,
       accumulations: accumulations,
       locationId: locationId,
       eventFormat: draft.format.apiValue,

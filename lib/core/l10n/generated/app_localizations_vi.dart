@@ -1045,16 +1045,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get connect_group_fallback_title => 'Nhóm';
 
   @override
-  String get connect_event_participation_prompt =>
-      'Bạn tham dự theo hình thức nào?';
-
-  @override
-  String get connect_event_practice_in_person => 'Tu tập trực tiếp';
-
-  @override
-  String get connect_event_practice_online => 'Tu tập trực tuyến';
-
-  @override
   String get connect_event_view_in_person => 'Chế độ trực tiếp';
 
   @override
@@ -5916,12 +5906,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get event_live_tab_text => 'Kinh văn';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'Sự kiện trực tiếp';
 
   @override
@@ -6246,12 +6230,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'Sự kiện này đã kết thúc.';
-
-  @override
-  String get connect_event_join_in_person => 'Tham gia trực tiếp';
-
-  @override
-  String get connect_event_join_online => 'Tham gia trực tuyến';
 
   @override
   String get event_room_plan => 'Lộ trình';

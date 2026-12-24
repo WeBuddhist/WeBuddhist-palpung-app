@@ -1051,16 +1051,6 @@ class AppLocalizationsMy extends AppLocalizations {
   String get connect_group_fallback_title => 'အဖွဲ့';
 
   @override
-  String get connect_event_participation_prompt => 'ဘယ်လို တက်ရောက်မလဲ။';
-
-  @override
-  String get connect_event_practice_in_person =>
-      'ကိုယ်တိုင်တက်ရောက် ကျင့်ကြံရန်';
-
-  @override
-  String get connect_event_practice_online => 'အွန်လိုင်းမှ ကျင့်ကြံရန်';
-
-  @override
   String get connect_event_view_in_person => 'ကိုယ်တိုင်တက်ရောက်သူ မြင်ကွင်း';
 
   @override
@@ -5965,12 +5955,6 @@ class AppLocalizationsMy extends AppLocalizations {
   String get event_live_tab_text => 'စာသား';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'တိုက်ရိုက်ပွဲများ';
 
   @override
@@ -6300,12 +6284,6 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'ဤပွဲ ပြီးဆုံးသွားပါပြီ။';
-
-  @override
-  String get connect_event_join_in_person => 'ကိုယ်တိုင်တက်ရောက်ရန်';
-
-  @override
-  String get connect_event_join_online => 'အွန်လိုင်းမှ ပါဝင်ရန်';
 
   @override
   String get event_room_plan => 'သင်ခန်းစာအစီအစဉ်';

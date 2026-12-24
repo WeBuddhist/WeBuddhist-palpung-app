@@ -676,9 +676,6 @@
   "connect_events_filter_empty_hybrid": "Nessun evento ibrido",
   "connect_event_fallback_title": "Evento",
   "connect_group_fallback_title": "Spazio",
-  "connect_event_participation_prompt": "Come partecipi?",
-  "connect_event_practice_in_person": "Pratica di persona",
-  "connect_event_practice_online": "Pratica online",
   "connect_event_view_in_person": "Vista di persona",
   "connect_event_view_online": "Vista online",
   "connect_event_accumulation_online": "Online",
@@ -3504,8 +3501,6 @@
   "onboarding_invited_subtitle": "Il link che hai aperto è per questo evento.",
   "onboarding_choose_another_event": "Scegli un altro evento",
   "onboarding_event_over": "Questo evento è terminato.",
-  "connect_event_join_in_person": "Partecipa di persona",
-  "connect_event_join_online": "Partecipa online",
   "event_room_plan": "Piano",
   "event_room_day_empty": "Niente in questo giorno"
 }

@@ -140,24 +140,24 @@ void main() {
   });
 
   test('a key group keeps only its most recent entries', () async {
-    for (var i = 0; i < 52; i++) {
+    for (var i = 0; i < 202; i++) {
       await store.save('v1:p:en:text_details:t$i', '{"i":$i}');
     }
     expect(store.read('v1:p:en:text_details:t0'), isNull);
     expect(store.read('v1:p:en:text_details:t1'), isNull);
     expect(store.read('v1:p:en:text_details:t2'), isNotNull);
-    expect(store.read('v1:p:en:text_details:t51'), isNotNull);
+    expect(store.read('v1:p:en:text_details:t201'), isNotNull);
     expect(store.read('v1:p:bo:text_details:t0'), isNull);
 
     // Reading keeps an entry alive across later writes.
     store.read('v1:p:en:text_details:t2');
-    await store.save('v1:p:en:text_details:t52', '{"i":52}');
+    await store.save('v1:p:en:text_details:t202', '{"i":202}');
     expect(store.read('v1:p:en:text_details:t2'), isNotNull);
     expect(store.read('v1:p:en:text_details:t3'), isNull);
   });
 
   test('the recency order survives a reopen', () async {
-    for (var i = 0; i < 50; i++) {
+    for (var i = 0; i < 200; i++) {
       await store.save('v1:p:en:text_details:t$i', '{"i":$i}');
     }
     store.read('v1:p:en:text_details:t0');
@@ -165,7 +165,7 @@ void main() {
     await Hive.box<String>(ScreenCacheStore.boxName).close();
     await ScreenCacheStore.init();
     final reopened = ScreenCacheStore();
-    await reopened.save('v1:p:en:text_details:t50', '{"i":50}');
+    await reopened.save('v1:p:en:text_details:t200', '{"i":200}');
     expect(reopened.read('v1:p:en:text_details:t0'), isNotNull);
     expect(reopened.read('v1:p:en:text_details:t1'), isNull);
   });

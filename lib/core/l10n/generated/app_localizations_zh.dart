@@ -999,15 +999,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connect_group_fallback_title => '共修空間';
 
   @override
-  String get connect_event_participation_prompt => '您會怎麼參加?';
-
-  @override
-  String get connect_event_practice_in_person => '現場修持';
-
-  @override
-  String get connect_event_practice_online => '線上修持';
-
-  @override
   String get connect_event_view_in_person => '現場檢視';
 
   @override
@@ -5634,12 +5625,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get event_live_tab_text => '經文';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => '直播活動';
 
   @override
@@ -5950,12 +5935,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboarding_event_over => '此活動已結束。';
-
-  @override
-  String get connect_event_join_in_person => '現場參加';
-
-  @override
-  String get connect_event_join_online => '線上參加';
 
   @override
   String get event_room_plan => '計劃';
@@ -6957,15 +6936,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get connect_group_fallback_title => '共修空间';
-
-  @override
-  String get connect_event_participation_prompt => '您会怎么参加?';
-
-  @override
-  String get connect_event_practice_in_person => '现场修持';
-
-  @override
-  String get connect_event_practice_online => '在线修持';
 
   @override
   String get connect_event_view_in_person => '现场查看';
@@ -11784,12 +11754,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get onboarding_event_over => '此活动已结束。';
-
-  @override
-  String get connect_event_join_in_person => '现场参加';
-
-  @override
-  String get connect_event_join_online => '在线参加';
 
   @override
   String get event_room_plan => '计划';

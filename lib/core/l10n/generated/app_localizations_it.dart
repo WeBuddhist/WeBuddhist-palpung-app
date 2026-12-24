@@ -1051,15 +1051,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get connect_group_fallback_title => 'Spazio';
 
   @override
-  String get connect_event_participation_prompt => 'Come partecipi?';
-
-  @override
-  String get connect_event_practice_in_person => 'Pratica di persona';
-
-  @override
-  String get connect_event_practice_online => 'Pratica online';
-
-  @override
   String get connect_event_view_in_person => 'Vista di persona';
 
   @override
@@ -5993,12 +5984,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get event_live_tab_text => 'Testo';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'Eventi dal vivo';
 
   @override
@@ -6325,12 +6310,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'Questo evento è terminato.';
-
-  @override
-  String get connect_event_join_in_person => 'Partecipa di persona';
-
-  @override
-  String get connect_event_join_online => 'Partecipa online';
 
   @override
   String get event_room_plan => 'Piano';

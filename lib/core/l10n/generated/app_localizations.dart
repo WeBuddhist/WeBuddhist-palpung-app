@@ -1889,24 +1889,6 @@ abstract class AppLocalizations {
   /// **'Space'**
   String get connect_group_fallback_title;
 
-  /// No description provided for @connect_event_participation_prompt.
-  ///
-  /// In en, this message translates to:
-  /// **'How are you attending?'**
-  String get connect_event_participation_prompt;
-
-  /// No description provided for @connect_event_practice_in_person.
-  ///
-  /// In en, this message translates to:
-  /// **'Practice in-person'**
-  String get connect_event_practice_in_person;
-
-  /// No description provided for @connect_event_practice_online.
-  ///
-  /// In en, this message translates to:
-  /// **'Practice online'**
-  String get connect_event_practice_online;
-
   /// No description provided for @connect_event_view_in_person.
   ///
   /// In en, this message translates to:
@@ -10255,18 +10237,6 @@ abstract class AppLocalizations {
   /// **'Text'**
   String get event_live_tab_text;
 
-  /// Hint at the top of the prayer requests panel under a live event's stream: swiping the panel down shows the plan's days
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe down for the plan days'**
-  String get event_prayer_panel_hint_plan;
-
-  /// Hint at the top of the prayer requests panel under a live collection event's stream: swiping the panel down shows the text being recited
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe down for the text'**
-  String get event_prayer_panel_hint_text;
-
   /// Heading of the sessions live now at the top of Home
   ///
   /// In en, this message translates to:
@@ -10764,18 +10734,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This event has ended.'**
   String get onboarding_event_over;
-
-  /// Event page button: joins the event as someone at the venue and opens it at once
-  ///
-  /// In en, this message translates to:
-  /// **'Join in person'**
-  String get connect_event_join_in_person;
-
-  /// Event page button: joins the event as someone following online and opens it at once
-  ///
-  /// In en, this message translates to:
-  /// **'Join online'**
-  String get connect_event_join_online;
 
   /// Tab inside a joined event that shows the event's plan, day by day. Keep it very short.
   ///

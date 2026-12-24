@@ -132,17 +132,22 @@ class _LiveBarLayout extends MultiChildLayoutDelegate {
 /// as sound with the page free for reading.
 enum GroupEventMode { text, video, audio }
 
-/// Text / video / audio switch for an event, showing only [modes].
+/// Text / video / audio switch for an event, showing only [modes]. The one
+/// picked is filled: red while it is [live], as the tabs below otherwise.
 class GroupEventModeSwitch extends StatelessWidget {
   final List<GroupEventMode> modes;
   final GroupEventMode mode;
   final ValueChanged<GroupEventMode> onChanged;
+
+  /// What is picked happens now.
+  final bool live;
 
   const GroupEventModeSwitch({
     super.key,
     required this.modes,
     required this.mode,
     required this.onChanged,
+    this.live = false,
   });
 
   @override
@@ -150,21 +155,22 @@ class GroupEventModeSwitch extends StatelessWidget {
     final l10n = context.l10n;
     return _PillSegments(
       selectedIndex: modes.indexOf(mode),
+      live: live,
       onSelected: (index) => onChanged(modes[index]),
       segments: [
         for (final mode in modes)
           switch (mode) {
             GroupEventMode.text => _Segment(
               icon: AppAssets.bookOpenText,
-              tooltip: l10n.event_live_tab_text,
+              label: l10n.event_live_tab_text,
             ),
             GroupEventMode.video => _Segment(
               icon: AppAssets.monitorPlay,
-              tooltip: l10n.event_live_video_mode,
+              label: l10n.event_live_video_mode,
             ),
             GroupEventMode.audio => _Segment(
               icon: AppAssets.headphones,
-              tooltip: l10n.event_live_audio_mode,
+              label: l10n.event_live_audio_mode,
             ),
           },
       ],
@@ -522,20 +528,22 @@ class _LanguageMenu extends StatelessWidget {
 
 class _Segment {
   final IconData icon;
-  final String tooltip;
+  final String label;
 
-  const _Segment({required this.icon, required this.tooltip});
+  const _Segment({required this.icon, required this.label});
 }
 
 class _PillSegments extends StatelessWidget {
   final int selectedIndex;
   final List<_Segment> segments;
   final ValueChanged<int> onSelected;
+  final bool live;
 
   const _PillSegments({
     required this.selectedIndex,
     required this.segments,
     required this.onSelected,
+    required this.live,
   });
 
   @override
@@ -544,10 +552,15 @@ class _PillSegments extends StatelessWidget {
     final trackColor = isDark
         ? AppColors.surfaceVariantDark
         : AppColors.grey100;
-    final thumbColor = isDark ? AppColors.grey800 : AppColors.surfaceWhite;
-    final activeColor = isDark
-        ? AppColors.textPrimaryDark
+    // Filled as the tabs under the stream, or as the LIVE badge while it is.
+    final thumbColor = live
+        ? LiveBadge.color
+        : isDark
+        ? AppColors.surfaceWhite
         : AppColors.textPrimary;
+    final activeColor = isDark && !live
+        ? AppColors.textPrimary
+        : AppColors.surfaceWhite;
     final inactiveColor = isDark
         ? AppColors.textTertiaryDark
         : AppColors.textSecondary;
@@ -564,7 +577,7 @@ class _PillSegments extends StatelessWidget {
         children: [
           for (var i = 0; i < segments.length; i++)
             Tooltip(
-              message: segments[i].tooltip,
+              message: segments[i].label,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onSelected(i),

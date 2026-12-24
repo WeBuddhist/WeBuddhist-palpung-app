@@ -146,6 +146,14 @@ class PlanSourceRef {
   /// page (an event's collection). Null uses the navigation's language.
   final String? language;
 
+  /// The chant collection the text is in, when an event puts several on one
+  /// page. Null uses the navigation's [NavigationContext.collectionId].
+  final String? collectionId;
+
+  /// That collection's name, to head its texts with in the table of
+  /// contents; null when the page holds one collection only.
+  final String? collectionName;
+
   const PlanSourceRef({
     required this.textId,
     this.segmentIds,
@@ -156,6 +164,8 @@ class PlanSourceRef {
     this.endMs,
     this.audioTracks = const [],
     this.language,
+    this.collectionId,
+    this.collectionName,
   });
 
   String? get firstSegmentId =>
@@ -173,7 +183,9 @@ class PlanSourceRef {
           other.startMs == startMs &&
           other.endMs == endMs &&
           listEquals(other.audioTracks, audioTracks) &&
-          other.language == language;
+          other.language == language &&
+          other.collectionId == collectionId &&
+          other.collectionName == collectionName;
 
   @override
   int get hashCode => Object.hash(
@@ -186,6 +198,8 @@ class PlanSourceRef {
     endMs,
     Object.hashAll(audioTracks),
     language,
+    collectionId,
+    collectionName,
   );
 }
 

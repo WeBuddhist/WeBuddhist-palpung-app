@@ -10,6 +10,7 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_event
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_event_composer_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_draft_menu_sheet.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_profile_nested_tab_scroll_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_profile_tab_skeleton.dart';
@@ -99,6 +100,11 @@ class GroupProfileEventsTab extends ConsumerWidget {
                       showGroup: event.groupId != groupId,
                       isDark: isDark,
                       lineHeight: lineHeight,
+                      onContinue: () => enterGroupEvent(
+                        context,
+                        event.id,
+                        source: 'group_page',
+                      ),
                       onTap: () => context.push(
                         AppRoutes.groupEventPath(
                           event.id,
@@ -206,6 +212,11 @@ extension on GroupProfileEventsTab {
                           showGroup: false,
                           isDark: isDark,
                           lineHeight: lineHeight,
+                          onContinue: () => enterGroupEvent(
+                            context,
+                            event.id,
+                            source: 'group_page',
+                          ),
                           onTap: () => context.push(
                             AppRoutes.groupEventPath(
                               event.id,

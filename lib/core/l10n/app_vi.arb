@@ -286,9 +286,6 @@
   "connect_events_filter_empty_hybrid": "Không có sự kiện kết hợp",
   "connect_event_fallback_title": "Sự kiện",
   "connect_group_fallback_title": "Nhóm",
-  "connect_event_participation_prompt": "Bạn tham dự theo hình thức nào?",
-  "connect_event_practice_in_person": "Tu tập trực tiếp",
-  "connect_event_practice_online": "Tu tập trực tuyến",
   "connect_event_view_in_person": "Chế độ trực tiếp",
   "connect_event_view_online": "Chế độ trực tuyến",
   "connect_event_accumulation_online": "Trực tuyến",
@@ -2135,8 +2132,6 @@
   "onboarding_invited_subtitle": "Liên kết bạn đã mở là của sự kiện này.",
   "onboarding_choose_another_event": "Chọn sự kiện khác",
   "onboarding_event_over": "Sự kiện này đã kết thúc.",
-  "connect_event_join_in_person": "Tham gia trực tiếp",
-  "connect_event_join_online": "Tham gia trực tuyến",
   "event_room_plan": "Lộ trình",
   "event_room_day_empty": "Không có gì trong ngày này"
 }

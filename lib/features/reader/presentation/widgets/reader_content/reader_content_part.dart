@@ -1059,8 +1059,15 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     List<_SourceView> views,
   ) {
     final severalTexts = widget.sources.length > 1;
+    final refs =
+        widget.sources.first.navigationContext?.currentItem?.sources ??
+        const [];
     final rows = <ReaderSheetSection>[];
     for (final text in layout.texts) {
+      final collection =
+          refs.length == widget.sources.length
+              ? refs[text.source].collectionName
+              : null;
       final chinese = _chineseOf(views[text.source]);
       final own = layout.sections.where((s) => s.source == text.source);
       final sections = own.isEmpty ? [text.start] : own;
@@ -1079,6 +1086,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
             text: named ? null : text.title,
             textLanguage: named ? null : text.language,
             isText: severalTexts && isText,
+            collection: collection,
             chinese: chinese,
           ),
         );

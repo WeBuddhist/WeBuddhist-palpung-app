@@ -41,14 +41,14 @@ void main() {
     expect(replaced?.id, 'p1');
   });
 
-  test('only one chant collection is kept', () {
+  test('chant collections stack, in the order they were added', () {
     final (next, replaced) = addPracticePick([
       _collection,
       _acc1,
     ], _collection2);
 
-    expect(next.map((p) => p.id), ['a1', 'c2']);
-    expect(replaced?.id, 'c1');
+    expect(next.map((p) => p.id), ['c1', 'a1', 'c2']);
+    expect(replaced, isNull);
   });
 
   test('accumulations stack and keep their count mode', () {

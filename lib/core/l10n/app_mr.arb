@@ -347,9 +347,6 @@
   "connect_events_filter_empty_hybrid": "कोणतेही हायब्रिड कार्यक्रम नाहीत",
   "connect_event_fallback_title": "कार्यक्रम",
   "connect_group_fallback_title": "स्पेस",
-  "connect_event_participation_prompt": "तुम्ही कसे सहभागी होणार आहात?",
-  "connect_event_practice_in_person": "प्रत्यक्ष साधना करा",
-  "connect_event_practice_online": "ऑनलाइन साधना करा",
   "connect_event_view_in_person": "प्रत्यक्ष दृश्य",
   "connect_event_view_online": "ऑनलाइन दृश्य",
   "connect_event_accumulation_online": "ऑनलाइन",
@@ -3370,8 +3367,6 @@
   "onboarding_invited_subtitle": "तुम्ही उघडलेली लिंक याच कार्यक्रमाची आहे.",
   "onboarding_choose_another_event": "दुसरा कार्यक्रम निवडा",
   "onboarding_event_over": "हा कार्यक्रम संपला आहे.",
-  "connect_event_join_in_person": "प्रत्यक्ष सामील व्हा",
-  "connect_event_join_online": "ऑनलाइन सामील व्हा",
   "event_room_plan": "योजना",
   "event_room_day_empty": "या दिवशी काही नाही"
 }

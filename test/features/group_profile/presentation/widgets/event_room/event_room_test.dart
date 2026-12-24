@@ -6,13 +6,17 @@ import 'package:flutter_pecha/core/analytics/analytics_service.dart';
 import 'package:flutter_pecha/core/analytics/app_open_analytics.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
+import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
+import 'package:flutter_pecha/core/widgets/live_indicators.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/event_last_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_watch_store.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
@@ -58,6 +62,19 @@ class _WatchStore implements AppOpenStore {
 
   @override
   Future<void> remove(String key) async {}
+}
+
+class _Repository extends Fake implements GroupProfileRepositoryInterface {
+  final joined = <GroupEventParticipationType?>[];
+
+  @override
+  Future<Either<Failure, void>> joinGroupEvent(
+    String eventId, {
+    GroupEventParticipationType? participationType,
+  }) async {
+    joined.add(participationType);
+    return const Right(null);
+  }
 }
 
 class _SignedOut extends StateNotifier<AuthState> implements AuthNotifier {
@@ -108,9 +125,15 @@ EventRoomText _text() => EventRoomText(
 );
 
 class _Room {
-  _Room(this.live, this.day);
+  _Room(this.live, this.day, this.lastView, this.joined);
 
   final RecitationLiveNotifier live;
+
+  /// What the person last picked for the event, as kept on the phone.
+  final EventLastView lastView;
+
+  /// How they were made to attend while in the room.
+  final List<GroupEventParticipationType?> joined;
   final PlanEmbeddedController day;
 }
 
@@ -123,9 +146,14 @@ Future<_Room> _pump(
   bool withDay = true,
   bool readOnly = false,
   bool leftOnVideo = false,
+  // What the page that opened the room knew of the event.
+  GroupEvent? known,
+  GroupEventMode? last,
+  List<String> languages = const ['en'],
+  double width = 390,
   Future<Either<Failure, GroupEvent>> Function()? fetch,
 }) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   FakeInAppWebViewPlatform.install();
@@ -137,6 +165,9 @@ Future<_Room> _pump(
     observeLifecycle: false,
   );
   if (leftOnVideo) live.stopFollowing();
+  final lastView = EventLastView(FakeLocalStorage());
+  if (last != null) lastView.save('e1', last);
+  final repository = _Repository();
   final day = PlanEmbeddedController();
   addTearDown(day.dispose);
   final router = GoRouter(
@@ -156,6 +187,7 @@ Future<_Room> _pump(
               eventId: 'e1',
               title: 'Plan title',
               online: online,
+              event: known,
               readOnly: readOnly,
               cover: const SizedBox.expand(),
               replaysOf: (_, _) => const [],
@@ -186,6 +218,8 @@ Future<_Room> _pump(
           GroupEventLiveWatchStore(_WatchStore()),
         ),
         localStorageServiceProvider.overrideWithValue(FakeLocalStorage()),
+        eventLastViewProvider.overrideWithValue(lastView),
+        groupProfileRepositoryProvider.overrideWithValue(repository),
         recitationLiveProvider.overrideWith((ref, id) => live),
         groupEventInLanguageProvider.overrideWith(
           () => GroupEventInLanguageNotifier(
@@ -193,7 +227,7 @@ Future<_Room> _pump(
           ),
         ),
         groupEventStreamLanguagesProvider.overrideWith(
-          (ref, eventId) => const AsyncData(['en']),
+          (ref, eventId) => AsyncData(languages),
         ),
       ],
       child: MaterialApp.router(
@@ -206,7 +240,7 @@ Future<_Room> _pump(
   );
   await tester.tap(find.text('Event page'));
   await _settle(tester);
-  return _Room(live, day);
+  return _Room(live, day, lastView, repository.joined);
 }
 
 // The player's shimmer never settles.
@@ -235,6 +269,101 @@ GroupEventLivePlayer _player(WidgetTester tester) =>
     tester.widget(find.byType(GroupEventLivePlayer));
 
 void main() {
+  // Every kind of event, once inside: with and without a plan or a chant,
+  // in person, online or both, before and during it.
+  group('inside every kind of event:', () {
+    final now = DateTime.now();
+    for (final format in ['offline', 'online', 'hybrid']) {
+      for (final (day, chant) in [
+        (true, true),
+        (true, false),
+        (false, true),
+        (false, false),
+      ]) {
+        for (final begun in [false, true]) {
+          for (final requests in [true, false]) {
+            // Nothing to open: the page has no way in.
+            if (format == 'offline' && !day && !chant) continue;
+            testWidgets('$format, ${day ? 'plan' : 'no plan'}, '
+                '${chant ? 'chant' : 'no chant'}, '
+                '${begun ? 'on now' : 'not begun'}, '
+                '${requests ? 'requests' : 'no requests'}', (tester) async {
+              final event = _event(
+                format: format,
+                stream: begun && format != 'offline',
+                chat: requests,
+                start: now.add(Duration(hours: begun ? -1 : 2)),
+                end: now.add(const Duration(hours: 4)),
+              );
+              final streams = format != 'offline';
+              await _pump(
+                tester,
+                online: format == 'online',
+                event: event,
+                known: event,
+                text: chant,
+                withDay: day,
+              );
+              expect(tester.takeException(), isNull);
+
+              // Only an event with more than one way to follow it has the
+              // switch; the others say what they are.
+              final switches = streams && (begun || chant || day);
+              expect(
+                find.byType(GroupEventModeSwitch),
+                switches ? findsOneWidget : findsNothing,
+              );
+              if (!switches) expect(find.text('Tara Puja'), findsOneWidget);
+              // The Plan tab, whenever there is a plan and more than it.
+              if (day && (chant || requests)) {
+                expect(_tab('Plan'), findsOneWidget);
+              }
+              if (!day) expect(_tab('Plan'), findsNothing);
+              if (requests && (day || chant)) {
+                expect(_requestsTab, findsOneWidget);
+              }
+              if (!requests) expect(_requestsTab, findsNothing);
+              if (!switches) return;
+
+              expect(_switch(tester).modes, [
+                if (chant || day) GroupEventMode.text,
+                GroupEventMode.video,
+                if (begun) GroupEventMode.audio,
+              ]);
+              expect(_switch(tester).live, begun);
+              if (chant || day) {
+                expect(
+                  _switch(tester).mode,
+                  // On now: the video online, the text in the hall. Before
+                  // that: the countdown, over the prayer requests.
+                  (begun ? format == 'online' : requests)
+                      ? GroupEventMode.video
+                      : GroupEventMode.text,
+                );
+              }
+              // Every way of following works.
+              for (final icon in [
+                AppAssets.monitorPlay,
+                if (begun) AppAssets.headphones,
+                if (chant || day) AppAssets.bookOpenText,
+              ]) {
+                await tester.tap(
+                  find.descendant(
+                    of: find.byType(GroupEventModeSwitch),
+                    matching: find.byIcon(icon),
+                  ),
+                );
+                await _settle(tester);
+                expect(tester.takeException(), isNull);
+              }
+              await tester.pumpWidget(const SizedBox());
+            });
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('in person starts in the text and follows the recitation', (
     tester,
   ) async {
@@ -294,10 +423,199 @@ void main() {
     expect(room.live.state.isOff, isTrue);
   });
 
+  // What the switch is drawn with, picked one first.
+  (Color?, Color?) picked(WidgetTester tester) {
+    final icon = switch (_switch(tester).mode) {
+      GroupEventMode.text => AppAssets.bookOpenText,
+      GroupEventMode.video => AppAssets.monitorPlay,
+      GroupEventMode.audio => AppAssets.headphones,
+    };
+    final found = find.descendant(
+      of: find.byType(GroupEventModeSwitch),
+      matching: find.byIcon(icon),
+    );
+    final box = tester.widget<AnimatedContainer>(
+      find.ancestor(of: found, matching: find.byType(AnimatedContainer)).first,
+    );
+    return (
+      (box.decoration! as BoxDecoration).color,
+      tester.widget<Icon>(found).color,
+    );
+  }
+
+  testWidgets('the picked way of following is red while the event is on', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await _pump(
+      tester,
+      online: false,
+      event: _event(
+        start: now.subtract(const Duration(hours: 1)),
+        end: now.add(const Duration(hours: 1)),
+      ),
+    );
+    for (final icon in [
+      AppAssets.bookOpenText,
+      AppAssets.monitorPlay,
+      AppAssets.headphones,
+    ]) {
+      await tester.tap(find.byIcon(icon));
+      await _settle(tester);
+      expect(picked(tester), (LiveBadge.color, AppColors.surfaceWhite));
+    }
+    // Icons alone, for all three.
+    expect(
+      find.descendant(
+        of: find.byType(GroupEventModeSwitch),
+        matching: find.byType(Text),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('before the start it is black, and there is no sound to pick', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    // With its link there early or not, and even when sound was picked the
+    // last time.
+    for (final stream in [true, false]) {
+      final room = await _pump(
+        tester,
+        online: true,
+        event: _event(
+          stream: stream,
+          start: now.add(const Duration(hours: 1)),
+          end: now.add(const Duration(hours: 2)),
+        ),
+        last: GroupEventMode.audio,
+      );
+      expect(_switch(tester).modes, [
+        GroupEventMode.text,
+        GroupEventMode.video,
+      ]);
+      expect(_switch(tester).mode, GroupEventMode.video);
+      expect(picked(tester), (AppColors.textPrimary, AppColors.surfaceWhite));
+      // What was picked is kept for the start.
+      expect(room.lastView.of('e1'), GroupEventMode.audio);
+
+      await tester.tap(find.byIcon(AppAssets.bookOpenText));
+      await _settle(tester);
+      expect(picked(tester), (AppColors.textPrimary, AppColors.surfaceWhite));
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('it turns red, with the sound, when the event starts', (
+    tester,
+  ) async {
+    final start = DateTime.now().add(const Duration(seconds: 1));
+    await _pump(
+      tester,
+      online: true,
+      event: _event(
+        start: start,
+        end: start.add(const Duration(hours: 1)),
+      ),
+    );
+    expect(_switch(tester).modes, isNot(contains(GroupEventMode.audio)));
+    expect(_switch(tester).live, isFalse);
+
+    // The hours go by the real clock.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+    );
+    await tester.pump(const Duration(seconds: 10));
+    await _settle(tester);
+    expect(_switch(tester).modes, GroupEventMode.values);
+    expect(_switch(tester).live, isTrue);
+  });
+
+  testWidgets('opening the video of a hybrid event attends online, once', (
+    tester,
+  ) async {
+    final room = await _pump(tester, online: false, event: _event());
+    expect(room.joined, isEmpty);
+
+    await tester.tap(find.byIcon(AppAssets.monitorPlay));
+    await _settle(tester);
+    expect(room.joined, [GroupEventParticipationType.online]);
+    expect(_player(tester).muted, isFalse);
+    expect(room.lastView.of('e1'), GroupEventMode.video);
+
+    // Reading again does not take it back.
+    await tester.tap(find.byIcon(AppAssets.bookOpenText));
+    await _settle(tester);
+    await tester.tap(find.byIcon(AppAssets.headphones));
+    await _settle(tester);
+    expect(room.joined, hasLength(1));
+    expect(room.lastView.of('e1'), GroupEventMode.audio);
+  });
+
+  testWidgets('it opens on what was picked the last time', (tester) async {
+    await _pump(
+      tester,
+      online: true,
+      event: _event(),
+      last: GroupEventMode.text,
+    );
+    expect(_switch(tester).mode, GroupEventMode.text);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(
+      tester,
+      online: false,
+      event: _event(),
+      last: GroupEventMode.audio,
+    );
+    expect(_switch(tester).mode, GroupEventMode.audio);
+    expect(_player(tester).muted, isFalse);
+  });
+
+  testWidgets('explored without joining, a pick changes nothing', (
+    tester,
+  ) async {
+    final room = await _pump(
+      tester,
+      online: false,
+      event: _event(),
+      readOnly: true,
+      last: GroupEventMode.audio,
+    );
+    expect(_switch(tester).mode, GroupEventMode.text);
+    await tester.tap(find.byIcon(AppAssets.monitorPlay));
+    await _settle(tester);
+    expect(room.joined, isEmpty);
+    expect(room.lastView.of('e1'), GroupEventMode.audio);
+  });
+
+  testWidgets('before the start, in person shows the countdown over the '
+      'prayer requests', (tester) async {
+    final event = _event(
+      stream: false,
+      start: DateTime.now().add(const Duration(hours: 1)),
+      end: DateTime.now().add(const Duration(hours: 2)),
+    );
+    final room = await _pump(
+      tester,
+      online: false,
+      event: event,
+      known: event,
+    );
+    expect(_switch(tester).mode, GroupEventMode.video);
+    expect(find.byType(GroupEventNotStartedCard), findsOneWidget);
+    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
+    // Looking is not picking: still in person, with nothing remembered.
+    expect(room.joined, isEmpty);
+    expect(room.lastView.of('e1'), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('in person the video has no sound until asked for', (
     tester,
   ) async {
-    await _pump(tester, online: false, event: _event());
+    await _pump(tester, online: false, event: _event(format: 'offline'));
     await tester.tap(find.byIcon(AppAssets.monitorPlay));
     await _settle(tester);
     expect(_player(tester).muted, isTrue);

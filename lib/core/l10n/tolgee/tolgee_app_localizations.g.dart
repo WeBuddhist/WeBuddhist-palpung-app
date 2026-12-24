@@ -2000,27 +2000,6 @@ class TolgeeAppLocalizations extends AppLocalizations {
   );
 
   @override
-  String get connect_event_participation_prompt => TolgeeBridge.get(
-    localeName,
-    'connect_event_participation_prompt',
-    () => _fallback.connect_event_participation_prompt,
-  );
-
-  @override
-  String get connect_event_practice_in_person => TolgeeBridge.get(
-    localeName,
-    'connect_event_practice_in_person',
-    () => _fallback.connect_event_practice_in_person,
-  );
-
-  @override
-  String get connect_event_practice_online => TolgeeBridge.get(
-    localeName,
-    'connect_event_practice_online',
-    () => _fallback.connect_event_practice_online,
-  );
-
-  @override
   String get connect_event_view_in_person => TolgeeBridge.get(
     localeName,
     'connect_event_view_in_person',
@@ -11804,20 +11783,6 @@ class TolgeeAppLocalizations extends AppLocalizations {
   );
 
   @override
-  String get event_prayer_panel_hint_plan => TolgeeBridge.get(
-    localeName,
-    'event_prayer_panel_hint_plan',
-    () => _fallback.event_prayer_panel_hint_plan,
-  );
-
-  @override
-  String get event_prayer_panel_hint_text => TolgeeBridge.get(
-    localeName,
-    'event_prayer_panel_hint_text',
-    () => _fallback.event_prayer_panel_hint_text,
-  );
-
-  @override
   String get home_live_events => TolgeeBridge.get(
     localeName,
     'home_live_events',
@@ -12391,20 +12356,6 @@ class TolgeeAppLocalizations extends AppLocalizations {
     localeName,
     'onboarding_event_over',
     () => _fallback.onboarding_event_over,
-  );
-
-  @override
-  String get connect_event_join_in_person => TolgeeBridge.get(
-    localeName,
-    'connect_event_join_in_person',
-    () => _fallback.connect_event_join_in_person,
-  );
-
-  @override
-  String get connect_event_join_online => TolgeeBridge.get(
-    localeName,
-    'connect_event_join_online',
-    () => _fallback.connect_event_join_online,
   );
 
   @override

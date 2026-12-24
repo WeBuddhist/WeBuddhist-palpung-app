@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/analytics/analytics_service.dart';
+import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
@@ -12,14 +13,12 @@ import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participants_drawer.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participation_dialog.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_profile.dart';
 import 'package:flutter_pecha/features/home/domain/entities/series.dart';
-import 'package:flutter_pecha/features/home/presentation/utils/home_live_event_entry.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_enrollment_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_provider.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_days_model.dart';
@@ -30,6 +29,7 @@ import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dar
 import 'package:flutter_pecha/features/plans/domain/entities/plan.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/my_plans_paginated_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
+import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/activity_list.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/plan_details.dart';
@@ -124,6 +124,12 @@ class _RecordingEnrollment extends StateNotifier<SeriesEnrollmentState>
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// What the last plan or room was opened with.
+Object? _opened;
+
+/// How the last join said the person attends.
+GroupEventParticipationType? _participation;
+
 /// Records event joins (a participation saved) instead of calling the API.
 class _RecordingGroupRepository implements GroupProfileRepositoryInterface {
   @override
@@ -161,8 +167,14 @@ class _RecordingGroupRepository implements GroupProfileRepositoryInterface {
     GroupEventParticipationType? participationType,
   }) async {
     _joins.add(eventId);
+    _participation = participationType;
     return const Right(null);
   }
+
+  @override
+  Future<Either<Failure, Set<String>>> getTodayRecitationCollectionCompletions({
+    required String collectionId,
+  }) async => const Right({});
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -225,6 +237,22 @@ final _series = Series(
   ],
 );
 
+const _collection = GroupRecitationCollection(
+  id: 'collection-1',
+  groupId: 'group-1',
+  name: 'Tara chants',
+  items: [
+    GroupRecitationCollectionItem(
+      id: 'chant-1',
+      textId: 'text-1',
+      title: 'Praises',
+      language: 'en',
+      type: 'chant',
+      displayOrder: 1,
+    ),
+  ],
+);
+
 final _day = UserPlanDayDetailResponse(
   id: 'day-1',
   dayNumber: 1,
@@ -257,7 +285,8 @@ Future<void> _pumpEventPage(
   required List<String> joins,
   // A pending stream counts as live, so the online page mounts its header.
   Future<Either<Failure, GroupEvent>> Function()? stream,
-  HomeLiveEventEntry? initialEntry,
+  // Tapped on Home or on a row: straight on into the event.
+  bool enter = false,
   // Holds the series enrollment open until it completes.
   Future<void>? enrollGate,
 }) async {
@@ -267,13 +296,19 @@ Future<void> _pumpEventPage(
   FakeInAppWebViewPlatform.install();
 
   final router = GoRouter(
+    initialLocation: enter ? '/home' : '/',
     routes: [
       GoRoute(
-        path: '/',
-        builder: (context, state) => GroupEventDetailScreen(
-          eventId: _eventId,
-          initialEntry: initialEntry,
+        path: '/home',
+        builder: (context, state) => TextButton(
+          onPressed: () => context.push('/'),
+          child: const Text('Home'),
         ),
+      ),
+      GoRoute(
+        path: '/',
+        builder: (context, state) =>
+            GroupEventDetailScreen(eventId: _eventId, enter: enter),
       ),
       GoRoute(
         path: '/practice/details',
@@ -288,6 +323,21 @@ Future<void> _pumpEventPage(
             showLiveStream: extra['showLiveStream'] as bool? ?? true,
             readOnly: extra['readOnly'] as bool? ?? false,
           );
+        },
+      ),
+      // Where an event without a series goes: its plan, or its own room.
+      GoRoute(
+        path: AppRoutes.practicePlanPreview,
+        builder: (context, state) {
+          _opened = state.extra;
+          return const Text('The plan');
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.groupEventCollectionPath(':id'),
+        builder: (context, state) {
+          _opened = state.extra;
+          return const Text('The room');
         },
       ),
     ],
@@ -319,6 +369,14 @@ Future<void> _pumpEventPage(
         ),
         seriesByIdProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(Right(_series)),
+        ),
+        planByIdFutureProvider.overrideWith(
+          () => ScreenCacheFamilyNotifier.fixed(Right(_series.plans.first)),
+        ),
+        groupRecitationCollectionDetailProvider.overrideWith(
+          () => GroupRecitationCollectionDetailNotifier.fixed(
+            const Right(_collection),
+          ),
         ),
         seriesListFutureProvider.overrideWith(
           () => ScreenCacheNotifier.fixed(const Left(NetworkFailure('test'))),
@@ -380,55 +438,179 @@ PlanDetails _planDetails(WidgetTester tester) =>
     tester.widget<PlanDetails>(find.byType(PlanDetails));
 
 void main() {
-  group('joining a hybrid event', () {
-    for (final (label, online) in [
-      ('Join in person', false),
-      ('Join online', true),
-    ]) {
-      testWidgets('$label joins and goes straight in', (tester) async {
-        final enrollments = <String>[];
-        final joins = <String>[];
-        await _pumpEventPage(
-          tester,
-          event: _event(format: 'hybrid', isJoined: false),
-          enrollments: enrollments,
-          joins: joins,
-          stream: () => Completer<Either<Failure, GroupEvent>>().future,
-        );
+  setUp(() {
+    _participation = null;
+    _opened = null;
+  });
 
-        // Two buttons, and no Join or view besides them.
-        expect(find.text('Join in person'), findsOneWidget);
-        expect(find.text('Join online'), findsOneWidget);
-        expect(find.text('Join'), findsNothing);
-        expect(find.text('In-person view'), findsNothing);
-        expect(find.text('Online view'), findsNothing);
+  // Every kind of event: what it has, how one can follow it, and when.
+  group('every kind of event has one way in:', () {
+    final now = DateTime.now();
+    final times = {
+      'before': (now.add(const Duration(days: 1)), now.add(const Duration(days: 2))),
+      'during': (
+        now.subtract(const Duration(hours: 1)),
+        now.add(const Duration(hours: 1)),
+      ),
+      'after': (
+        now.subtract(const Duration(days: 3)),
+        now.subtract(const Duration(days: 2)),
+      ),
+    };
+    for (final has in ['series', 'plan', 'collection', 'stream', 'nothing']) {
+      for (final format in ['offline', 'online', 'hybrid']) {
+        for (final MapEntry(key: time, value: (start, end)) in times.entries) {
+          for (final joined in [false, true]) {
+            testWidgets('$has, $format, $time, ${joined ? 'joined' : 'new'}', (
+              tester,
+            ) async {
+              final joins = <String>[];
+              await _pumpEventPage(
+                tester,
+                event: GroupEvent(
+                  id: _eventId,
+                  groupId: 'group-1',
+                  title: 'Green Tara Puja',
+                  startDate: start,
+                  endDate: end,
+                  isJoined: joined,
+                  eventFormat: format,
+                  seriesId: has == 'series' ? _seriesId : null,
+                  series:
+                      has == 'series'
+                          ? const GroupEventPracticeRef(
+                            id: _seriesId,
+                            name: 'Green Tara',
+                          )
+                          : null,
+                  planId: has == 'plan' ? 'plan-1' : null,
+                  plan:
+                      has == 'plan'
+                          ? const GroupEventPracticeRef(
+                            id: 'plan-1',
+                            name: 'Green Tara',
+                          )
+                          : null,
+                  groupRecitationCollectionId:
+                      has == 'collection' ? 'collection-1' : null,
+                  youtube: [
+                    if (has == 'stream')
+                      const GroupEventLink(
+                        id: 'y1',
+                        type: 'youtube',
+                        url: 'https://youtu.be/BNDTusn8TO8',
+                        label: 'live',
+                      ),
+                  ],
+                ),
+                enrollments: [],
+                joins: joins,
+                stream: () => Completer<Either<Failure, GroupEvent>>().future,
+              );
 
-        await _tapAndEnter(tester, label);
+              // The buttons of the old flow are nowhere.
+              for (final old in [
+                'Join in person',
+                'Join online',
+                'Practice in-person',
+                'Practice online',
+              ]) {
+                expect(find.text(old), findsNothing);
+              }
 
-        // The button was the choice: nothing more is asked.
-        expect(find.byType(GroupEventParticipationDialog), findsNothing);
-        expect(joins, [_eventId]);
-        expect(enrollments, [_seriesId]);
-        expect(_planDetails(tester).showLiveStream, online);
-        expect(_planDetails(tester).readOnly, isFalse);
-        expect(_planDetails(tester).eventId, _eventId);
-        expect(_planDetails(tester).seriesId, _seriesId);
-        // Online starts with the video, in person with the page alone.
-        expect(
-          find.byType(GroupEventLiveHeader),
-          online ? findsOneWidget : findsNothing,
-        );
-        // The video opens on the prayer requests, which are not known to be
-        // there yet: the plan waits in its tab.
-        expect(
-          find.text('Tara of the day'),
-          online ? findsNothing : findsOneWidget,
-        );
-        if (online) expect(find.text('Plan'), findsOneWidget);
-      });
+              final over = time == 'after';
+              final opens = has != 'nothing';
+              final views = over && opens && has != 'stream';
+              expect(
+                find.text('Join'),
+                !over && !joined ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.text('Continue'),
+                !over && joined && opens ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.text('In-person view'),
+                views && format != 'online' ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.text('Online view'),
+                views && format != 'offline' ? findsOneWidget : findsNothing,
+              );
+              if (over || joined && !opens) return;
+
+              await _tapAndEnter(tester, joined ? 'Continue' : 'Join');
+
+              expect(joins, joined ? isEmpty : [_eventId]);
+              if (!joined) {
+                expect(
+                  _participation,
+                  format == 'hybrid'
+                      ? GroupEventParticipationType.offline
+                      : isNull,
+                );
+              }
+              final online = format == 'online';
+              switch (has) {
+                case 'series':
+                  expect(_planDetails(tester).showLiveStream, online);
+                  expect(_planDetails(tester).eventId, _eventId);
+                case 'plan':
+                  expect(find.text('The plan'), findsOneWidget);
+                  final extra = _opened! as Map<String, dynamic>;
+                  expect(extra['showLiveStream'], online);
+                  expect(extra['eventId'], _eventId);
+                case 'collection' || 'stream':
+                  expect(find.text('The room'), findsOneWidget);
+                  final args = _opened! as GroupEventCollectionLiveArgs;
+                  expect(args.online, online);
+                  expect(
+                    args.navigationContext,
+                    has == 'collection' ? isNotNull : isNull,
+                  );
+                case 'nothing':
+                  // Joined, with nothing to go into.
+                  expect(find.byType(GroupEventDetailScreen), findsOneWidget);
+                  expect(find.text('Join'), findsNothing);
+              }
+              expect(tester.takeException(), isNull);
+            });
+          }
+        }
+      }
     }
+  });
 
-    testWidgets('the buttons hold still until the event opens', (tester) async {
+  group('joining', () {
+    testWidgets('a hybrid event has one Join, which goes in, in person', (
+      tester,
+    ) async {
+      final enrollments = <String>[];
+      final joins = <String>[];
+      await _pumpEventPage(
+        tester,
+        event: _event(format: 'hybrid', isJoined: false),
+        enrollments: enrollments,
+        joins: joins,
+        stream: () => Completer<Either<Failure, GroupEvent>>().future,
+      );
+
+      expect(find.text('Join'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
+
+      await _tapAndEnter(tester, 'Join');
+
+      expect(joins, [_eventId]);
+      expect(_participation, GroupEventParticipationType.offline);
+      expect(enrollments, [_seriesId]);
+      expect(_planDetails(tester).showLiveStream, isFalse);
+      expect(_planDetails(tester).readOnly, isFalse);
+      expect(_planDetails(tester).eventId, _eventId);
+      expect(_planDetails(tester).seriesId, _seriesId);
+      expect(find.text('Tara of the day'), findsOneWidget);
+    });
+
+    testWidgets('the button holds still until the event opens', (tester) async {
       final gate = Completer<void>();
       final joins = <String>[];
       await _pumpEventPage(
@@ -439,15 +621,13 @@ void main() {
         enrollGate: gate.future,
       );
 
-      await _tapAndEnter(tester, 'Join in person');
+      await _tapAndEnter(tester, 'Join');
 
-      // Joined, still on its way in: the Practice buttons do not flash by.
+      // Joined, still on its way in: Continue does not flash by.
       expect(joins, [_eventId]);
       expect(find.byType(PlanDetails), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Join online'), findsOneWidget);
-      expect(find.text('Practice in-person'), findsNothing);
-      expect(find.text('Practice online'), findsNothing);
+      expect(find.text('Continue'), findsNothing);
 
       gate.complete();
       await tester.pump();
@@ -456,17 +636,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(PlanDetails), findsOneWidget);
 
-      // Back on the event page, the buttons are an attendee's.
+      // Back on the event page, the button is an attendee's.
       GoRouter.of(tester.element(find.byType(PlanDetails))).pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Practice in-person'), findsOneWidget);
-      expect(find.text('Practice online'), findsOneWidget);
-      expect(find.text('Join online'), findsNothing);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Join'), findsNothing);
     });
 
-    testWidgets('a single-format event has one button that goes in too', (
+    testWidgets('a single-format event is joined without a format', (
       tester,
     ) async {
       final joins = <String>[];
@@ -477,15 +656,15 @@ void main() {
         joins: joins,
       );
 
-      expect(find.text('Join online'), findsNothing);
-      await _tapAndEnter(tester, 'Join in person');
+      await _tapAndEnter(tester, 'Join');
 
       expect(joins, [_eventId]);
+      expect(_participation, isNull);
       expect(_planDetails(tester).showLiveStream, isFalse);
     });
   });
 
-  testWidgets('an attendee\'s Practice in-person enrolls in the series', (
+  testWidgets('an attendee\'s Continue enrolls in the series', (
     tester,
   ) async {
     final enrollments = <String>[];
@@ -497,7 +676,7 @@ void main() {
       joins: joins,
     );
 
-    await _tapAndEnter(tester, 'Practice in-person');
+    await _tapAndEnter(tester, 'Continue');
 
     expect(enrollments, [_seriesId]);
     expect(_planDetails(tester).readOnly, isFalse);
@@ -508,49 +687,67 @@ void main() {
     );
   });
 
-  group('a hybrid attendee', () {
-    testWidgets('tapping the saved format enters without re-joining', (
+  testWidgets('Continue enters as one attends, without joining again', (
+    tester,
+  ) async {
+    final joins = <String>[];
+    await _pumpEventPage(
+      tester,
+      event: _event(
+        format: 'hybrid',
+        isJoined: true,
+        participation: GroupEventParticipationType.online,
+      ),
+      enrollments: [],
+      joins: joins,
+      stream: () => Completer<Either<Failure, GroupEvent>>().future,
+    );
+
+    await _tapAndEnter(tester, 'Continue');
+
+    expect(joins, isEmpty);
+    expect(_planDetails(tester).showLiveStream, isTrue);
+    expect(_planDetails(tester).readOnly, isFalse);
+  });
+
+  group('tapped on Home or on a row', () {
+    testWidgets('a joined event opens at once, and Back returns there', (
       tester,
     ) async {
-      final enrollments = <String>[];
       final joins = <String>[];
       await _pumpEventPage(
         tester,
-        event: _event(
-          format: 'hybrid',
-          isJoined: true,
-          participation: GroupEventParticipationType.offline,
-        ),
-        enrollments: enrollments,
+        event: _event(format: 'hybrid', isJoined: true),
+        enrollments: [],
         joins: joins,
+        enter: true,
       );
+      await _tapAndEnter(tester, 'Home');
+      await tester.pump(const Duration(milliseconds: 400));
 
-      await _tapAndEnter(tester, 'Practice in-person');
-
+      expect(find.byType(PlanDetails), findsOneWidget);
       expect(joins, isEmpty);
-      expect(_planDetails(tester).showLiveStream, isFalse);
-      expect(_planDetails(tester).readOnly, isFalse);
+
+      GoRouter.of(tester.element(find.byType(PlanDetails))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.byType(GroupEventDetailScreen), findsNothing);
     });
 
-    testWidgets('switching format saves it, then enters', (tester) async {
-      final enrollments = <String>[];
-      final joins = <String>[];
+    testWidgets('an event not joined shows its page', (tester) async {
       await _pumpEventPage(
         tester,
-        event: _event(
-          format: 'hybrid',
-          isJoined: true,
-          participation: GroupEventParticipationType.offline,
-        ),
-        enrollments: enrollments,
-        joins: joins,
-        stream: () => Completer<Either<Failure, GroupEvent>>().future,
+        event: _event(format: 'hybrid', isJoined: false),
+        enrollments: [],
+        joins: [],
+        enter: true,
       );
+      await _tapAndEnter(tester, 'Home');
 
-      await _tapAndEnter(tester, 'Practice online');
-
-      expect(joins, [_eventId]);
-      expect(_planDetails(tester).showLiveStream, isTrue);
+      expect(find.byType(PlanDetails), findsNothing);
+      expect(find.text('Join'), findsOneWidget);
     });
   });
 
@@ -580,7 +777,7 @@ void main() {
     expect(find.text('Online view'), findsOneWidget);
     expect(find.text('In-person view'), findsOneWidget);
     expect(find.text('Join'), findsNothing);
-    expect(find.text('Practice now'), findsNothing);
+    expect(find.text('Continue'), findsNothing);
     expect(find.text('12 attended'), findsOneWidget);
     expect(find.text('This event has ended'), findsOneWidget);
     expect(

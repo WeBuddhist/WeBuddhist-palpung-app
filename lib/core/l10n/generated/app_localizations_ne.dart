@@ -1053,17 +1053,6 @@ class AppLocalizationsNe extends AppLocalizations {
   String get connect_group_fallback_title => 'स्पेस';
 
   @override
-  String get connect_event_participation_prompt =>
-      'तपाईं कसरी सहभागी हुँदै हुनुहुन्छ?';
-
-  @override
-  String get connect_event_practice_in_person =>
-      'प्रत्यक्ष रूपमा अभ्यास गर्नुहोस्';
-
-  @override
-  String get connect_event_practice_online => 'अनलाइन अभ्यास गर्नुहोस्';
-
-  @override
   String get connect_event_view_in_person => 'प्रत्यक्ष दृश्य';
 
   @override
@@ -5953,12 +5942,6 @@ class AppLocalizationsNe extends AppLocalizations {
   String get event_live_tab_text => 'पाठ';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'प्रत्यक्ष कार्यक्रम';
 
   @override
@@ -6285,12 +6268,6 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'यो कार्यक्रम समाप्त भएको छ।';
-
-  @override
-  String get connect_event_join_in_person => 'प्रत्यक्ष सामेल हुनुहोस्';
-
-  @override
-  String get connect_event_join_online => 'अनलाइन सामेल हुनुहोस्';
 
   @override
   String get event_room_plan => 'योजना';

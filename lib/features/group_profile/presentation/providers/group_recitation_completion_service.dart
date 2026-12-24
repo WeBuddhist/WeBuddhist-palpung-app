@@ -49,9 +49,9 @@ class GroupRecitationCompletionService {
     final currentItem = navContext.currentItem;
     if (currentItem == null || currentItem.isCompleted) return;
 
+    // Null when read only: nothing is recorded.
     final groupId = navContext.groupId;
-    final collectionId = navContext.collectionId;
-    if (groupId == null || collectionId == null) return;
+    if (groupId == null || navContext.collectionId == null) return;
 
     _resetIfDayChanged();
     final alreadyDone = currentItem.completedSubtaskIds;
@@ -68,20 +68,45 @@ class GroupRecitationCompletionService {
     // Claim them up front so a concurrent or repeat swipe can't re-POST.
     _completedChantIds.addAll(pending.map((source) => source.subtaskId!));
 
-    final key = GroupRecitationCollectionKey(
-      groupId: groupId,
-      collectionId: collectionId,
-    );
-    final results = await Future.wait(
-      pending.map((source) => _completeChant(key, navContext, source)),
-    );
+    // An event may hold several collections on one page: each chant goes to
+    // its own.
+    final byCollection = <String, List<PlanSourceRef>>{};
+    for (final source in pending) {
+      byCollection
+          .putIfAbsent(_collectionIdOf(navContext, source)!, () => [])
+          .add(source);
+    }
+    await Future.wait([
+      for (final MapEntry(key: collectionId, value: sources)
+          in byCollection.entries)
+        _completeChants(
+          GroupRecitationCollectionKey(
+            groupId: groupId,
+            collectionId: collectionId,
+          ),
+          navContext,
+          sources,
+        ),
+    ]);
+  }
 
+  Future<void> _completeChants(
+    GroupRecitationCollectionKey key,
+    NavigationContext navContext,
+    List<PlanSourceRef> sources,
+  ) async {
+    final results = await Future.wait(
+      sources.map((source) => _completeChant(key, navContext, source)),
+    );
     // Reported once, after the whole batch: chants completed together could
     // each see the collection as done and report it more than once.
     if (results.any((completed) => completed)) {
       _trackCollectionIfCompleted(key, navContext);
     }
   }
+
+  String? _collectionIdOf(NavigationContext navContext, PlanSourceRef source) =>
+      source.collectionId ?? navContext.collectionId;
 
   /// True when the API confirmed [source] as newly completed.
   Future<bool> _completeChant(
@@ -122,10 +147,20 @@ class GroupRecitationCompletionService {
     return false;
   }
 
-  /// Every chant id of the collection in [navContext].
-  List<String> _collectionChantIds(NavigationContext navContext) => [
+  /// Every chant id of the collection [key] in [navContext].
+  List<String> _collectionChantIds(
+    GroupRecitationCollectionKey key,
+    NavigationContext navContext,
+  ) => [
     for (final item in navContext.planTextItems ?? const <PlanTextItem>[])
-      ...item.subtaskIds,
+      if (item.sources.any((source) => source.collectionId != null))
+        for (final source in item.sources) ...[
+          if (_collectionIdOf(navContext, source) == key.collectionId &&
+              (source.subtaskId?.isNotEmpty ?? false))
+            source.subtaskId!,
+        ]
+      else
+        ...item.subtaskIds,
   ];
 
   /// Reports one confirmed chant.
@@ -134,7 +169,7 @@ class GroupRecitationCompletionService {
     NavigationContext navContext,
     String textId,
   ) {
-    final chantIds = _collectionChantIds(navContext);
+    final chantIds = _collectionChantIds(key, navContext);
     final state = _ref.read(groupRecitationCollectionCompletionProvider(key));
     _ref
         .read(groupAnalyticsProvider)
@@ -157,7 +192,7 @@ class GroupRecitationCompletionService {
     GroupRecitationCollectionKey key,
     NavigationContext navContext,
   ) {
-    final chantIds = _collectionChantIds(navContext);
+    final chantIds = _collectionChantIds(key, navContext);
     final state = _ref.read(groupRecitationCollectionCompletionProvider(key));
     if (chantIds.isEmpty || !chantIds.every(state.isCompleted)) return;
     _ref

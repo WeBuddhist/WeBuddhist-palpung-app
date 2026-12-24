@@ -883,22 +883,18 @@ void main() {
     expect(_activityList(tester).eventId, 'event-1');
     expect(_activityList(tester).isOnlineAttendee, isFalse);
 
-    // The hall has the sound already, so the video comes without it.
+    // Asking for the video of an event that streams is asking for its sound.
     await tester.tap(find.byIcon(AppAssets.monitorPlay));
     await _settle(tester);
     GroupEventLivePlayer player() =>
         tester.widget(find.byType(GroupEventLivePlayer));
-    expect(player().muted, isTrue);
+    expect(player().muted, isFalse);
     expect(player().audioOnly, isFalse);
     expect(find.text('Tara of the day'), findsOneWidget);
 
-    // Listening is asking for the sound; it stays for the video after.
     await tester.tap(find.byIcon(AppAssets.headphones));
     await _settle(tester);
     expect(player().audioOnly, isTrue);
-    expect(player().muted, isFalse);
-    await tester.tap(find.byIcon(AppAssets.monitorPlay));
-    await _settle(tester);
     expect(player().muted, isFalse);
 
     await tester.tap(find.byIcon(AppAssets.bookOpenText));

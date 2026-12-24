@@ -193,6 +193,11 @@ void main() {
             title: 'Chants',
           ),
           GroupEventPracticePick(
+            id: 'c2',
+            kind: GroupEventPracticeKind.collection,
+            title: 'More chants',
+          ),
+          GroupEventPracticePick(
             id: 'a1',
             kind: GroupEventPracticeKind.accumulator,
             title: 'Mantra',
@@ -211,6 +216,7 @@ void main() {
     expect(json['series_id'], 's1');
     expect(json.containsKey('plan_id'), isFalse);
     expect(json['group_recitation_collection_id'], 'c1');
+    expect(json['group_recitation_collection_ids'], ['c1', 'c2']);
     expect(json['accumulations'], [
       {
         'group_accumulator_id': 'a1',
@@ -281,6 +287,31 @@ void main() {
 
     test('an untouched event sends nothing', () {
       expect(build(loaded).toUpdateJson(build(loaded)), isEmpty);
+    });
+
+    test('taking one collection off keeps the others', () {
+      const c1 = GroupEventPracticePick(
+        id: 'c1',
+        kind: GroupEventPracticeKind.collection,
+        title: 'Morning',
+      );
+      const c2 = GroupEventPracticePick(
+        id: 'c2',
+        kind: GroupEventPracticeKind.collection,
+        title: 'Evening',
+      );
+      final both = build(loaded.copyWith(practices: const [c1, c2]));
+      final first = build(loaded.copyWith(practices: const [c1]));
+      final none = build(loaded.copyWith(practices: const []));
+
+      expect(first.toUpdateJson(both), {
+        'group_recitation_collection_id': 'c1',
+        'group_recitation_collection_ids': ['c1'],
+      });
+      expect(none.toUpdateJson(both), {
+        'group_recitation_collection_id': null,
+        'group_recitation_collection_ids': <String>[],
+      });
     });
 
     test('removed items are cleared explicitly', () {

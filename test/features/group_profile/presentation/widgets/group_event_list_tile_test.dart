@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,5 +65,45 @@ void main() {
     );
 
     expect(label, upcomingLabel(start));
+  });
+
+  testWidgets('Continue is a button of its own on a joined event that is on', (
+    tester,
+  ) async {
+    var opened = 0;
+    var continued = 0;
+    Future<void> pump({required bool joined}) => tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: GroupEventListTile(
+            event: GroupEvent(
+              id: 'event-1',
+              groupId: 'group-1',
+              title: 'Tara Puja',
+              isJoined: joined,
+              startDate: DateTime.now().subtract(const Duration(hours: 1)),
+              endDate: DateTime.now().add(const Duration(hours: 1)),
+              series: const GroupEventPracticeRef(id: 's1', name: 'Tara'),
+            ),
+            isDark: false,
+            showGroup: false,
+            onTap: () => opened++,
+            onContinue: () => continued++,
+          ),
+        ),
+      ),
+    );
+
+    await pump(joined: false);
+    expect(find.text('Continue'), findsNothing);
+
+    await pump(joined: true);
+    await tester.tap(find.text('Continue'));
+    expect((opened, continued), (0, 1));
+    await tester.tap(find.text('Tara Puja'));
+    expect((opened, continued), (1, 1));
   });
 }
