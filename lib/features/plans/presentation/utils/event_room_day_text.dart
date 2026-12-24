@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
+import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_tasks_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dart';
@@ -11,6 +12,8 @@ import 'package:flutter_pecha/features/plans/presentation/utils/live_tracked_pla
 import 'package:flutter_pecha/features/plans/presentation/utils/plan_group_collections.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final _logger = AppLogger('EventRoomDayText');
 
 /// A plan day as [EventRoomDayText] needs it, from either plan model.
 class EventRoomDayTasks {
@@ -167,27 +170,33 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     roomTextLoading = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      final collections = await loadPlanGroupCollections(
-        ref,
-        day.collectionIds,
-      );
-      if (!mounted) return;
-      final all = day.itemsOf(collections);
-      final items = [
-        for (final item in all)
-          if (item.isSourceReference) item,
-      ];
-      final text = await _textOf(
-        items,
-        collectionTaskIds: day.collectionTaskIds,
-        planId: planId,
-        dayNumber: dayNumber,
-        dayAudioUrl: day.audioUrl,
-        eventId: eventId,
-        languages: [ref.read(contentLanguageProvider), planLanguage],
-        liveTextId: liveTextId,
-        liveSegmentId: liveSegmentId,
-      );
+      EventRoomText? text;
+      try {
+        final collections = await loadPlanGroupCollections(
+          ref,
+          day.collectionIds,
+        );
+        if (!mounted) return;
+        final all = day.itemsOf(collections);
+        final items = [
+          for (final item in all)
+            if (item.isSourceReference) item,
+        ];
+        text = await _textOf(
+          items,
+          collectionTaskIds: day.collectionTaskIds,
+          planId: planId,
+          dayNumber: dayNumber,
+          dayAudioUrl: day.audioUrl,
+          eventId: eventId,
+          languages: [ref.read(contentLanguageProvider), planLanguage],
+          liveTextId: liveTextId,
+          liveSegmentId: liveSegmentId,
+        );
+      } catch (e, st) {
+        // The page goes on without the text: its tabs wait for this.
+        _logger.error('Could not find the chant of day $dayNumber', e, st);
+      }
       if (!mounted) return;
       final onlyChant =
           text != null &&

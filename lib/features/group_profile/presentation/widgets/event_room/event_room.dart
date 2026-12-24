@@ -223,7 +223,7 @@ class _EventRoomState extends ConsumerState<EventRoom> {
     unawaited(
       _text.open<void>(text.item, text.context).then((_) => _onTextClosed()),
     );
-    _placeByLive(ref.read(recitationLiveProvider(widget.eventId)));
+    unawaited(_placeByLive(ref.read(recitationLiveProvider(widget.eventId))));
   }
 
   /// Finish on the last page: on to the day's other tasks, or out when the

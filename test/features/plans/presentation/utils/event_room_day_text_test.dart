@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_notifier.dart';
+import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_days_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_subtasks_model.dart';
@@ -36,6 +38,24 @@ PlanTasksModel _wordsTask(String id) => PlanTasksModel(
     PlanSubtasksModel(id: '$id-s', contentType: 'TEXT', content: 'Welcome'),
   ],
 );
+
+PlanTasksModel _collectionTask(String id) => PlanTasksModel(
+  id: id,
+  title: 'Set',
+  subtasks: [
+    PlanSubtasksModel(
+      id: '$id-s',
+      contentType: 'GROUP_COLLECTION',
+      referenceId: 'set-1',
+    ),
+  ],
+);
+
+/// Every call throws.
+class _BrokenGroupRepository implements GroupProfileRepositoryInterface {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('broken');
+}
 
 class _Page extends ConsumerStatefulWidget {
   const _Page({required this.tasks, required this.totalDays});
@@ -81,6 +101,9 @@ Future<_PageState> _pump(
     ProviderScope(
       overrides: [
         localStorageServiceProvider.overrideWithValue(FakeLocalStorage()),
+        groupProfileRepositoryProvider.overrideWithValue(
+          _BrokenGroupRepository(),
+        ),
         planDayContentFutureProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier((ref, params, bind) async {
             asked?.add(params.dayNumber);
@@ -152,6 +175,15 @@ void main() {
 
   testWidgets('a locked day has none and still shows its days', (tester) async {
     final page = await _pump(tester, null, totalDays: 3);
+    expect(page.roomTextLoading, isFalse);
+    expect(page.roomText, isNull);
+    expect(page.roomShowsDays, isTrue);
+  });
+
+  testWidgets('a chant that fails to load does not hold the page back', (
+    tester,
+  ) async {
+    final page = await _pump(tester, [_collectionTask('c')], totalDays: 3);
     expect(page.roomTextLoading, isFalse);
     expect(page.roomText, isNull);
     expect(page.roomShowsDays, isTrue);
