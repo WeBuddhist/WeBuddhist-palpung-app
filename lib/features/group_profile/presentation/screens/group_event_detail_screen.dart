@@ -29,6 +29,7 @@ import 'package:flutter_pecha/features/auth/presentation/providers/state_provide
 import 'package:flutter_pecha/features/auth/presentation/utils/auth_analytics.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/guest_name_sheet.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
+import 'package:flutter_pecha/features/connect/presentation/providers/connect_signal_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_attendance_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_post_link_utils.dart';
@@ -1154,6 +1155,9 @@ class _GroupEventDetailScreenState
     if (event.groupId.isNotEmpty) {
       ref.invalidate(groupEventsProvider(event.groupId));
     }
+    // Home and the event lists under this page: a row has Continue only
+    // while its event says the person is in.
+    refreshEventListsIfShown(ProviderScope.containerOf(context, listen: false));
   }
 
   Future<void> _shareEvent() async {

@@ -57,7 +57,7 @@ final myFeedSignalsProvider = Provider.autoDispose<void>((ref) {
         if ((posts || events) && ref.exists(myUnifiedConnectFeedProvider)) {
           ref.read(myUnifiedConnectFeedProvider.notifier).refreshLatest();
         }
-        if (events) refreshEventListsIfShown(ref);
+        if (events) refreshEventListsIfShown(ref.container);
       });
     },
   );
@@ -83,22 +83,22 @@ final featuredEventsSignalProvider = Provider.autoDispose<void>((ref) {
     path: SignalPaths.featuredEvents,
     fields: const {SignalFields.featuredChangedAt},
     coalesce: const Duration(milliseconds: 300),
-    onChange: (_) => refreshEventListsIfShown(ref),
+    onChange: (_) => refreshEventListsIfShown(ref.container),
   );
 });
 
 /// Home's live events and the paged lists are read again only while they
 /// are shown.
-void refreshEventListsIfShown(Ref ref) {
+void refreshEventListsIfShown(ProviderContainer container) {
   // A session that starts or ends shows on Home at once.
-  if (ref.exists(todayLiveEventsProvider)) {
-    ref.invalidate(todayLiveEventsProvider);
+  if (container.exists(todayLiveEventsProvider)) {
+    container.invalidate(todayLiveEventsProvider);
   }
   for (final filter in ConnectEventFormatFilter.values) {
-    if (!ref.exists(myConnectEventsProvider(filter))) continue;
-    ref.read(myConnectEventsProvider(filter).notifier).refreshLatest();
+    if (!container.exists(myConnectEventsProvider(filter))) continue;
+    container.read(myConnectEventsProvider(filter).notifier).refreshLatest();
   }
-  if (ref.exists(discoverConnectEventsProvider)) {
-    ref.read(discoverConnectEventsProvider.notifier).refreshLatest();
+  if (container.exists(discoverConnectEventsProvider)) {
+    container.read(discoverConnectEventsProvider.notifier).refreshLatest();
   }
 }

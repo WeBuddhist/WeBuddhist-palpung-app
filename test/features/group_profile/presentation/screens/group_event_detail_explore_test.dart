@@ -16,7 +16,9 @@ import 'package:flutter_pecha/features/group_profile/presentation/providers/grou
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participants_drawer.dart';
+import 'package:flutter_pecha/features/connect/presentation/providers/connect_events_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_providers.dart';
+import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_profile.dart';
 import 'package:flutter_pecha/features/home/domain/entities/series.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_enrollment_provider.dart';
@@ -186,6 +188,20 @@ class _NoParticipants extends StateNotifier<GroupEventParticipantsState>
 
   @override
   Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Counts how often a list of events on screen is read again.
+class _RecordingEventList extends StateNotifier<ConnectEventsState>
+    implements ConnectEventsNotifier {
+  _RecordingEventList() : super(const ConnectEventsState(hasLoaded: true));
+
+  int refreshes = 0;
+
+  @override
+  Future<void> refreshLatest() async => refreshes++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -388,6 +404,9 @@ Future<void> _pumpEventPage(
           (ref, seriesId) => _RecordingEnrollment(seriesId, enrollments, enrollGate),
         ),
         myPlansPaginatedProvider.overrideWith((ref) => _NoMyPlans()),
+        myConnectEventsProvider.overrideWith(
+          (ref, filter) => _RecordingEventList(),
+        ),
         groupEventInLanguageProvider.overrideWith(
           () => GroupEventInLanguageNotifier(
             (ref, key, bind) =>
@@ -608,6 +627,30 @@ void main() {
       expect(_planDetails(tester).eventId, _eventId);
       expect(_planDetails(tester).seriesId, _seriesId);
       expect(find.text('Tara of the day'), findsOneWidget);
+    });
+
+    testWidgets('the lists under the page are read again, for their Continue', (
+      tester,
+    ) async {
+      await _pumpEventPage(
+        tester,
+        event: _event(format: 'hybrid', isJoined: false),
+        enrollments: [],
+        joins: [],
+      );
+      // Home, still there under the page.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(GroupEventDetailScreen)),
+        listen: false,
+      );
+      final list = myConnectEventsProvider(ConnectEventFormatFilter.all);
+      addTearDown(container.listen(list, (_, _) {}).close);
+      final events = container.read(list.notifier) as _RecordingEventList;
+      expect(events.refreshes, 0);
+
+      await _tapAndEnter(tester, 'Join');
+
+      expect(events.refreshes, 1);
     });
 
     testWidgets('the button holds still until the event opens', (tester) async {
