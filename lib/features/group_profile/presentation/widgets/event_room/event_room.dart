@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
@@ -19,7 +20,7 @@ import 'package:flutter_pecha/features/group_profile/presentation/providers/grou
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_tab_button.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_prayer_requests_tab.dart';
@@ -43,8 +44,10 @@ enum EventRoomTab { text, day, requests }
 
 /// Inside a joined event, in person or online: one page to follow it by its
 /// text, its video or its sound, picked at the top, with today's chant, the
-/// plan's days and the prayer requests in tabs under it. A tab or a segment
-/// shows only when the event has something for it.
+/// plan's days and the prayer requests in tabs under it, to tap or to swipe
+/// between. A tab or a segment shows only when the event has something for it.
+///
+/// Reading starts on the text. Video and sound start on the prayer requests.
 ///
 /// Both ways of joining get the same page; they only start apart: in person
 /// with the text, online with the video. Changing the switch is not changing
@@ -105,7 +108,8 @@ class EventRoom extends ConsumerStatefulWidget {
   ConsumerState<EventRoom> createState() => _EventRoomState();
 }
 
-class _EventRoomState extends ConsumerState<EventRoom> {
+class _EventRoomState extends ConsumerState<EventRoom>
+    with TickerProviderStateMixin {
   /// Holds the Text tab's reader. It stays mounted under the other tabs, so
   /// it keeps its place and the event's recitation socket.
   final _text = PlanEmbeddedController(hostShowsHeader: true);
@@ -113,10 +117,14 @@ class _EventRoomState extends ConsumerState<EventRoom> {
   bool _leaving = false;
 
   /// The way of following picked on the switch, and the tab picked under
-  /// it. What shows falls back to what the event has.
+  /// it; null for the mode's own. What shows falls back to what the event has.
   late GroupEventMode _mode =
       widget.online ? GroupEventMode.video : GroupEventMode.text;
   EventRoomTab? _tab;
+
+  /// The pages under the tabs, made anew when the event gains or loses one.
+  TabController? _pages;
+  List<EventRoomTab> _pageTabs = const [];
 
   /// Whether the live following was last set for the text mode; null until
   /// it was set at all.
@@ -168,7 +176,6 @@ class _EventRoomState extends ConsumerState<EventRoom> {
     _liveLanguage = _preferredLanguage;
     _text.addListener(_onHostChanged);
     widget.day?.controller.addListener(_onDayChanged);
-    _openTextWhenReady();
   }
 
   @override
@@ -180,7 +187,6 @@ class _EventRoomState extends ConsumerState<EventRoom> {
       before?.removeListener(_onDayChanged);
       now?.addListener(_onDayChanged);
     }
-    _openTextWhenReady();
   }
 
   @override
@@ -188,6 +194,7 @@ class _EventRoomState extends ConsumerState<EventRoom> {
     widget.day?.controller.removeListener(_onDayChanged);
     _text.removeListener(_onHostChanged);
     _text.dispose();
+    _pages?.dispose();
     super.dispose();
   }
 
@@ -205,8 +212,10 @@ class _EventRoomState extends ConsumerState<EventRoom> {
 
   // ── The text ───────────────────────────────────────────────────────────
 
-  void _openTextWhenReady() {
-    if (_didOpenText || widget.text == null) return;
+  /// Opens the text the first time its tab shows, not before: someone who
+  /// came for the video may never read it.
+  void _openTextWhenShown(EventRoomTab? tab) {
+    if (_didOpenText || tab != EventRoomTab.text) return;
     _didOpenText = true;
     // Not while the tree builds: opening changes the live provider.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -217,6 +226,7 @@ class _EventRoomState extends ConsumerState<EventRoom> {
   void _openText() {
     final text = widget.text;
     if (text == null || _text.isOpen) return;
+    _didOpenText = true;
     // Before the reader mounts, so it does not start by jumping to the live
     // verse of a page that is not following.
     _syncFollowing(_shownMode ?? _mode);
@@ -453,22 +463,98 @@ class _EventRoomState extends ConsumerState<EventRoom> {
   /// The mode on screen as of the last build.
   GroupEventMode? _shownMode;
 
+  /// The tab on screen as of the last build.
+  EventRoomTab? _shownTab;
+
   void _selectMode(GroupEventMode mode) {
+    final wasReading = (_shownMode ?? _mode) == GroupEventMode.text;
+    final isReading = mode == GroupEventMode.text;
     setState(() {
       _mode = mode;
       // Listening is asking for the sound.
       if (mode == GroupEventMode.audio) _unmuted = true;
-      if (mode == GroupEventMode.text && widget.text != null) {
-        _tab = EventRoomTab.text;
-      }
+      // Between reading and the stream, on to that mode's own tab; but the
+      // stream does not close a task someone has open.
+      final taskOpen = widget.day?.controller.isOpen ?? false;
+      if (isReading || (wasReading && !taskOpen)) _tab = null;
     });
-    if (mode == GroupEventMode.text) _openText();
+    // Finished and closed earlier in this visit: it opens again.
+    if (isReading) _openText();
   }
 
   void _selectTab(EventRoomTab tab) {
     setState(() => _tab = tab);
-    // Finished and closed earlier in this visit: it opens again.
     if (tab == EventRoomTab.text) _openText();
+  }
+
+  /// The tab a mode starts on: the text to read, the prayer requests with
+  /// the video or the sound. Null while that is not known yet, so no other
+  /// tab shows only to be left again.
+  EventRoomTab? _startTab(
+    GroupEventMode mode,
+    List<EventRoomTab> tabs, {
+    required bool requestsUnknown,
+  }) {
+    if (mode != GroupEventMode.text) {
+      if (tabs.contains(EventRoomTab.requests)) return EventRoomTab.requests;
+      if (requestsUnknown) return null;
+    }
+    return widget.textLoading ? null : tabs.firstOrNull;
+  }
+
+  // ── The pages ──────────────────────────────────────────────────────────
+
+  /// Has the pages match [tabs] and move to [tab]; [jump] without a slide.
+  TabController _syncPages(
+    List<EventRoomTab> tabs,
+    EventRoomTab tab, {
+    required bool jump,
+  }) {
+    final index = tabs.indexOf(tab);
+    final before = _pages;
+    if (before != null && listEquals(_pageTabs, tabs)) {
+      if (before.index != index) {
+        // Not while the tree builds: the pages listen to it.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _pages != before || before.index == index) return;
+          before.animateTo(index, duration: jump ? Duration.zero : null);
+        });
+      }
+      return before;
+    }
+    final pages = TabController(
+      length: tabs.length,
+      initialIndex: index,
+      animationDuration: _slide,
+      vsync: this,
+    );
+    pages.addListener(_onPageChanged);
+    pages.animation!.addListener(_onSwipe);
+    _pages = pages;
+    _pageTabs = tabs;
+    if (before != null) {
+      // The pages still use it for this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) => before.dispose());
+    }
+    return pages;
+  }
+
+  /// A swipe came to rest on another page.
+  void _onPageChanged() {
+    final pages = _pages;
+    if (!mounted || pages == null || pages.indexIsChanging) return;
+    final tab = _pageTabs[pages.index];
+    if (tab != _shownTab) _selectTab(tab);
+  }
+
+  /// The text opens as soon as a swipe brings its page in, not once there.
+  void _onSwipe() {
+    final pages = _pages;
+    if (!mounted || pages == null || pages.indexIsChanging) return;
+    if (_shownTab == EventRoomTab.text || pages.offset == 0) return;
+    final index = _pageTabs.indexOf(EventRoomTab.text);
+    if (index < 0 || (pages.animation!.value - index).abs() >= 0.95) return;
+    _openText();
   }
 
   void _leave() {
@@ -513,14 +599,6 @@ class _EventRoomState extends ConsumerState<EventRoom> {
           (event?.chatEnabled ?? false))
         EventRoomTab.requests,
     ];
-    // The requests do not take the place of a text that is on its way.
-    final tab =
-        tabs.contains(_tab)
-            ? _tab
-            : widget.textLoading
-            ? null
-            : tabs.firstOrNull;
-
     final hasStream = _hasStream(live, event, replays);
     final hasReading = widget.textLoading || widget.text != null || day != null;
     final modes = [
@@ -528,7 +606,22 @@ class _EventRoomState extends ConsumerState<EventRoom> {
       if (hasStream) ...[GroupEventMode.video, GroupEventMode.audio],
     ];
     final mode = modes.contains(_mode) ? _mode : modes.first;
+    final tab =
+        tabs.contains(_tab)
+            ? _tab
+            : _startTab(
+              mode,
+              tabs,
+              requestsUnknown:
+                  event == null &&
+                  live == _LiveStatus.loading &&
+                  Brand.featurePrayerRequests &&
+                  !widget.readOnly,
+            );
+    final modeChanged = _shownMode != null && _shownMode != mode;
     _shownMode = mode;
+    _shownTab = tab;
+    _openTextWhenShown(tab);
 
     if (widget.text != null) {
       final provider = recitationLiveProvider(widget.eventId);
@@ -613,7 +706,14 @@ class _EventRoomState extends ConsumerState<EventRoom> {
                                   ? const SizedBox(height: _tabsHeight)
                                   : _buildTabs(event, tabs, tab),
                         ),
-                      Expanded(child: _buildBody(tab)),
+                      Expanded(
+                        child: _buildBody(
+                          tabs,
+                          tab,
+                          dayTaskOpen: dayTaskOpen,
+                          jump: modeChanged,
+                        ),
+                      ),
                     ],
                   ),
             ),
@@ -817,27 +917,24 @@ class _EventRoomState extends ConsumerState<EventRoom> {
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              // The labels in line with the buttons beside them, with the
-              // selected tab's line below.
-              padding: const EdgeInsets.fromLTRB(16, 9, 16, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   for (final (index, tab) in tabs.indexed) ...[
-                    if (index > 0) const SizedBox(width: 20),
+                    if (index > 0) const SizedBox(width: 8),
                     switch (tab) {
-                      EventRoomTab.text => EventTabButton(
+                      EventRoomTab.text => EventRoomTabPill(
                         label: l10n.event_live_tab_text,
                         selected: tab == selected,
                         onTap: () => _selectTab(tab),
                         trailing: live ? const LiveDot(size: 6) : null,
                       ),
-                      EventRoomTab.day => EventTabButton(
-                        label: l10n.event_room_day(widget.day!.number),
+                      EventRoomTab.day => EventRoomTabPill(
+                        label: l10n.event_room_plan,
                         selected: tab == selected,
                         onTap: () => _selectTab(tab),
                       ),
-                      EventRoomTab.requests => EventTabButton(
+                      EventRoomTab.requests => EventRoomTabPill(
                         label: l10n.event_prayer_requests,
                         // Its name is too long to share the row.
                         icon: tabs.length > 1 ? AppAssets.handsPraying : null,
@@ -865,82 +962,119 @@ class _EventRoomState extends ConsumerState<EventRoom> {
     );
   }
 
-  Widget _buildBody(EventRoomTab? tab) {
-    final day = widget.day;
-    if (tab == null && widget.textLoading) {
+  Widget _buildBody(
+    List<EventRoomTab> tabs,
+    EventRoomTab? tab, {
+    required bool dayTaskOpen,
+    required bool jump,
+  }) {
+    if (tab == null) {
+      // Nothing under the stream, or not known yet.
+      if (tabs.isEmpty && !widget.textLoading) return const SizedBox.shrink();
       return const SingleChildScrollView(
         physics: NeverScrollableScrollPhysics(),
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: DayContentSkeleton(),
       );
     }
-    return Stack(
-      fit: StackFit.expand,
+    final pages = _syncPages(tabs, tab, jump: jump);
+    return TabBarView(
+      controller: pages,
+      // An open task has swipes of its own, and no tabs above it.
+      physics: dayTaskOpen ? const NeverScrollableScrollPhysics() : null,
       children: [
-        // Both stay mounted under the other tabs and keep their place.
-        if (widget.text != null)
-          _KeptTab(
-            shown: tab == EventRoomTab.text,
-            child: PlanEmbeddedScope(
-              controller: _text,
-              child: PlanEmbeddedPanel(controller: _text),
-            ),
-          ),
-        if (day != null)
-          _KeptTab(
-            shown: tab == EventRoomTab.day,
-            child: PlanEmbeddedScope(
-              controller: day.controller,
-              child:
-                  day.controller.isOpen
-                      ? PlanEmbeddedPanel(controller: day.controller)
-                      : Builder(
-                        builder:
-                            (context) => day.builder(
-                              context,
-                              () => _selectTab(EventRoomTab.text),
-                            ),
-                      ),
-            ),
-          ),
-        // Mounted only while it shows: leaving it is what marks its
-        // requests as seen.
-        if (tab == EventRoomTab.requests)
-          NotificationListener<ScrollUpdateNotification>(
-            onNotification: (notification) {
-              // The list itself, not a row's own scrolling.
-              if (notification.depth == 0 &&
-                  notification.metrics.axis == Axis.vertical) {
-                _requestsOffset = notification.metrics.pixels;
-              }
-              return false;
-            },
-            child: GroupEventPrayerRequestsTab(
-              eventId: widget.eventId,
-              source: 'event_room_tab',
-              initialScrollOffset: _requestsOffset,
-            ),
-          ),
+        for (final (index, tab) in tabs.indexed)
+          // The text and the days stay mounted under the other tabs and keep
+          // their place. The requests do not: leaving them is what marks them
+          // as seen.
+          tab == EventRoomTab.requests
+              ? KeyedSubtree(key: ValueKey(tab), child: _buildRequests())
+              : _KeptTab(
+                key: ValueKey(tab),
+                position: pages.animation!,
+                index: index,
+                child: tab == EventRoomTab.text ? _buildText() : _buildDay(),
+              ),
       ],
     );
   }
+
+  Widget _buildText() => PlanEmbeddedScope(
+    controller: _text,
+    child: PlanEmbeddedPanel(controller: _text),
+  );
+
+  Widget _buildDay() {
+    final day = widget.day!;
+    return PlanEmbeddedScope(
+      controller: day.controller,
+      child:
+          day.controller.isOpen
+              ? PlanEmbeddedPanel(controller: day.controller)
+              : Builder(
+                builder:
+                    (context) => day.builder(
+                      context,
+                      () => _selectTab(EventRoomTab.text),
+                    ),
+              ),
+    );
+  }
+
+  Widget _buildRequests() => NotificationListener<ScrollUpdateNotification>(
+    onNotification: (notification) {
+      // The list itself, not a row's own scrolling.
+      if (notification.depth == 0 &&
+          notification.metrics.axis == Axis.vertical) {
+        _requestsOffset = notification.metrics.pixels;
+      }
+      return false;
+    },
+    child: GroupEventPrayerRequestsTab(
+      eventId: widget.eventId,
+      // Shown with the stream, or asked for.
+      source: _tab == null ? 'event_room_start' : 'event_room_tab',
+      initialScrollOffset: _requestsOffset,
+    ),
+  );
 }
 
-/// A tab that stays alive while another shows, taking no taps or frames.
-class _KeptTab extends StatelessWidget {
-  const _KeptTab({required this.shown, required this.child});
+/// A page that stays alive while another shows, taking no focus or frames
+/// once it is out of view.
+class _KeptTab extends StatefulWidget {
+  const _KeptTab({
+    super.key,
+    required this.position,
+    required this.index,
+    required this.child,
+  });
 
-  final bool shown;
+  /// Where the pages are, in tabs from the first.
+  final Animation<double> position;
+  final int index;
   final Widget child;
 
   @override
+  State<_KeptTab> createState() => _KeptTabState();
+}
+
+class _KeptTabState extends State<_KeptTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
-    return Offstage(
-      offstage: !shown,
-      child: TickerMode(
-        enabled: shown,
-        child: ExcludeFocus(excluding: !shown, child: child),
-      ),
+    super.build(context);
+    return AnimatedBuilder(
+      animation: widget.position,
+      builder: (context, child) {
+        final inView = (widget.position.value - widget.index).abs() < 1;
+        return TickerMode(
+          enabled: inView,
+          child: ExcludeFocus(excluding: !inView, child: child!),
+        );
+      },
+      child: widget.child,
     );
   }
 }

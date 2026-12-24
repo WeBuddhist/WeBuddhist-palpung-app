@@ -6270,9 +6270,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get connect_event_join_online => 'ऑनलाइन शामिल हों';
 
   @override
-  String event_room_day(int day) {
-    return 'दिन $day';
-  }
+  String get event_room_plan => 'योजना';
 
   @override
   String get event_room_day_empty => 'इस दिन कुछ नहीं है';

@@ -6187,9 +6187,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get connect_event_join_online => 'เข้าร่วมแบบออนไลน์';
 
   @override
-  String event_room_day(int day) {
-    return 'วันที่ $day';
-  }
+  String get event_room_plan => 'แผนการปฏิบัติ';
 
   @override
   String get event_room_day_empty => 'ไม่มีรายการในวันนี้';

@@ -6293,9 +6293,7 @@ class AppLocalizationsSi extends AppLocalizations {
   String get connect_event_join_online => 'මාර්ගගතව එක්වන්න';
 
   @override
-  String event_room_day(int day) {
-    return 'දින $day';
-  }
+  String get event_room_plan => 'සැලසුම';
 
   @override
   String get event_room_day_empty => 'මෙම දිනයේ කිසිවක් නැත';

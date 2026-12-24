@@ -2493,6 +2493,6 @@
   "onboarding_event_over": "此活动已结束。",
   "connect_event_join_in_person": "现场参加",
   "connect_event_join_online": "在线参加",
-  "event_room_day": "第 {day} 天",
+  "event_room_plan": "计划",
   "event_room_day_empty": "这一天没有内容"
 }

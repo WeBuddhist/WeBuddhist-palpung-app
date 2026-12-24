@@ -2752,6 +2752,6 @@
   "onboarding_event_over": "यह इवेंट समाप्त हो गया है।",
   "connect_event_join_in_person": "व्यक्तिगत रूप से शामिल हों",
   "connect_event_join_online": "ऑनलाइन शामिल हों",
-  "event_room_day": "दिन {day}",
+  "event_room_plan": "योजना",
   "event_room_day_empty": "इस दिन कुछ नहीं है"
 }

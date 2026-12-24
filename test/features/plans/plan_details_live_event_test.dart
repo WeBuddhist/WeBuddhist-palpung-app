@@ -15,7 +15,7 @@ import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_watch_store.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_tab_button.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_prayer_requests_tab.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
@@ -307,16 +307,26 @@ Future<void> _pumpLiveEventDetails(
 
 Finder _body() => find.textContaining('swift protector', findRichText: true);
 
-/// The day's list, even while the room's Day tab is not the one
+/// The day's list, even while the room's Plan tab is not the one
 /// showing: it stays mounted behind the prayer requests.
 ActivityList _activityList(WidgetTester tester) =>
     tester.widget<ActivityList>(find.byType(ActivityList, skipOffstage: false));
 
 /// The prayer requests tab, an icon beside the other tabs.
 final _requestsTab = find.descendant(
-  of: find.byType(EventTabButton),
+  of: find.byType(EventRoomTabPill),
   matching: find.byIcon(AppAssets.handsPraying),
 );
+
+/// The video starts on the prayer requests; the plan is a tab away.
+Future<void> _openPlan(WidgetTester tester) async {
+  await tester.tap(find.text('Plan'));
+  // The slide starts a frame after the tap.
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump();
+}
 
 // The pending stream shimmers forever, so settle for a fixed time instead.
 Future<void> _settle(WidgetTester tester) =>
@@ -339,6 +349,7 @@ void main() {
     // Joined online: the switch is there while the stream still loads.
     expect(find.byType(GroupEventModeSwitch), findsOneWidget);
     expect(find.text('Green Tara'), findsNothing);
+    await _openPlan(tester);
     expect(find.text('Tara of the day'), findsOneWidget);
     // Already practicing via the event, so no "Practice now".
     expect(find.text('Practice now'), findsNothing);
@@ -380,23 +391,19 @@ void main() {
     );
     await _settle(tester);
 
-    // Today has no chant to open, so the page starts on the day.
+    // Today has no chant to open. The video starts on the requests.
     expect(find.text('Text'), findsNothing);
-    expect(find.text('Tara of the day'), findsOneWidget);
-    expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
+    expect(find.text('Tara of the day'), findsNothing);
+    expect(_requestsTab, findsOneWidget);
     // Slim 40pt row, 4pt gap, then the 16:9 stream.
     expect(tester.getRect(find.byType(GroupEventLiveHeader)).top, 44);
 
-    await tester.tap(_requestsTab);
-    await _settle(tester);
-    expect(find.text('Tara of the day'), findsNothing);
     // They take all that is left under the stream and the tabs.
     final requests = tester.getRect(find.byType(GroupEventPrayerRequestsTab));
     expect(requests.bottom, 667);
     expect(requests.height, greaterThan(330));
 
-    await tester.tap(find.text('Day 1'));
-    await _settle(tester);
+    await _openPlan(tester);
     expect(find.text('Tara of the day'), findsOneWidget);
     expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
   });
@@ -406,6 +413,7 @@ void main() {
   ) async {
     await _pumpLiveEventDetails(tester, fetch: () async => Right(_liveEvent()));
     await _settle(tester);
+    await _openPlan(tester);
     final streamTop = tester.getRect(find.byType(GroupEventLiveHeader)).top;
 
     void scroll(ScrollDirection direction, {double pixels = 200}) {
@@ -837,7 +845,7 @@ void main() {
     expect(find.byType(GroupEventModeSwitch), findsNothing);
     expect(find.text('Tara Puja in the hall'), findsOneWidget);
     // One plan alone needs no tab to name it.
-    expect(find.text('Day 1'), findsNothing);
+    expect(find.text('Plan'), findsNothing);
     expect(find.text('Day 1 of 21'), findsOneWidget);
   });
 
@@ -926,6 +934,7 @@ void main() {
   ) async {
     final stream = Completer<Either<Failure, GroupEvent>>();
     await _pumpLiveEventDetails(tester, stream: stream);
+    await _openPlan(tester);
 
     await tester.tap(find.text('Tara of the day'));
     await _settle(tester);
@@ -950,6 +959,7 @@ void main() {
     tester,
   ) async {
     await _pumpLiveEventDetails(tester);
+    await _openPlan(tester);
 
     await tester.tap(find.text('Tara of the day'));
     await _settle(tester);
@@ -980,6 +990,7 @@ void main() {
       completion: threeMissed,
     );
     await _settle(tester);
+    await _openPlan(tester);
 
     expect(find.text('Day 1 of 21'), findsOneWidget);
     expect(find.byType(MissedDaysBadge), findsNothing);
@@ -1097,6 +1108,7 @@ void main() {
       tester,
     ) async {
       await _pumpLiveEventDetails(tester);
+      await _openPlan(tester);
 
       expect(await openedSubtaskIds(tester), ['sub-1']);
       await tester.pump(const Duration(seconds: 1));
@@ -1181,6 +1193,7 @@ void main() {
       expect(_requestsTab, findsOneWidget);
       // The recordings moved out of the shorts carousel (which hides itself
       // when it is handed no videos).
+      await _openPlan(tester);
       expect(_activityList(tester).videos, isEmpty);
 
       await openReplays(tester);

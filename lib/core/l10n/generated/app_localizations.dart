@@ -10777,11 +10777,11 @@ abstract class AppLocalizations {
   /// **'Join online'**
   String get connect_event_join_online;
 
-  /// Tab inside a joined event that shows a day's tasks: Day 9. Keep it very short.
+  /// Tab inside a joined event that shows the event's plan, day by day. Keep it very short.
   ///
   /// In en, this message translates to:
-  /// **'Day {day}'**
-  String event_room_day(int day);
+  /// **'Plan'**
+  String get event_room_plan;
 
   /// Inside a joined event, in place of the task list on a day that has no tasks
   ///

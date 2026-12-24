@@ -6301,9 +6301,7 @@ class AppLocalizationsMn extends AppLocalizations {
   String get connect_event_join_online => 'Онлайнаар нэгдэх';
 
   @override
-  String event_room_day(int day) {
-    return '$day-р өдөр';
-  }
+  String get event_room_plan => 'Төлөвлөгөө';
 
   @override
   String get event_room_day_empty => 'Энэ өдөр юу ч байхгүй';

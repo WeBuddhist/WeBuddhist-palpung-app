@@ -52,7 +52,6 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/add_of
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_ended_card.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_accumulator_member_lists.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_more_sheet.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_tab_button.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participants_drawer.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_participation_dialog.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/series_enrollment_provider.dart';
@@ -739,9 +738,10 @@ class _GroupEventDetailScreenState
         children: [
           for (var i = 0; i < tabs.length; i++) ...[
             if (i > 0) const SizedBox(width: 20),
-            EventTabButton(
+            _EventTabButton(
               label: _tabLabel(tabs[i]),
               selected: tabs[i] == selected,
+              isDark: isDark,
               onTap: () => setState(() => _selectedTab = tabs[i]),
             ),
           ],
@@ -2520,6 +2520,54 @@ class _EventSubTabButton extends StatelessWidget {
                 : (isDark ? AppColors.cardBorderDark : AppColors.grey300),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _EventTabButton extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _EventTabButton({
+    required this.label,
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = selected
+        ? (isDark ? AppColors.textPrimaryDark : AppColors.textPrimary)
+        : (isDark ? AppColors.textTertiaryDark : AppColors.textSecondary);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: textColor,
+                ),
+              ),
+            ),
+            Container(
+              height: 2,
+              color: selected ? textColor : Colors.transparent,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -14,7 +14,8 @@ class PlanEmbeddedController extends ChangeNotifier {
   PlanEmbeddedController({this.hostShowsHeader = false});
 
   /// The page shows the reader's buttons itself, in its tabs row, so the
-  /// hosted reader leaves out its close bar and sets [headerActions].
+  /// hosted reader leaves out its close bar and sets [headerActions]. A swipe
+  /// is then the page's, to change tabs; the arrows still change texts.
   final bool hostShowsHeader;
 
   /// The hosted reader's buttons while it is on screen, else null. Read at

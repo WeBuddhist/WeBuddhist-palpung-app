@@ -3720,14 +3720,9 @@
   "@connect_event_join_online": {
     "description": "Event page button: joins the event as someone following online and opens it at once"
   },
-  "event_room_day": "Day {day}",
-  "@event_room_day": {
-    "description": "Tab inside a joined event that shows a day's tasks: Day 9. Keep it very short.",
-    "placeholders": {
-      "day": {
-        "type": "int"
-      }
-    }
+  "event_room_plan": "Plan",
+  "@event_room_plan": {
+    "description": "Tab inside a joined event that shows the event's plan, day by day. Keep it very short."
   },
   "event_room_day_empty": "Nothing on this day",
   "@event_room_day_empty": {

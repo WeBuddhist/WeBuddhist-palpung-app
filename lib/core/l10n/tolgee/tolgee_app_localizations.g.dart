@@ -12408,11 +12408,10 @@ class TolgeeAppLocalizations extends AppLocalizations {
   );
 
   @override
-  String event_room_day(int day) => TolgeeBridge.format(
+  String get event_room_plan => TolgeeBridge.get(
     localeName,
-    'event_room_day',
-    <String, Object>{'day': day},
-    () => _fallback.event_room_day(day),
+    'event_room_plan',
+    () => _fallback.event_room_plan,
   );
 
   @override

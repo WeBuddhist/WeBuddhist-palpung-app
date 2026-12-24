@@ -6301,9 +6301,7 @@ class AppLocalizationsBo extends AppLocalizations {
   String get connect_event_join_online => 'དྲ་ཐོག་ཞུགས།';
 
   @override
-  String event_room_day(int day) {
-    return 'ཉིན་ $day';
-  }
+  String get event_room_plan => 'ཐུན་འཆར།';
 
   @override
   String get event_room_day_empty => 'ཉིན་འདིར་གང་ཡང་མི་འདུག';

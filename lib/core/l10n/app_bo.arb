@@ -2741,6 +2741,6 @@
   "onboarding_event_over": "བྱེད་སྒོ་འདི་མཇུག་བསྡུས་ཟིན།",
   "connect_event_join_in_person": "ངོ་བཅར་ཞུགས།",
   "connect_event_join_online": "དྲ་ཐོག་ཞུགས།",
-  "event_room_day": "ཉིན་ {day}",
+  "event_room_plan": "ཐུན་འཆར།",
   "event_room_day_empty": "ཉིན་འདིར་གང་ཡང་མི་འདུག"
 }

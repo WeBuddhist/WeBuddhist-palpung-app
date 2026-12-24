@@ -3506,6 +3506,6 @@
   "onboarding_event_over": "Questo evento è terminato.",
   "connect_event_join_in_person": "Partecipa di persona",
   "connect_event_join_online": "Partecipa online",
-  "event_room_day": "Giorno {day}",
+  "event_room_plan": "Piano",
   "event_room_day_empty": "Niente in questo giorno"
 }

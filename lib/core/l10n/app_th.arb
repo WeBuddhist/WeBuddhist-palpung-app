@@ -2137,6 +2137,6 @@
   "onboarding_event_over": "กิจกรรมนี้สิ้นสุดแล้ว",
   "connect_event_join_in_person": "เข้าร่วมแบบออนไซต์",
   "connect_event_join_online": "เข้าร่วมแบบออนไลน์",
-  "event_room_day": "วันที่ {day}",
+  "event_room_plan": "แผนการปฏิบัติ",
   "event_room_day_empty": "ไม่มีรายการในวันนี้"
 }

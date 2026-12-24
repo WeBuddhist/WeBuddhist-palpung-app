@@ -2735,6 +2735,6 @@
   "onboarding_event_over": "此活動已結束。",
   "connect_event_join_in_person": "現場參加",
   "connect_event_join_online": "線上參加",
-  "event_room_day": "第 {day} 天",
+  "event_room_plan": "計劃",
   "event_room_day_empty": "這一天沒有內容"
 }

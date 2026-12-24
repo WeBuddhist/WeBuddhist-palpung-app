@@ -2137,6 +2137,6 @@
   "onboarding_event_over": "ဤပွဲ ပြီးဆုံးသွားပါပြီ။",
   "connect_event_join_in_person": "ကိုယ်တိုင်တက်ရောက်ရန်",
   "connect_event_join_online": "အွန်လိုင်းမှ ပါဝင်ရန်",
-  "event_room_day": "ရက် {day}",
+  "event_room_plan": "သင်ခန်းစာအစီအစဉ်",
   "event_room_day_empty": "ဤရက်တွင် ဘာမျှမရှိပါ"
 }

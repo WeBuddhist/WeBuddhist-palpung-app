@@ -2752,6 +2752,6 @@
   "onboarding_event_over": "यो कार्यक्रम समाप्त भएको छ।",
   "connect_event_join_in_person": "प्रत्यक्ष सामेल हुनुहोस्",
   "connect_event_join_online": "अनलाइन सामेल हुनुहोस्",
-  "event_room_day": "दिन {day}",
+  "event_room_plan": "योजना",
   "event_room_day_empty": "यस दिन केही छैन"
 }

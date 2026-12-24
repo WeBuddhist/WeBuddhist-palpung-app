@@ -6254,9 +6254,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get connect_event_join_online => 'Tham gia trực tuyến';
 
   @override
-  String event_room_day(int day) {
-    return 'Ngày $day';
-  }
+  String get event_room_plan => 'Lộ trình';
 
   @override
   String get event_room_day_empty => 'Không có gì trong ngày này';

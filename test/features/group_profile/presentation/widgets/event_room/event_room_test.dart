@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
@@ -14,7 +15,7 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_event
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_watch_store.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_tab_button.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_not_started_card.dart';
@@ -161,7 +162,6 @@ Future<_Room> _pump(
               day:
                   withDay
                       ? EventRoomDay(
-                        number: 3,
                         controller: day,
                         builder:
                             (_, openText) => TextButton(
@@ -215,12 +215,12 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 Finder _tab(String label) => find.descendant(
-  of: find.byType(EventTabButton),
+  of: find.byType(EventRoomTabPill),
   matching: find.textContaining(label, findRichText: true),
 );
 
 final _requestsTab = find.descendant(
-  of: find.byType(EventTabButton),
+  of: find.byType(EventRoomTabPill),
   matching: find.byIcon(AppAssets.handsPraying),
 );
 
@@ -243,18 +243,28 @@ void main() {
     expect(find.byType(GroupEventLiveHeader), findsNothing);
     expect(_chantText, findsOneWidget);
     expect(_tab('Text'), findsOneWidget);
-    expect(_tab('Day 3'), findsOneWidget);
+    expect(_tab('Plan'), findsOneWidget);
     expect(_requestsTab, findsOneWidget);
     expect(room.live.state.isFollowing, isTrue);
   });
 
-  testWidgets('online starts in the video, the text under it held still', (
+  testWidgets('online starts in the video, over the prayer requests', (
     tester,
   ) async {
     final room = await _pump(tester, online: true, event: _event());
 
     expect(_switch(tester).mode, GroupEventMode.video);
     expect(_player(tester).muted, isFalse);
+    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
+    // The text is not even loaded until it is asked for.
+    expect(
+      find.textContaining('Om tare', findRichText: true, skipOffstage: false),
+      findsNothing,
+    );
+
+    // Under the video it is held still.
+    await tester.tap(_tab('Text'));
+    await _settle(tester);
     expect(_chantText, findsOneWidget);
     expect(room.live.state.isOff, isTrue);
 
@@ -283,11 +293,98 @@ void main() {
     expect(_player(tester).muted, isFalse);
   });
 
+  testWidgets('the video and the sound share a tab, reading has its own', (
+    tester,
+  ) async {
+    await _pump(tester, online: false, event: _event());
+    final requests = find.byType(GroupEventPrayerRequestsTab);
+    expect(_chantText, findsOneWidget);
+
+    await tester.tap(find.byIcon(AppAssets.monitorPlay));
+    await _settle(tester);
+    expect(requests, findsOneWidget);
+    expect(_chantText, findsNothing);
+
+    // Picked with the video, kept with the sound.
+    await tester.tap(_tab('Plan'));
+    await _settle(tester);
+    await tester.tap(find.byIcon(AppAssets.headphones));
+    await _settle(tester);
+    expect(find.text('The day list'), findsOneWidget);
+
+    await tester.tap(find.byIcon(AppAssets.bookOpenText));
+    await _settle(tester);
+    expect(_chantText, findsOneWidget);
+
+    await tester.tap(find.byIcon(AppAssets.headphones));
+    await _settle(tester);
+    expect(requests, findsOneWidget);
+  });
+
+  testWidgets('a swipe changes tabs and leaves the switch alone', (
+    tester,
+  ) async {
+    await _pump(tester, online: true, event: _event());
+    bool selected(Finder tab) =>
+        tester
+            .widget<EventRoomTabPill>(
+              find.ancestor(of: tab, matching: find.byType(EventRoomTabPill)),
+            )
+            .selected;
+    Future<void> swipe(double dx) async {
+      await tester.flingFrom(const Offset(195, 700), Offset(dx, 0), 1000);
+      await _settle(tester);
+      await _settle(tester);
+    }
+
+    await swipe(200);
+    expect(find.text('The day list'), findsOneWidget);
+    expect(selected(_tab('Plan')), isTrue);
+
+    await swipe(200);
+    expect(_chantText, findsOneWidget);
+    expect(selected(_tab('Text')), isTrue);
+    expect(_switch(tester).mode, GroupEventMode.video);
+
+    await swipe(-200);
+    await swipe(-200);
+    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
+    expect(_switch(tester).mode, GroupEventMode.video);
+  });
+
+  testWidgets('without prayer requests the video starts on the text', (
+    tester,
+  ) async {
+    await _pump(tester, online: true, event: _event(chat: false));
+    expect(_chantText, findsOneWidget);
+  });
+
+  testWidgets('no tab is taken for the requests while they may still come', (
+    tester,
+  ) async {
+    final answer = Completer<Either<Failure, GroupEvent>>();
+    await _pump(
+      tester,
+      online: true,
+      event: _event(),
+      fetch: () => answer.future,
+    );
+    // Those known already can be picked, none is.
+    expect(_tab('Text'), findsOneWidget);
+    expect(_tab('Plan'), findsOneWidget);
+    expect(_chantText, findsNothing);
+    expect(find.text('The day list'), findsNothing);
+
+    answer.complete(Right(_event()));
+    await _settle(tester);
+    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
+  });
+
   testWidgets('the text keeps its place under the other tabs', (tester) async {
     await _pump(tester, online: false, event: _event());
     final before = tester.element(_chantText);
 
-    await tester.tap(_tab('Day 3'));
+    await tester.tap(_tab('Plan'));
     await _settle(tester);
     expect(find.text('The day list'), findsOneWidget);
     expect(_chantText, findsNothing);
@@ -303,7 +400,7 @@ void main() {
     expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
 
     // A tap on today's chant in the day's list comes back here too.
-    await tester.tap(_tab('Day 3'));
+    await tester.tap(_tab('Plan'));
     await _settle(tester);
     await tester.tap(find.text('The day list'));
     await _settle(tester);
@@ -335,7 +432,7 @@ void main() {
     );
     expect(_switch(tester).modes, [GroupEventMode.video, GroupEventMode.audio]);
     expect(_switch(tester).mode, GroupEventMode.video);
-    expect(find.byType(EventTabButton), findsNothing);
+    expect(find.byType(EventRoomTabPill), findsNothing);
   });
 
   testWidgets('a day without a chant starts on the day', (tester) async {
@@ -352,7 +449,7 @@ void main() {
       text: false,
       textLoading: true,
     );
-    expect(find.byType(EventTabButton), findsNothing);
+    expect(find.byType(EventRoomTabPill), findsNothing);
     expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
     expect(find.text('The day list'), findsNothing);
   });
@@ -375,7 +472,7 @@ void main() {
       ),
     );
     expect(find.byType(GroupEventNotStartedCard), findsOneWidget);
-    expect(_chantText, findsOneWidget);
+    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
   });
 
   testWidgets('a stream that starts late reaches someone reading', (

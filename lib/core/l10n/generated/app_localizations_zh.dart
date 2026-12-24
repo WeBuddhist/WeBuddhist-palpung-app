@@ -5958,9 +5958,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connect_event_join_online => '線上參加';
 
   @override
-  String event_room_day(int day) {
-    return '第 $day 天';
-  }
+  String get event_room_plan => '計劃';
 
   @override
   String get event_room_day_empty => '這一天沒有內容';
@@ -11794,9 +11792,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connect_event_join_online => '在线参加';
 
   @override
-  String event_room_day(int day) {
-    return '第 $day 天';
-  }
+  String get event_room_plan => '计划';
 
   @override
   String get event_room_day_empty => '这一天没有内容';

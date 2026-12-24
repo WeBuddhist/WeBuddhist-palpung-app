@@ -3372,6 +3372,6 @@
   "onboarding_event_over": "हा कार्यक्रम संपला आहे.",
   "connect_event_join_in_person": "प्रत्यक्ष सामील व्हा",
   "connect_event_join_online": "ऑनलाइन सामील व्हा",
-  "event_room_day": "दिवस {day}",
+  "event_room_plan": "योजना",
   "event_room_day_empty": "या दिवशी काही नाही"
 }

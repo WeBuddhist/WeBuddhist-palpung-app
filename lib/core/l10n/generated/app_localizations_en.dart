@@ -6228,9 +6228,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connect_event_join_online => 'Join online';
 
   @override
-  String event_room_day(int day) {
-    return 'Day $day';
-  }
+  String get event_room_plan => 'Plan';
 
   @override
   String get event_room_day_empty => 'Nothing on this day';

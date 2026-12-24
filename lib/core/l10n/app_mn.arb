@@ -2752,6 +2752,6 @@
   "onboarding_event_over": "Энэ арга хэмжээ дууссан.",
   "connect_event_join_in_person": "Биечлэн нэгдэх",
   "connect_event_join_online": "Онлайнаар нэгдэх",
-  "event_room_day": "{day}-р өдөр",
+  "event_room_plan": "Төлөвлөгөө",
   "event_room_day_empty": "Энэ өдөр юу ч байхгүй"
 }

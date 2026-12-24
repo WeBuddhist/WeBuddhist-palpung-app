@@ -328,7 +328,6 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
       day: !roomShowsDays
           ? null
           : EventRoomDay(
-              number: selectedDay,
               controller: _embedded,
               builder: (context, openText) => Column(
                 children: [

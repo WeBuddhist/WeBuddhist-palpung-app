@@ -42,16 +42,9 @@ class EventRoomText {
   }
 }
 
-/// An event room's Day tab: a plan's days and the selected day's tasks.
+/// An event room's Plan tab: a plan's days and the selected day's tasks.
 class EventRoomDay {
-  const EventRoomDay({
-    required this.number,
-    required this.controller,
-    required this.builder,
-  });
-
-  /// The selected day, for the tab's name.
-  final int number;
+  const EventRoomDay({required this.controller, required this.builder});
 
   /// Hosts a task opened from the list, in the tab itself.
   final PlanEmbeddedController controller;
