@@ -483,9 +483,10 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await _settle(tester);
     }
-    // The chant is found, and is all there is.
+    // The chant is found. The event has a plan, so its tab stays, however
+    // little the plan holds.
     expect(find.text('Text'), findsOneWidget);
-    expect(find.text('Plan'), findsNothing);
+    expect(find.text('Plan'), findsOneWidget);
     expect(completed, isEmpty);
   });
 

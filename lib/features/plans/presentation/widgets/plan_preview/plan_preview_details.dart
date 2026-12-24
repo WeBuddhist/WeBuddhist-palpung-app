@@ -306,7 +306,6 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
       settled: dayAsync.hasValue || dayAsync.hasError,
       planId: widget.plan.id,
       dayNumber: _roomDay,
-      totalDays: widget.plan.totalDays,
       planLanguage: language,
       eventId: eventId,
       liveTextId: widget.liveTextId,
@@ -325,32 +324,30 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
       dayHasBegun: _dayHasBegun,
       text: roomText,
       textLoading: roomTextLoading,
-      day: !roomShowsDays
-          ? null
-          : EventRoomDay(
-              controller: _embedded,
-              builder: (context, openText) => Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 12),
-                          _buildDayCarouselSection(language),
-                          _buildDayContentSection(
-                            context,
-                            language,
-                            openRoomText: openText,
-                          ),
-                        ],
-                      ),
+      day: EventRoomDay(
+        controller: _embedded,
+        builder: (context, openText) => Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    _buildDayCarouselSection(language),
+                    _buildDayContentSection(
+                      context,
+                      language,
+                      openRoomText: openText,
                     ),
-                  ),
-                  if (canAdd) _buildBottomButton(context, isGuest),
-                ],
+                  ],
+                ),
               ),
             ),
+            if (canAdd) _buildBottomButton(context, isGuest),
+          ],
+        ),
+      ),
     );
   }
 

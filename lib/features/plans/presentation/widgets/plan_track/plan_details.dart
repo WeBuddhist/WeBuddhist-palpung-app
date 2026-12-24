@@ -295,7 +295,6 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
       settled: dayAsync.hasValue || dayAsync.hasError,
       planId: widget.plan.id,
       dayNumber: widget.selectedDay,
-      totalDays: widget.plan.totalDays,
       planLanguage: language,
       eventId: eventId,
       liveTextId: widget.liveTextId,
@@ -314,32 +313,30 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
       dayHasBegun: _dayHasBegun,
       text: roomText,
       textLoading: roomTextLoading,
-      day: !roomShowsDays
-          ? null
-          : EventRoomDay(
-              controller: _embedded,
-              builder: (context, openText) => Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 12),
-                          _buildDayCarouselSection(language),
-                          _buildDayContentSection(
-                            context,
-                            language,
-                            openRoomText: openText,
-                          ),
-                        ],
-                      ),
+      day: EventRoomDay(
+        controller: _embedded,
+        builder: (context, openText) => Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    _buildDayCarouselSection(language),
+                    _buildDayContentSection(
+                      context,
+                      language,
+                      openRoomText: openText,
                     ),
-                  ),
-                  _buildStartReadingButton(context, context.l10n),
-                ],
+                  ],
+                ),
               ),
             ),
+            _buildStartReadingButton(context, context.l10n),
+          ],
+        ),
+      ),
     );
   }
 
