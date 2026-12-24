@@ -3368,5 +3368,6 @@
   "onboarding_choose_another_event": "दुसरा कार्यक्रम निवडा",
   "onboarding_event_over": "हा कार्यक्रम संपला आहे.",
   "event_room_plan": "योजना",
+  "event_room_chants_missing": "काही पठणे लोड करता आली नाहीत",
   "event_room_day_empty": "या दिवशी काही नाही"
 }

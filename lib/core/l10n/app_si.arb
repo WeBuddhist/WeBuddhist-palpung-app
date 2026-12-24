@@ -3429,5 +3429,6 @@
   "onboarding_choose_another_event": "වෙනත් වැඩසටහනක් තෝරන්න",
   "onboarding_event_over": "මෙම වැඩසටහන අවසන් වී ඇත.",
   "event_room_plan": "සැලසුම",
+  "event_room_chants_missing": "සමහර සජ්ඣායනා පූරණය කළ නොහැකි විය",
   "event_room_day_empty": "මෙම දිනයේ කිසිවක් නැත"
 }

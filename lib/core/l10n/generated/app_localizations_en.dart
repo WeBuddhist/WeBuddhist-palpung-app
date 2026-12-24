@@ -6210,5 +6210,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get event_room_plan => 'Plan';
 
   @override
+  String get event_room_chants_missing => 'Some chants couldn\'t be loaded';
+
+  @override
   String get event_room_day_empty => 'Nothing on this day';
 }

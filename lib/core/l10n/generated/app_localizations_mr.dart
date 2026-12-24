@@ -6257,5 +6257,8 @@ class AppLocalizationsMr extends AppLocalizations {
   String get event_room_plan => 'योजना';
 
   @override
+  String get event_room_chants_missing => 'काही पठणे लोड करता आली नाहीत';
+
+  @override
   String get event_room_day_empty => 'या दिवशी काही नाही';
 }

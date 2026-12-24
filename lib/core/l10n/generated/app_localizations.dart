@@ -10741,6 +10741,12 @@ abstract class AppLocalizations {
   /// **'Plan'**
   String get event_room_plan;
 
+  /// Message, with a Retry button, when one or more of an event's chant collections did not load
+  ///
+  /// In en, this message translates to:
+  /// **'Some chants couldn\'t be loaded'**
+  String get event_room_chants_missing;
+
   /// Inside a joined event, in place of the task list on a day that has no tasks
   ///
   /// In en, this message translates to:

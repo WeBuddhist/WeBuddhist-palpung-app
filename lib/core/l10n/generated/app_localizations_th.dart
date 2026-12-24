@@ -6169,5 +6169,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get event_room_plan => 'แผนการปฏิบัติ';
 
   @override
+  String get event_room_chants_missing => 'ไม่สามารถโหลดบทสวดบางบทได้';
+
+  @override
   String get event_room_day_empty => 'ไม่มีรายการในวันนี้';
 }

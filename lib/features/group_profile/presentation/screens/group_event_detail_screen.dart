@@ -41,7 +41,6 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_event
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_accumulator_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_post_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
-import 'package:flutter_pecha/features/group_profile/domain/entities/group_practice.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_manage_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_collection_entry.dart';
@@ -735,10 +734,12 @@ class _GroupEventDetailScreenState
   /// plan's day list, previews the plan when the event has no series, or
   /// opens its recitation collections, or only its stream, when it has
   /// neither. It opens on what the person last chose (see [eventStartMode]).
+  /// [evenIfMissing] as for [_openCollections].
   Future<bool> _enterPuja(
     GroupEvent event, {
     String? liveTextId,
     String? liveSegmentId,
+    bool evenIfMissing = false,
   }) async {
     if (_isOpeningPuja) return false;
     final seriesId = event.series?.id ?? event.seriesId;
@@ -786,7 +787,12 @@ class _GroupEventDetailScreenState
         entered = true;
       } else {
         target = GroupEventLiveTarget.collection;
-        entered = await _openCollections(event, online: showLiveStream);
+        entered = await _openCollections(
+          event,
+          online: showLiveStream,
+          evenIfMissing: evenIfMissing,
+          retry: () => _enterPuja(event, evenIfMissing: true),
+        );
       }
       // Only an opened practice counts; a missing plan or a failed series
       // enrollment leaves the user here.
@@ -807,7 +813,11 @@ class _GroupEventDetailScreenState
   /// Opens the event's plan read-only, before joining: no series
   /// enrollment, no participation saved. [online] picks the layout with the
   /// live stream on top. Needs a login like practising does.
-  Future<void> _explorePuja(GroupEvent event, {required bool online}) async {
+  Future<void> _explorePuja(
+    GroupEvent event, {
+    required bool online,
+    bool evenIfMissing = false,
+  }) async {
     if (_isOpeningPuja) return;
     final seriesId = event.series?.id ?? event.seriesId;
     final planId = event.plan?.id ?? event.planId;
@@ -836,7 +846,14 @@ class _GroupEventDetailScreenState
           readOnly: true,
         );
       } else {
-        await _openCollections(event, online: online, readOnly: true);
+        await _openCollections(
+          event,
+          online: online,
+          readOnly: true,
+          evenIfMissing: evenIfMissing,
+          retry:
+              () => _explorePuja(event, online: online, evenIfMissing: true),
+        );
       }
     } finally {
       if (mounted) setState(() => _isOpeningPuja = false);
@@ -905,20 +922,31 @@ class _GroupEventDetailScreenState
 
   /// Opens the event's recitation collections in the reader, every text on
   /// one page, in the event's room. [readOnly] records no completions.
+  ///
+  /// When some do not load it stays here and offers [retry]. That one opens
+  /// [evenIfMissing], with the others: a collection that never loads must not
+  /// keep anyone out of the event.
   Future<bool> _openCollections(
     GroupEvent event, {
     required bool online,
+    required VoidCallback retry,
     bool readOnly = false,
+    bool evenIfMissing = false,
   }) async {
     final container = ProviderScope.containerOf(context, listen: false);
-    final List<GroupRecitationCollection> collections;
-    try {
-      collections = await loadEventCollections(container, event);
-    } catch (_) {
-      if (mounted) _showError(context.l10n.something_went_wrong);
-      return false;
-    }
+    final (:collections, :missing) = await loadEventCollections(
+      container,
+      event,
+    );
     if (!mounted) return false;
+    if (missing) {
+      final stay = collections.isEmpty || !evenIfMissing;
+      _showError(
+        context.l10n.event_room_chants_missing,
+        retry: stay ? retry : null,
+      );
+      if (stay) return false;
+    }
     if (collections.isEmpty) {
       _showError(context.l10n.notFound);
       return false;
@@ -1189,10 +1217,26 @@ class _GroupEventDetailScreenState
         );
   }
 
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
-    );
+  void _showError(String message, {VoidCallback? retry}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+          persist: false,
+          action:
+              retry == null
+                  ? null
+                  : SnackBarAction(
+                    label: context.l10n.retry,
+                    textColor: Colors.white,
+                    onPressed: () {
+                      if (mounted) retry();
+                    },
+                  ),
+        ),
+      );
   }
 }
 
