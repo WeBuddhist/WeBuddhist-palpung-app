@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_pecha/features/reader/presentation/style/reader_chinese_scripts.dart';
+import 'package:flutter_pecha/features/reader/presentation/utils/reader_toc_titles.dart';
 
 /// A section of the page's table of contents: the innermost titled heading
 /// over a run of verses, or a text's title when it has none.
@@ -18,6 +19,10 @@ class ReaderPageSection {
   /// a section known only from the loaded pages.
   final String? segmentId;
 
+  /// The original's title, when both languages show and [title] is the
+  /// translation's.
+  final ReaderTitle? original;
+
   const ReaderPageSection({
     required this.source,
     required this.id,
@@ -25,6 +30,7 @@ class ReaderPageSection {
     required this.language,
     required this.entryIndex,
     this.segmentId,
+    this.original,
   });
 
   bool get isOnPage => entryIndex >= 0;
@@ -39,11 +45,12 @@ class ReaderPageSection {
       other.title == title &&
       other.language == language &&
       other.entryIndex == entryIndex &&
-      other.segmentId == segmentId;
+      other.segmentId == segmentId &&
+      other.original == original;
 
   @override
   int get hashCode =>
-      Object.hash(source, id, title, language, entryIndex, segmentId);
+      Object.hash(source, id, title, language, entryIndex, segmentId, original);
 }
 
 /// A text of the page as the navigator lists it, with its sections nested.
@@ -63,6 +70,9 @@ class ReaderPageText {
   /// The text's start is not on the page and no verse is known to load it
   /// by (no heading opens the text): its first page is loaded instead.
   final bool startsBeforePage;
+
+  /// As [ReaderPageSection.original].
+  final ReaderTitle? original;
   final List<ReaderPageSection> sections = [];
 
   ReaderPageText({
@@ -73,6 +83,7 @@ class ReaderPageText {
     required this.titleSectionId,
     this.startSegmentId,
     this.startsBeforePage = false,
+    this.original,
   });
 
   /// The text as a place to go to: its start.
@@ -83,6 +94,7 @@ class ReaderPageText {
     language: language,
     entryIndex: startSegmentId == null && !startsBeforePage ? entryIndex : -1,
     segmentId: startSegmentId,
+    original: original,
   );
 
   @override
@@ -94,6 +106,7 @@ class ReaderPageText {
       other.entryIndex == entryIndex &&
       other.startSegmentId == startSegmentId &&
       other.startsBeforePage == startsBeforePage &&
+      other.original == original &&
       listEquals(other.sections, sections);
 
   @override
@@ -104,6 +117,7 @@ class ReaderPageText {
     entryIndex,
     startSegmentId,
     startsBeforePage,
+    original,
     Object.hashAll(sections),
   );
 }
@@ -127,6 +141,11 @@ class ReaderSheetSection {
   /// Whether the text the row belongs to is Simplified Chinese.
   final ReaderChineseScripts chinese;
 
+  /// The original's titles of [group] and [text], as
+  /// [ReaderPageSection.original].
+  final ReaderTitle? groupOriginal;
+  final ReaderTitle? textOriginal;
+
   const ReaderSheetSection({
     required this.section,
     required this.numeralLanguage,
@@ -137,12 +156,16 @@ class ReaderSheetSection {
     this.isText = false,
     this.collection,
     this.chinese = ReaderChineseScripts.none,
+    this.groupOriginal,
+    this.textOriginal,
   });
 
   @override
   bool operator ==(Object other) =>
       other is ReaderSheetSection &&
       other.chinese == chinese &&
+      other.groupOriginal == groupOriginal &&
+      other.textOriginal == textOriginal &&
       other.section == section &&
       other.numeralLanguage == numeralLanguage &&
       other.group == group &&
@@ -163,6 +186,8 @@ class ReaderSheetSection {
     isText,
     collection,
     chinese,
+    groupOriginal,
+    textOriginal,
   );
 }
 

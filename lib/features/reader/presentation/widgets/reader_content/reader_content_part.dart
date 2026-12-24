@@ -610,7 +610,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     final texts = <ReaderPageText>[];
     final sectionIndexByKey = <String, int>{};
     // The heading each section sits under in the sheet, by section key.
-    final groups = <String, (String, String)>{};
+    final groups = <String, _GroupTitle>{};
     // Headings drawn so far, by the source and entry they were drawn at.
     final drawn = <String, (int, int)>{};
     // The original's heading in effect at each depth.
@@ -624,6 +624,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       String language,
       int entry, {
       String? segmentId,
+      ReaderTitle? original,
     }) => sectionIndexByKey.putIfAbsent('$source:$id', () {
       sections.add(
         ReaderPageSection(
@@ -633,6 +634,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
           language: language,
           entryIndex: entry,
           segmentId: segmentId,
+          original: original,
         ),
       );
       return sections.length - 1;
@@ -670,6 +672,8 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       final String titleSectionId;
       final String title;
       final String titleLanguage;
+      // The text's title in the original, over the translation's in the sheet.
+      ReaderTitle? ownTitle = _originalTextTitle(view);
       if (outline != null) {
         final opens =
             opening != null && opening.opensText && opening.depth == 0;
@@ -685,6 +689,9 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
         final heading = items.isEmpty ? null : items.first.section;
         final titled = heading != null && (heading.title?.isNotEmpty ?? false);
         titleSectionId = titled ? heading.id : _textSectionId;
+        if (titled) {
+          ownTitle = _ownHeading(view, heading.titles, heading.title);
+        }
         (title, titleLanguage) =
             titled
                 ? _textRowTitle(view, _headingText(view, heading), (
@@ -696,9 +703,14 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       final startUnloaded = !_isCollapsed && view.state.hasPreviousPage;
       final opensFromHeading =
           startUnloaded && opening != null && opening.opensText;
+      final titleOriginal = _originalAbove(view, (
+        title,
+        titleLanguage,
+      ), ownTitle);
       final text = ReaderPageText(
         source: view.index,
         title: title,
+        original: titleOriginal,
         language: titleLanguage,
         entryIndex: entries.length,
         titleSectionId: titleSectionId,
@@ -719,6 +731,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
         textTitle,
         textLanguage,
         view.state.hasPreviousPage ? -1 : entries.length,
+        original: _originalAbove(view, (
+          textTitle,
+          textLanguage,
+        ), _originalTextTitle(view)),
       );
       // Verses before the first heading belong to the text itself, ahead of
       // its headings.
@@ -737,6 +753,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
           sectionLanguage,
           -1,
           segmentId: section.segmentId,
+          original:
+              section.id == titleSectionId
+                  ? titleOriginal
+                  : _outlineOriginal(view, section),
         );
       }
       // Headings that only group sections ("AFTER THE PUJA") head them in
@@ -746,7 +766,12 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
         outlined,
         textHeadingId: titleSectionId,
       ).forEach((id, group) {
-        groups['${view.index}:$id'] = _outlineTitle(view, group);
+        final (title, language) = _outlineTitle(view, group);
+        groups['${view.index}:$id'] = (
+          title: title,
+          language: language,
+          original: _outlineOriginal(view, group),
+        );
       });
       // Where each heading and verse of this source sits in the list.
       final headerEntry = <String, int>{};
@@ -760,6 +785,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
         add(_Entry.title(view.index), textSection());
       }
       FlattenedItem? previous;
+      // The original's headings the next verse's may translate: those right
+      // over it and, once their translated titles are known, open ones the
+      // translation has not opened yet.
+      final over = <FlattenedItem>[];
       for (final item in items) {
         if (item.isHeader) {
           final section = item.section!;
@@ -770,6 +799,9 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
             open.add(item);
           }
           open.add(item);
+          over
+            ..removeWhere((heading) => !open.contains(heading))
+            ..add(item);
           if (!view.translationHeadings) {
             drawn[section.id] = (view.index, entries.length);
           }
@@ -811,6 +843,14 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
                     enclosing.last.section.title ?? '',
                     view.dualSettings.secondary.languageCode,
                     entries.length,
+                    original: _originalAbove(
+                      view,
+                      (
+                        enclosing.last.section.title ?? '',
+                        view.dualSettings.secondary.languageCode,
+                      ),
+                      _originalsOf(view, enclosing, {...open}).last?.title,
+                    ),
                   );
         } else {
           Section? heading;
@@ -835,13 +875,38 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
               headingTitle,
               headingLanguage,
               at != null && at.$1 == view.index ? at.$2 : entries.length,
+              original:
+                  heading.id == titleSectionId
+                      ? titleOriginal
+                      : _originalAbove(
+                        view,
+                        (headingTitle, headingLanguage),
+                        _ownHeading(view, heading.titles, heading.title),
+                      ),
             );
           }
         }
+        final originals =
+            headings.isEmpty
+                ? const <({FlattenedItem heading, ReaderTitle title})?>[]
+                : _originalsOf(view, headings, over);
         add(
-          _Entry.item(view.index, item, previous, headings: headings),
+          _Entry.item(
+            view.index,
+            item,
+            previous,
+            headings: headings,
+            originals: [for (final original in originals) original?.title],
+          ),
           sectionIndex,
         );
+        if (view.translationTitles.isEmpty) {
+          over.clear();
+        } else {
+          for (final original in originals) {
+            over.remove(original?.heading);
+          }
+        }
         previous = item;
       }
       // A section is on the page once the verse it opens at is: it goes
@@ -862,6 +927,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
           language: placed.language,
           entryIndex: at,
           segmentId: placed.segmentId,
+          original: placed.original,
         );
       }
     }
@@ -948,6 +1014,85 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     );
     final (text, language) = _inScript(view, (title.title, title.language));
     return (title: text, language: language);
+  }
+
+  /// A heading's title in the original's own language ([titles], or [title]
+  /// when it names no languages), in the script the original is shown in;
+  /// null when it has none.
+  ReaderTitle? _ownHeading(
+    _SourceView view,
+    Map<String, String> titles,
+    String? title,
+  ) {
+    final language = view.outline?.language ?? view.language;
+    String? own = titles.isEmpty ? title : null;
+    for (final entry in titles.entries) {
+      if (entry.value.isNotEmpty &&
+          entry.key.trim().toLowerCase() == language.trim().toLowerCase()) {
+        own = entry.value;
+        break;
+      }
+    }
+    if (own == null || own.isEmpty) return null;
+    final (text, font) = _inScript(view, (own, language));
+    return (title: text, language: font);
+  }
+
+  /// The [original] title to list above the [shown] one while both languages
+  /// show (see [readerOriginalAbove]).
+  ReaderTitle? _originalAbove(
+    _SourceView view,
+    (String, String) shown,
+    ReaderTitle? original,
+  ) => readerOriginalAbove(
+    shown: (title: shown.$1, language: shown.$2),
+    original: original,
+    translationLanguage:
+        view.secondaryActive && view.showOriginal
+            ? view.dualSettings.secondary.languageCode
+            : null,
+  );
+
+  /// The original's title above [_outlineTitle]'s.
+  ReaderTitle? _outlineOriginal(
+    _SourceView view,
+    TextOutlineSection section,
+  ) => _originalAbove(
+    view,
+    _outlineTitle(view, section),
+    _ownHeading(view, section.titles, null),
+  );
+
+  /// The original's heading for each of the translation's [headings] over a
+  /// verse, out of [items], and its title; null where it has none.
+  List<({FlattenedItem heading, ReaderTitle title})?> _originalsOf(
+    _SourceView view,
+    List<SecondaryHeading> headings,
+    Iterable<FlattenedItem> items,
+  ) {
+    final sections = [
+      for (final item in items)
+        if (_ownHeading(view, item.section!.titles, item.section!.title)
+            case final title?)
+          (heading: item, title: title),
+    ];
+    return [
+      for (final at in pairHeadingsOverVerse(
+        headings: [
+          for (final heading in headings)
+            (depth: heading.depth, title: heading.section.title ?? ''),
+        ],
+        originals: [
+          for (final own in sections)
+            (
+              depth: own.heading.depth,
+              translation: view.translationTitles[own.heading.section!.id],
+            ),
+        ],
+        titlesKnown: view.translationTitles.isNotEmpty,
+      ))
+        at == null ? null : sections[at],
+    ];
   }
 
   /// A heading's title in the shown translation's language, or null when
@@ -1080,13 +1225,15 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
             // loading it when the page was opened further in.
             section: isText ? text.start : section,
             numeralLanguage: _numeralLanguage(views[section.source]),
-            group: layout.groups[section.key]?.$1,
-            groupLanguage: layout.groups[section.key]?.$2,
+            group: layout.groups[section.key]?.title,
+            groupLanguage: layout.groups[section.key]?.language,
             text: named ? null : text.title,
             textLanguage: named ? null : text.language,
             isText: severalTexts && isText,
             collection: collection,
             chinese: chinese,
+            groupOriginal: layout.groups[section.key]?.original,
+            textOriginal: named ? null : text.original,
           ),
         );
       }
@@ -3837,6 +3984,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
           item: entry.item!,
           previousItem: entry.previous,
           headings: entry.headings,
+          originals: entry.originals,
           liveSegmentId: liveSegmentId,
         );
     }
@@ -3849,6 +3997,8 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     // The translation's headings to draw above this verse, when its own
     // headings stand in for the original's (then empty items in the list).
     List<SecondaryHeading> headings = const [],
+    // The original's title for each of those, where it has one.
+    List<ReaderTitle?> originals = const [],
     String? liveSegmentId,
   }) {
     final state = view.state;
@@ -3865,8 +4015,9 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
           return const SizedBox.shrink();
         }
         final place = _sectionPlaces[(view.index, section.id)];
-        // The text's title: the original's, in its script, with the
-        // translation's once under it.
+        // The original's title, in its script, with the translation's once
+        // under it.
+        final own = _ownHeading(view, section.titles, section.title);
         final String title;
         final String headingLanguage;
         String? translation;
@@ -3881,6 +4032,16 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
             translation:
                 _translatedHeading(view, section.id, section.titles) ??
                 _translatedTextTitle(view),
+            showOriginal: _showsOriginal(view),
+          );
+          title = pair.title;
+          headingLanguage = pair.language;
+          translation = pair.translation;
+          translationLanguage = pair.translationLanguage;
+        } else if (own != null) {
+          final pair = readerTitlePair(
+            original: own,
+            translation: _translatedHeading(view, section.id, section.titles),
             showOriginal: _showsOriginal(view),
           );
           title = pair.title;
@@ -3953,10 +4114,27 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
                       ? _sectionPlacesByVerse[(view.index, segment.segmentId)]
                       : null),
           ];
-          // The heading over the text's first verse names the text: the
-          // original's title, in its script, with this one once under it.
+          // Each heading under the original's title for it, in its script.
+          // The one over the text's first verse names the text, but not on a
+          // page that opens further in.
+          final pairs = [
+            for (final (i, heading) in headings.indexed)
+              if ((heading.section.title, originals.elementAtOrNull(i))
+                  case (final title?, final original?) when title.isNotEmpty)
+                readerTitlePair(
+                  original: original,
+                  translation: (
+                    title: title,
+                    language: secondarySlot.languageCode,
+                  ),
+                  showOriginal: _showsOriginal(view),
+                )
+              else
+                null,
+          ];
           final textTitle =
               segment.segmentId == state.content?.firstSegmentId &&
+                      !state.hasPreviousPage &&
                       headings.first.depth == 0
                   ? readerTitlePair(
                     original: _originalTextTitle(view),
@@ -3970,6 +4148,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
                     showOriginal: _showsOriginal(view),
                   )
                   : null;
+          if (textTitle != null) pairs[0] = textTitle;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -3982,16 +4161,13 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
                     ))
                   SectionHeader(
                     section:
-                        i == 0 && textTitle != null
-                            ? headings[i].section.copyWith(
-                              title: textTitle.title,
-                            )
-                            : headings[i].section,
+                        pairs[i] == null
+                            ? headings[i].section
+                            : headings[i].section.copyWith(
+                              title: pairs[i]!.title,
+                            ),
                     depth: headings[i].depth,
-                    language:
-                        i == 0 && textTitle != null
-                            ? textTitle.language
-                            : secondarySlot.languageCode,
+                    language: pairs[i]?.language ?? secondarySlot.languageCode,
                     // Like the original's: a nested heading after lines.
                     showDivider: i == 0 && headings[i].depth > 0 && !firstVerse,
                     place: places[i],
@@ -4001,9 +4177,8 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
                       headings[i].section.id,
                       places[i],
                     ),
-                    translation: i == 0 ? textTitle?.translation : null,
-                    translationLanguage:
-                        i == 0 ? textTitle?.translationLanguage : null,
+                    translation: pairs[i]?.translation,
+                    translationLanguage: pairs[i]?.translationLanguage,
                   ),
               verse,
             ],
@@ -4091,39 +4266,50 @@ class _Entry {
   /// The translation's headings drawn above this verse.
   final List<SecondaryHeading> headings;
 
+  /// The original's title for each of [headings], null where it has none.
+  final List<ReaderTitle?> originals;
+
   const _Entry.item(
     this.source,
     this.item,
     this.previous, {
     this.headings = const [],
+    this.originals = const [],
   }) : kind = _EntryKind.item;
   const _Entry.title(this.source)
     : kind = _EntryKind.title,
       item = null,
       previous = null,
-      headings = const [];
+      headings = const [],
+      originals = const [];
   const _Entry.divider(this.source)
     : kind = _EntryKind.divider,
       item = null,
       previous = null,
-      headings = const [];
+      headings = const [],
+      originals = const [];
   const _Entry.error(this.source)
     : kind = _EntryKind.error,
       item = null,
       previous = null,
-      headings = const [];
+      headings = const [],
+      originals = const [];
   const _Entry.footer()
     : kind = _EntryKind.footer,
       source = 0,
       item = null,
       previous = null,
-      headings = const [];
+      headings = const [],
+      originals = const [];
 }
 
 /// The list and its table of contents, as built from the started sources.
 /// The live round as a heading shows it, and the section it belongs to.
 typedef _LiveRoundMark =
     ({int source, String sectionId, ReaderSectionPlace? place, String label});
+
+/// A group heading of the sheet; [original] as [ReaderPageSection.original].
+typedef _GroupTitle = ({String title, String language, ReaderTitle? original});
 
 class _PageLayout {
   final List<_Entry> entries;
@@ -4133,9 +4319,8 @@ class _PageLayout {
   /// Each entry's section, -1 for one past the last section.
   final List<int> sectionOfEntry;
 
-  /// The group heading over a section in the sheet, and its language, by
-  /// the section's key.
-  final Map<String, (String, String)> groups;
+  /// The group heading over a section in the sheet, by the section's key.
+  final Map<String, _GroupTitle> groups;
 
   const _PageLayout({
     required this.entries,

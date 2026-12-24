@@ -18,6 +18,8 @@ import 'package:flutter_pecha/features/reader/presentation/widgets/reader_conten
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_sections_pill.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/reader_sections_sheet.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_content/segment_item.dart';
+import 'package:flutter_pecha/features/reader/presentation/widgets/reader_settings/reader_languages_sheet.dart';
+import 'package:flutter_pecha/features/reader/presentation/widgets/reader_settings/reader_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/crawler.dart';
@@ -64,6 +66,47 @@ void main() {
         );
       }
     }
+
+    // With a translation on, each section's title is in both languages, the
+    // original first; checked before the taps below change the languages.
+    await openText();
+    await wait(tester, 2);
+    await tapIt(tester, find.byTooltip('Languages'), settle: 2);
+    final translation = find.descendant(
+      of: find.byType(ReaderLanguagesSheet),
+      matching: find.byType(ReaderSheetSwitch),
+    );
+    await tapIt(tester, translation.last, settle: 3);
+    await shot('crawl-reader-translation');
+    Navigator.of(tester.element(find.byType(ReaderLanguagesSheet))).pop();
+    await wait(tester, 3);
+    await shot('crawl-reader-both');
+    await tapIt(tester, find.byType(ReaderSectionsPill), settle: 2);
+    await shot('crawl-reader-sections-both');
+    final titles = find.descendant(
+      of: find.byType(ReaderSectionsSheet),
+      matching: find.byType(InkWell),
+    );
+    final both = [
+      for (final row in titles.evaluate())
+        [
+          for (final text
+              in find
+                  .descendant(
+                    of: find.byElementPredicate((e) => e == row),
+                    matching: find.byType(Text),
+                  )
+                  .evaluate())
+            (text.widget as Text).data ?? '',
+        ],
+    ].where((texts) {
+      final original = texts.indexWhere(RegExp('[\u0F40-\u0FBC]{2}').hasMatch);
+      final translated = texts.indexWhere(RegExp('[A-Za-z]{3}').hasMatch);
+      return original >= 0 && translated > original;
+    });
+    expect(both, isNotEmpty, reason: 'a section titled in both languages');
+    router.go(AppRoutes.home);
+    await wait(tester, 1);
 
     await openText();
     await wait(tester, 2);

@@ -1,6 +1,9 @@
 import 'package:flutter_pecha/features/reader/domain/transliteration/transliteration_service.dart';
 import 'package:flutter_pecha/features/texts/data/models/text/text_outline.dart';
 
+/// A title and the language it is in.
+typedef ReaderTitle = ({String title, String language});
+
 /// Leading head marks and shads (༄༅། །): they open a title, and say nothing
 /// in another script.
 final _titleMarks = RegExp(r'^[༁-༊།-༔\s]+');
@@ -119,6 +122,62 @@ readerTitlePair({
     translation: under?.title,
     translationLanguage: under?.language,
   );
+}
+
+/// The [original] title to show above the [shown] one, or null when [shown]
+/// stands alone: it is the original's already, the translation has no title
+/// in its [translationLanguage], or both are the same.
+ReaderTitle? readerOriginalAbove({
+  required ReaderTitle shown,
+  required ReaderTitle? original,
+  required String? translationLanguage,
+}) {
+  if (translationLanguage == null ||
+      original == null ||
+      original.title.trim().isEmpty ||
+      TransliterationService.normalizeLanguage(shown.language) !=
+          TransliterationService.normalizeLanguage(translationLanguage) ||
+      readerSameTitle(original.title, shown.title)) {
+    return null;
+  }
+  return original;
+}
+
+/// For each of the translation's [headings] over one verse, the place in
+/// [originals] of the original's heading it translates, or null: the
+/// original's headings over that verse, each with its title in the
+/// translation when that is known ([titlesKnown], see
+/// [matchTranslationTitles]). Until then they pair by depth, the nearest
+/// first. No original heading is used twice.
+List<int?> pairHeadingsOverVerse({
+  required List<({int depth, String title})> headings,
+  required List<({int depth, String? translation})> originals,
+  required bool titlesKnown,
+}) {
+  final pairs = <({int heading, int original, int apart})>[
+    for (final (h, heading) in headings.indexed)
+      for (final (o, original) in originals.indexed)
+        if (!titlesKnown || original.translation?.trim() == heading.title.trim())
+          (
+            heading: h,
+            original: o,
+            apart: (heading.depth - original.depth).abs(),
+          ),
+  ];
+  final paired = List<int?>.filled(headings.length, null);
+  final used = <int>{};
+  final farthest = pairs.fold(0, (far, p) => p.apart > far ? p.apart : far);
+  for (var apart = 0; apart <= farthest; apart++) {
+    for (final pair in pairs) {
+      if (pair.apart != apart ||
+          paired[pair.heading] != null ||
+          !used.add(pair.original)) {
+        continue;
+      }
+      paired[pair.heading] = pair.original;
+    }
+  }
+  return paired;
 }
 
 /// The translation's title for each section of the [original], by the
