@@ -1,10 +1,9 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_pecha/core/analytics/analytics_events.dart';
+import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_state.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
-import 'package:flutter_pecha/features/reader/presentation/utils/reader_analytics.dart';
 import 'package:flutter_pecha/features/texts/data/models/section.dart';
 import 'package:flutter_pecha/features/texts/data/models/segment.dart';
 import 'package:flutter_pecha/features/texts/data/models/text/reader_response.dart';
@@ -83,15 +82,15 @@ void main() {
     container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWithValue(FakeLocalStorage()),
-        readerAnalyticsProvider.overrideWithValue(
-          ReaderAnalytics(service, isOffline: () => false),
-        ),
+        analyticsServiceProvider.overrideWithValue(service),
         textDetailsFutureProvider.overrideWith((ref, params) => right(_page())),
       ],
     );
   });
 
-  test('the first page fires reader_page_loaded then reader_opened', () async {
+  // One page can hold many texts, so an event per text opened, loaded or read
+  // used up the month's PostHog allowance (#1429).
+  test('opening, reading and closing a text sends no analytics', () async {
     final sub = container.listen(readerNotifierProvider(params), (_, __) {});
     addTearDown(sub.close);
     await _settle();
@@ -100,70 +99,9 @@ void main() {
       ReaderStatus.loaded,
     );
 
-    expect(service.eventNames, [
-      AnalyticsEvents.readerPageLoaded,
-      AnalyticsEvents.readerOpened,
-    ]);
-    final page = service.events.first.properties;
-    expect(page['text_id'], 't1');
-    expect(page['page_number'], 1);
-    expect(page['segment_count'], 3);
-    expect(page['load_ms'], isA<int>());
-    expect(service.events.last.properties, {
-      'text_id': 't1',
-      'text_title': 'Heart Sutra',
-      'source': 'recitation',
-      'language': 'bo',
-      'version_id': 'v1',
-      'script': null,
-      'layout': 'single',
-      'entry_segment': null,
-      'is_offline': false,
-    });
-    container.dispose();
-  });
-
-  test('disposing the reader ends the session with its reach', () async {
-    final sub = container.listen(readerNotifierProvider(params), (_, __) {});
-    addTearDown(sub.close);
-    await _settle();
     final notifier = container.read(readerNotifierProvider(params).notifier);
-    notifier.markSegmentSeen('a');
-    notifier.markSegmentReached(6, segmentId: 'f');
-    notifier.markSegmentReached(2, segmentId: 'b');
-    // A short trip to the background is not the end of the session.
-    notifier.didChangeAppLifecycleState(AppLifecycleState.paused);
-    notifier.didChangeAppLifecycleState(AppLifecycleState.resumed);
-    expect(
-      service.eventNames,
-      isNot(contains(AnalyticsEvents.readerSessionEnded)),
-    );
-
-    container.dispose();
-
-    expect(service.eventNames.last, AnalyticsEvents.readerSessionEnded);
-    final ended = service.events.last.properties;
-    expect(ended['text_id'], 't1');
-    expect(ended['duration_s'], isA<int>());
-    expect(ended['pages_loaded'], 1);
-    expect(ended['max_segment_number'], 6);
-    expect(ended['segments_total'], 12);
-    expect(ended['pct_reached'], 50);
-    expect(ended['first_segment_id'], 'a');
-    expect(ended['furthest_segment_id'], 'f');
-  });
-
-  test('verse sheet tabs fire reader_resources_opened with their trigger',
-      () async {
-    final sub = container.listen(readerNotifierProvider(params), (_, __) {});
-    addTearDown(sub.close);
-    await _settle();
-    final notifier = container.read(readerNotifierProvider(params).notifier);
-    service.events.clear();
     const a = Segment(segmentId: 'a', segmentNumber: 1, content: 'a');
     const b = Segment(segmentId: 'b', segmentNumber: 2, content: 'b');
-    const c = Segment(segmentId: 'c', segmentNumber: 3, content: 'c');
-
     notifier.toggleSegmentSelection(a);
     notifier.openFirstResourceTab(
       'a',
@@ -174,19 +112,11 @@ void main() {
     );
     notifier.openResourceTab('a', ReaderResourceTab.versions);
     notifier.toggleSegmentSelection(b);
-    // Following the scroll is not counted.
-    notifier.followVerse(c);
-
-    final opened = [
-      for (final event in service.events)
-        if (event.name == AnalyticsEvents.readerResourcesOpened)
-          event.properties,
-    ];
-    expect(opened.map((p) => (p['segment_id'], p['panel'], p['trigger'])), [
-      ('a', 'commentary', 'auto'),
-      ('a', 'translation', 'tap'),
-      ('b', 'translation', 'verse_tapped'),
-    ]);
+    final binding = TestWidgetsFlutterBinding.instance;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     container.dispose();
+
+    expect(service.eventNames, isEmpty);
   });
 }

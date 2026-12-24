@@ -142,7 +142,6 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen>
           '/reader/$textId',
           extra: const NavigationContext(
             source: NavigationSource.normal,
-            fromBookmarks: true,
           ),
         );
       case BookmarkItemType.series:

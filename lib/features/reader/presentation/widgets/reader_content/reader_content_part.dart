@@ -408,7 +408,6 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(ReaderConstants.scrollDebounce, () {
       _checkPaginationThresholds();
-      _reportFurthestSegment();
       _rememberReadingPlaces();
       _followScroll();
       _keepLiveVerseInView();
@@ -1407,42 +1406,6 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
           (_skippedSegmentIds[index] ??= {}).add(fromSegmentId);
           _checkPaginationThresholds();
         });
-  }
-
-  /// The deepest line on screen, for the session's reading depth.
-  void _reportFurthestSegment() {
-    if (!mounted) return;
-    final positions = _itemPositionsListener.itemPositions.value;
-    if (positions.isEmpty) return;
-    final entries = _drawnEntries();
-    // Per source: the deepest verse on screen, and the top one.
-    final furthest = <int, Segment>{};
-    final top = <int, Segment>{};
-    for (final position in positions) {
-      if (position.index >= entries.length) continue;
-      final entry = entries[position.index];
-      final segment = entry.item?.segment;
-      if (segment == null) continue;
-      final number = segment.segmentNumber;
-      if (number > (furthest[entry.source]?.segmentNumber ?? 0)) {
-        furthest[entry.source] = segment;
-      }
-      final first = top[entry.source];
-      if (first == null || number < first.segmentNumber) {
-        top[entry.source] = segment;
-      }
-    }
-    furthest.forEach((source, segment) {
-      final notifier = ref.read(
-        readerNotifierProvider(widget.sources[source]).notifier,
-      );
-      final first = top[source];
-      if (first != null) notifier.markSegmentSeen(first.segmentId);
-      notifier.markSegmentReached(
-        segment.segmentNumber,
-        segmentId: segment.segmentId,
-      );
-    });
   }
 
   // ─── Secondary stream ────────────────────────────────────────────────────

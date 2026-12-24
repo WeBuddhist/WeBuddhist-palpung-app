@@ -155,9 +155,6 @@ abstract final class AnalyticsEvents {
   static const String planCompleted = 'plan_completed';
 
   // Reader (§5.7)
-  static const String readerOpened = 'reader_opened';
-  static const String readerPageLoaded = 'reader_page_loaded';
-  static const String readerSessionEnded = 'reader_session_ended';
   static const String readerActionTapped = 'reader_action_tapped';
 
   // Learn feed (reels), the PostHog side of WeBuddhist-app#1344: the session
@@ -170,8 +167,6 @@ abstract final class AnalyticsEvents {
   static const String reelUnliked = 'reel_unliked';
   static const String reelSaved = 'reel_saved';
   static const String reelUnsaved = 'reel_unsaved';
-  static const String readerResourcesOpened = 'reader_resources_opened';
-  static const String readerResourceOpened = 'reader_resource_opened';
 
   // Mala sessions (§5.9)
   static const String malaSessionStarted = 'mala_session_started';
@@ -366,28 +361,9 @@ abstract final class AnalyticsProperties {
 
   // Reader
   static const String textId = 'text_id';
-  static const String textTitle = 'text_title';
   static const String language = 'language';
-  static const String versionId = 'version_id';
-  static const String script = 'script';
-  static const String layout = 'layout';
-  static const String entrySegment = 'entry_segment';
-  static const String pageNumber = 'page_number';
-  static const String segmentCount = 'segment_count';
-  static const String loadMs = 'load_ms';
   static const String durationSeconds = 'duration_s';
-  static const String pagesLoaded = 'pages_loaded';
-  static const String maxSegmentNumber = 'max_segment_number';
-  static const String segmentsTotal = 'segments_total';
-  static const String pctReached = 'pct_reached';
-  static const String segmentId = 'segment_id';
-  static const String firstSegmentId = 'first_segment_id';
-  static const String furthestSegmentId = 'furthest_segment_id';
-  static const String panel = 'panel';
   static const String trigger = 'trigger';
-  static const String resourceId = 'resource_id';
-  static const String resourceLanguage = 'resource_language';
-  static const String isOffline = 'is_offline';
 
   // Mala
   static const String presetId = 'preset_id';
