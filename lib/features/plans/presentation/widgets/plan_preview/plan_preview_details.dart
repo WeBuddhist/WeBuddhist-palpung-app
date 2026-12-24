@@ -353,7 +353,10 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
 
   /// Whether the selected day's sessions can already have happened: any
   /// past day, or today once the event's start has passed (or is unknown).
+  /// All of them have once the event is over, whatever date the plan starts
+  /// on: one without dates starts on the day it is opened.
   bool _dayHasBegun(GroupEvent? event) {
+    if (widget.readOnly) return true;
     final planStart = widget.plan.startDate;
     if (planStart != null) {
       final today = PlanUtils.daysBetween(planStart, DateTime.now()) + 1;

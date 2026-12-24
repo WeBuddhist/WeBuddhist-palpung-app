@@ -151,7 +151,10 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
 
   /// Whether the selected day's sessions can already have happened: any
   /// past day, or today once the event's start has passed (or is unknown).
+  /// All of them have once the event is over, whatever date the plan starts
+  /// on: one without dates starts on the day it is opened.
   bool _dayHasBegun(GroupEvent? event) {
+    if (widget.readOnly) return true;
     final today = _todayDayNumber;
     if (selectedDay < today) return true;
     if (selectedDay > today) return false;

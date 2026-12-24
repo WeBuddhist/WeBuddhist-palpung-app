@@ -85,23 +85,26 @@ abstract final class EventReplays {
 
   /// The first of the days 1 to [totalDays] with a recording, or null when
   /// there is none or it takes too long to find. [videosOf] gives a day's
-  /// videos.
+  /// videos; [otherwise] is looked through when no day has any in those.
   static Future<int?> firstRecordedDay(
     int totalDays,
-    Future<List<PlanVideoModel>> Function(int day) videosOf,
-  ) async {
+    Future<List<PlanVideoModel>> Function(int day) videosOf, {
+    Future<List<PlanVideoModel>> Function(int day)? otherwise,
+  }) async {
     final waited = Stopwatch()..start();
-    for (var first = 1; first <= totalDays; first += _daysAtOnce) {
-      final left = _searchLimit - waited.elapsed;
-      if (left <= Duration.zero) return null;
-      final last = math.min(first + _daysAtOnce - 1, totalDays);
-      final days = await Future.wait([
-        for (var day = first; day <= last; day++) videosOf(day),
-      ]).timeout(left, onTimeout: () => const []);
-      final found = days.indexWhere(
-        (videos) => videos.any((video) => videoIdOf(video) != null),
-      );
-      if (found >= 0) return first + found;
+    for (final source in [videosOf, if (otherwise != null) otherwise]) {
+      for (var first = 1; first <= totalDays; first += _daysAtOnce) {
+        final left = _searchLimit - waited.elapsed;
+        if (left <= Duration.zero) return null;
+        final last = math.min(first + _daysAtOnce - 1, totalDays);
+        final days = await Future.wait([
+          for (var day = first; day <= last; day++) source(day),
+        ]).timeout(left, onTimeout: () => const []);
+        final found = days.indexWhere(
+          (videos) => videos.any((video) => videoIdOf(video) != null),
+        );
+        if (found >= 0) return first + found;
+      }
     }
     return null;
   }

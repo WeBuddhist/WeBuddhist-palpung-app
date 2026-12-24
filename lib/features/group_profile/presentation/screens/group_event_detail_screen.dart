@@ -65,6 +65,7 @@ import 'package:flutter_pecha/features/home/presentation/widgets/youtube_video_p
 import 'package:flutter_pecha/features/mala/presentation/providers/group_accumulation_counts_provider.dart';
 import 'package:flutter_pecha/features/mala/presentation/providers/mala_providers.dart';
 import 'package:flutter_pecha/features/mala/presentation/providers/mala_sync_manager.dart';
+import 'package:flutter_pecha/features/plans/data/models/plan_video_model.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/use_case_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
@@ -856,12 +857,47 @@ class _GroupEventDetailScreenState
   }
 
   /// The first day of a finished event's plan with a recording, or null.
-  Future<int?> _firstRecordedDay(String planId, int totalDays) {
+  /// When it has none, the first in the other languages of [seriesId], each
+  /// of which has a plan of its own.
+  Future<int?> _firstRecordedDay(
+    String planId,
+    int totalDays, {
+    String? seriesId,
+  }) async {
     final repository = ref.read(planDaysDomainRepositoryProvider);
-    return EventReplays.firstRecordedDay(totalDays, (day) async {
+    Future<List<PlanVideoModel>> videosOf(String planId, int day) async {
       final content = await repository.refreshDayContent(planId, day);
       return content.fold((_) => const [], (day) => day.videos);
-    });
+    }
+
+    // Held while searching; the page that opens reads the same plans.
+    final plans =
+        seriesId == null
+            ? null
+            : ref.listenManual(
+              seriesPlansByLanguageProvider(seriesId).future,
+              (_, _) {},
+            );
+    // Asked for now, and none when the page is left before they load.
+    final byLanguage = plans?.read().onError((_, _) => const {});
+    try {
+      return await EventReplays.firstRecordedDay(
+        totalDays,
+        (day) => videosOf(planId, day),
+        otherwise:
+            byLanguage == null
+                ? null
+                : (day) async {
+                  final videos = await Future.wait([
+                    for (final plan in (await byLanguage).values)
+                      if (plan.id != planId) videosOf(plan.id, day),
+                  ]);
+                  return videos.expand((list) => list).toList();
+                },
+      );
+    } finally {
+      plans?.close();
+    }
   }
 
   /// Opens [path] over this page, or in its place while only passing
@@ -1071,7 +1107,11 @@ class _GroupEventDetailScreenState
     final startDate = userPlan.effectiveStartDate;
     final recordedDay =
         readOnly
-            ? await _firstRecordedDay(userPlan.id, userPlan.totalDays)
+            ? await _firstRecordedDay(
+              userPlan.id,
+              userPlan.totalDays,
+              seriesId: seriesId,
+            )
             : null;
     if (!mounted) return false;
     unawaited(

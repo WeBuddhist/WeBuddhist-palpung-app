@@ -186,6 +186,30 @@ void main() {
       );
     });
 
+    test('looks elsewhere only when no day was recorded', () async {
+      final asked = <int>[];
+      expect(
+        await EventReplays.firstRecordedDay(
+          5,
+          recorded({}, []),
+          otherwise: recorded({2}, asked),
+        ),
+        2,
+      );
+      expect(asked, [1, 2, 3, 4]);
+
+      asked.clear();
+      expect(
+        await EventReplays.firstRecordedDay(
+          5,
+          recorded({3}, []),
+          otherwise: recorded({2}, asked),
+        ),
+        3,
+      );
+      expect(asked, isEmpty);
+    });
+
     testWidgets('gives up on a server that does not answer', (tester) async {
       var done = false;
       int? day = -1;

@@ -1680,12 +1680,13 @@ void main() {
       WidgetTester tester, {
       required List<PlanVideoModel> own,
       required Map<String, List<PlanVideoModel>> others,
+      DateTime? planStart,
     }) async {
       await _pumpLiveEventDetails(
         tester,
         fetch: () async => Right(over),
         readOnly: true,
-        startDate: over.startDate,
+        startDate: planStart ?? over.startDate,
         videos: own,
         otherLanguages: others,
       );
@@ -1716,6 +1717,20 @@ void main() {
       await _settle(tester);
       expect(menu(tester).language, 'zh');
       expect(player(tester).videoId, _session2Id);
+    });
+
+    testWidgets('play on a day the plan\'s own dates have yet to reach', (
+      tester,
+    ) async {
+      // A plan without dates starts on the day it is opened, which puts the
+      // days after its first in the future.
+      await pumpOver(
+        tester,
+        own: [_video('v1', _session1Id, 1)],
+        others: const {'zh': []},
+        planStart: DateTime.now().add(const Duration(days: 1)),
+      );
+      expect(player(tester).videoId, _session1Id);
     });
 
     testWidgets('a picked one gives way to the language picked after it', (

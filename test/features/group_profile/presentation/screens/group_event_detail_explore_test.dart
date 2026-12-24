@@ -211,30 +211,38 @@ class _RecordingEventList extends StateNotifier<ConnectEventsState>
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Recordings on [recorded] days of every plan.
+/// Recordings on [recorded] days of the plan, and on [inChinese] days of
+/// the series' Chinese one.
 class _Days implements PlanDaysRepositoryInterface {
-  _Days(this.recorded);
+  _Days(this.recorded, this.inChinese, this.gate);
 
   final Set<int> recorded;
+  final Set<int> inChinese;
+
+  /// Holds every day back until it completes.
+  final Future<void>? gate;
 
   @override
   Future<Either<Failure, PlanDaysModel>> refreshDayContent(
     String planId,
     int dayNumber,
-  ) async => Right(
-    PlanDaysModel(
-      id: 'day-$dayNumber',
-      dayNumber: dayNumber,
-      videos: [
-        if (recorded.contains(dayNumber))
-          PlanVideoModel(
-            id: 'v1',
-            url: 'https://youtu.be/aaaaaaaaaaa',
-            videoId: 'aaaaaaaaaaa',
-            displayOrder: 1,
-          ),
-      ],
-    ),
+  ) async {
+    await gate;
+    return Right(_dayOf(planId, dayNumber));
+  }
+
+  PlanDaysModel _dayOf(String planId, int dayNumber) => PlanDaysModel(
+    id: 'day-$dayNumber',
+    dayNumber: dayNumber,
+    videos: [
+      if ((planId == 'plan-zh' ? inChinese : recorded).contains(dayNumber))
+        PlanVideoModel(
+          id: 'v1',
+          url: 'https://youtu.be/aaaaaaaaaaa',
+          videoId: 'aaaaaaaaaaa',
+          displayOrder: 1,
+        ),
+    ],
   );
 
   @override
@@ -343,6 +351,10 @@ Future<void> _pumpEventPage(
   Either<Failure, GroupRecitationCollection> Function(String id)? collection,
   // Days of the plan with a recording.
   Set<int> recorded = const {},
+  // The same for the series' Chinese plan.
+  Set<int> recordedInChinese = const {},
+  // Holds the days back until it completes.
+  Future<void>? daysGate,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -465,8 +477,24 @@ Future<void> _pumpEventPage(
             const Right({1: false}),
           ),
         ),
-        planDaysDomainRepositoryProvider.overrideWithValue(_Days(recorded)),
-        seriesPlansByLanguageProvider.overrideWith((ref, id) async => {}),
+        planDaysDomainRepositoryProvider.overrideWithValue(
+          _Days(recorded, recordedInChinese, daysGate),
+        ),
+        seriesPlansByLanguageProvider.overrideWith(
+          (ref, id) async => {
+            'en': _series.plans.first,
+            if (recordedInChinese.isNotEmpty)
+              'zh': const Plan(
+                id: 'plan-zh',
+                title: '綠度母',
+                description: '',
+                authorId: 'author-1',
+                totalDays: 21,
+                difficulty: DifficultyLevel.beginner,
+                language: 'zh',
+              ),
+          },
+        ),
         planDaysByPlanIdFutureProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier.fixed(const Right(<PlanDaysModel>[])),
         ),
@@ -1055,6 +1083,43 @@ void main() {
       expect(_planDetails(tester).readOnly, isTrue);
       expect(enrollments, isEmpty);
       expect(joins, isEmpty);
+    });
+
+    testWidgets('opens on another language\'s when its own has none', (
+      tester,
+    ) async {
+      await _pumpEventPage(
+        tester,
+        event: past(series: true),
+        enrollments: [],
+        joins: [],
+        recordedInChinese: {6},
+      );
+      await _tapAndEnter(tester, 'View');
+      expect(_planDetails(tester).selectedDay, 6);
+      expect(_planDetails(tester).showLiveStream, isTrue);
+    });
+
+    testWidgets('can be left while it looks for the recordings', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await _pumpEventPage(
+        tester,
+        event: past(series: true),
+        enrollments: [],
+        joins: [],
+        recordedInChinese: {6},
+        daysGate: gate.future,
+      );
+      await _tapAndEnter(tester, 'View');
+      expect(find.byType(PlanDetails), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      gate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('opens day 1 on the text when nothing was recorded', (
