@@ -530,4 +530,86 @@ void main() {
       expect(pair.translation, isNull);
     });
   });
+
+  group('readerOriginalAbove', () {
+    ReaderTitle? above(
+      ReaderTitle shown, {
+      ReaderTitle? original = (title: '皈依', language: 'zh'),
+      String? translation = 'en',
+    }) => readerOriginalAbove(
+      shown: shown,
+      original: original,
+      translationLanguage: translation,
+    );
+
+    test('the original goes above a title in the translation', () {
+      expect(above((title: 'Refuge', language: 'en'))?.title, '皈依');
+    });
+
+    test('nothing goes above a title that stands alone', () {
+      // No translation shows, or the translation has no title for it.
+      expect(
+        above((title: 'Refuge', language: 'en'), translation: null),
+        isNull,
+      );
+      expect(above((title: '皈依', language: 'zh')), isNull);
+      // The original has none, or the same one.
+      expect(above((title: 'Refuge', language: 'en'), original: null), isNull);
+      expect(
+        above((
+          title: 'Tara',
+          language: 'en',
+        ), original: (title: 'Tara', language: 'zh')),
+        isNull,
+      );
+    });
+  });
+
+  group('pairHeadingsOverVerse', () {
+    test('by the known titles, each original heading once', () {
+      expect(
+        pairHeadingsOverVerse(
+          headings: [
+            (depth: 0, title: 'Part one'),
+            (depth: 1, title: 'Refuge'),
+            (depth: 2, title: 'A note'),
+          ],
+          originals: [
+            (depth: 0, translation: 'Part one'),
+            // Its own title was given to the heading at its depth.
+            (depth: 1, translation: 'Part one'),
+            (depth: 1, translation: 'Refuge'),
+          ],
+          titlesKnown: true,
+        ),
+        [0, 2, null],
+      );
+    });
+
+    test('a heading the translation has none for stays unpaired', () {
+      expect(
+        pairHeadingsOverVerse(
+          headings: [(depth: 0, title: 'Chapter two')],
+          // Repeated at the top of a page that starts partway into it.
+          originals: [(depth: 0, translation: 'Chapter one')],
+          titlesKnown: true,
+        ),
+        [null],
+      );
+    });
+
+    test('by depth until the titles are known', () {
+      expect(
+        pairHeadingsOverVerse(
+          headings: [
+            (depth: 0, title: 'Part one'),
+            (depth: 1, title: 'Refuge'),
+          ],
+          originals: [(depth: 1, translation: null)],
+          titlesKnown: false,
+        ),
+        [null, 0],
+      );
+    });
+  });
 }

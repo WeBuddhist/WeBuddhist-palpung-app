@@ -21,6 +21,8 @@ ReaderSheetSection _row(
   String? text,
   bool isText = false,
   ReaderChineseScripts chinese = ReaderChineseScripts.none,
+  String? original,
+  String? groupOriginal,
 }) => ReaderSheetSection(
   section: ReaderPageSection(
     source: source,
@@ -28,6 +30,7 @@ ReaderSheetSection _row(
     title: title,
     language: language,
     entryIndex: 0,
+    original: original == null ? null : (title: original, language: 'zh'),
   ),
   numeralLanguage: numeralLanguage,
   group: group,
@@ -36,6 +39,8 @@ ReaderSheetSection _row(
   textLanguage: text == null ? null : language,
   isText: isText,
   chinese: chinese,
+  groupOriginal:
+      groupOriginal == null ? null : (title: groupOriginal, language: 'zh'),
 );
 
 /// Opens the sheet over a page whose section on screen is [current], and
@@ -118,6 +123,59 @@ void main() {
     expect(find.text('AFTER THE PUJA'), findsOneWidget);
     // The live section carries the pill.
     expect(find.text('Live'), findsOneWidget);
+  });
+
+  testWidgets('each title has the original\'s over it, group headings too', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      ReaderSectionsSnapshot(
+        sections: [
+          _row('a', 'Refuge', original: '皈依'),
+          _row(
+            'b',
+            'Dedication',
+            original: '迴向',
+            group: 'After the puja',
+            groupOriginal: '法會之後',
+          ),
+          // The original has no title for this one.
+          _row('c', 'Notes'),
+        ],
+        pendingSources: 0,
+      ),
+      current: 'a',
+    );
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('皈依'), lessThan(top('Refuge')));
+    expect(top('法會之後'), lessThan(top('AFTER THE PUJA')));
+    expect(top('迴向'), lessThan(top('Dedication')));
+    expect(find.text('Notes'), findsOneWidget);
+    // The original leads, in the larger letters.
+    double size(String text) =>
+        tester.widget<Text>(find.text(text)).style!.fontSize!;
+    expect(size('皈依'), greaterThan(size('Refuge')));
+    expect(size('Notes'), greaterThan(size('Refuge')));
+  });
+
+  testWidgets('two titles a row: opens on a section far down', (tester) async {
+    await _open(
+      tester,
+      ReaderSectionsSnapshot(
+        sections: [
+          for (var i = 1; i <= 150; i++)
+            _row('s$i', 'Section $i', original: '第$i章'),
+        ],
+        pendingSources: 0,
+      ),
+      current: 's140',
+    );
+    final row = find.text('第140章');
+    expect(row, findsOneWidget);
+    final sheet = tester.getRect(find.byType(ReaderSectionsSheet));
+    expect(tester.getRect(row).top, greaterThanOrEqualTo(sheet.top));
+    expect(tester.getRect(row).bottom, lessThanOrEqualTo(sheet.bottom));
   });
 
   testWidgets('no Live pill unless the reader follows a live recitation', (
