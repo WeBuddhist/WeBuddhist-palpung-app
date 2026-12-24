@@ -390,9 +390,6 @@
   "connect_events_filter_empty_hybrid": "没有混合型的活动",
   "connect_event_fallback_title": "活动",
   "connect_group_fallback_title": "共修空间",
-  "connect_event_participation_prompt": "您会怎么参加?",
-  "connect_event_practice_in_person": "现场修持",
-  "connect_event_practice_online": "在线修持",
   "connect_event_view_in_person": "现场查看",
   "connect_event_view_online": "在线查看",
   "connect_event_accumulation_online": "线上",
@@ -2490,5 +2487,7 @@
   "onboarding_invited_title": "您受邀参加此活动",
   "onboarding_invited_subtitle": "您打开的链接就是此活动。",
   "onboarding_choose_another_event": "选择其他活动",
-  "onboarding_event_over": "此活动已结束。"
+  "onboarding_event_over": "此活动已结束。",
+  "event_room_plan": "计划",
+  "event_room_day_empty": "这一天没有内容"
 }

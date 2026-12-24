@@ -1045,16 +1045,6 @@ class AppLocalizationsSi extends AppLocalizations {
   String get connect_group_fallback_title => 'අවකාශය';
 
   @override
-  String get connect_event_participation_prompt => 'ඔබ සහභාගී වන්නේ කෙසේද?';
-
-  @override
-  String get connect_event_practice_in_person =>
-      'එම ස්ථානයට පැමිණ පිළිවෙත් පුරන්න';
-
-  @override
-  String get connect_event_practice_online => 'මාර්ගගතව පිළිවෙත් පුරන්න';
-
-  @override
   String get connect_event_view_in_person => 'ස්ථානීය දසුන';
 
   @override
@@ -5954,12 +5944,6 @@ class AppLocalizationsSi extends AppLocalizations {
   String get event_live_tab_text => 'පාඨය';
 
   @override
-  String get event_prayer_panel_hint_plan => 'Swipe down for the plan days';
-
-  @override
-  String get event_prayer_panel_hint_text => 'Swipe down for the text';
-
-  @override
   String get home_live_events => 'සජීවී වැඩසටහන්';
 
   @override
@@ -6285,4 +6269,10 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get onboarding_event_over => 'මෙම වැඩසටහන අවසන් වී ඇත.';
+
+  @override
+  String get event_room_plan => 'සැලසුම';
+
+  @override
+  String get event_room_day_empty => 'මෙම දිනයේ කිසිවක් නැත';
 }

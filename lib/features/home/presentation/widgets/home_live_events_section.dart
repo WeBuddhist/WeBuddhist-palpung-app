@@ -11,11 +11,11 @@ import 'package:flutter_pecha/core/widgets/live_indicators.dart';
 import 'package:flutter_pecha/core/widgets/responsive_cover_image.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_analytics.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/home/presentation/home_screen_constants.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
-import 'package:flutter_pecha/features/home/presentation/utils/home_live_event_navigation.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_carousel.dart';
 import 'package:flutter_pecha/shared/widgets/reusable_youtube_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,8 +26,8 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 /// "Live Events" at the top of Home: the sessions live now in the spaces the
 /// user is a member of, one card each. Nothing shows when none is live.
 /// The card in view plays its stream, muted until the user turns sound on;
-/// a tap opens the event as the old today's-events pill did, straight into
-/// the stream or the live text when the user attends it. Under each stream,
+/// a tap opens the event, straight at the user's last view of it (text,
+/// video or audio) when they have joined it. Under each stream,
 /// as under a YouTube video, sit the space's avatar and the event's title
 /// ([HomeLiveEventInfo]); a tap there opens the space instead.
 class HomeLiveEventsSection extends ConsumerStatefulWidget {
@@ -63,7 +63,7 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
           targetId: event.id,
           position: position,
         );
-    openHomeLiveEvent(context, event.id);
+    enterGroupEvent(context, event.id, source: 'home_banner');
   }
 
   void _openSpace(GroupEvent event) {

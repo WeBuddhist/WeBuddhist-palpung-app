@@ -11,7 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The Sections sheet (WF11/WF12/WF26): "Sections · Section n / m", then the
 /// sections the pill counts, in order, under their group headings; several
-/// texts are ruled apart, each under its title. Those
+/// texts are ruled apart, each under its title, and under their collection's
+/// name when the page holds several collections. Those
 /// before the one on screen are ticked, the rest numbered; the one on screen
 /// is marked, and the live one carries the Live pill. Pops with the section
 /// to go to.
@@ -137,6 +138,7 @@ class _SectionListState extends State<_SectionList> {
     final sections = widget.sections;
     final children = <Widget>[];
     String? group;
+    String? collection;
     int? source;
     for (var i = 0; i < sections.length; i++) {
       final row = sections[i];
@@ -148,6 +150,10 @@ class _SectionListState extends State<_SectionList> {
         if (widget.severalTexts && source != null) {
           children.add(const _TextRule());
         }
+        if (row.collection != null && row.collection != collection) {
+          children.add(_GroupHeading(label: row.collection!));
+        }
+        collection = row.collection;
         if (row.text != null) {
           children.add(
             inText(

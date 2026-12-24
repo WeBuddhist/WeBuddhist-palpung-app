@@ -8,7 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// "Follow live" at the bottom of the page, while the person reads on their
 /// own during a live recitation: it takes the page back to the live verse and
 /// follows again, as tapping the Paused pill at the top does. Away while the
-/// page follows the room, or while the room has no position.
+/// page follows the room, while the room has no position, and while the
+/// page is set not to follow (an event watched as video or audio).
 class RecitationFollowLiveButton extends ConsumerWidget {
   final String eventId;
 
@@ -21,7 +22,7 @@ class RecitationFollowLiveButton extends ConsumerWidget {
     final shown = ref.watch(
       recitationLiveProvider(
         eventId,
-      ).select((s) => s.hasPosition && !s.isFollowing),
+      ).select((s) => s.hasPosition && !s.isFollowing && !s.isOff),
     );
     final palette = ReaderPalette.resolve(Theme.of(context), ref);
 

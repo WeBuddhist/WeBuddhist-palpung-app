@@ -2,56 +2,59 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_pract
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 
-/// Reader context for an event's recitation collection: every text on one
-/// page, top to bottom, with the Sections pill to jump between them, the
-/// way a plan task with several texts reads.
+/// Reader context for an event's recitation collections: every text of every
+/// one on one page, top to bottom, with the Sections pill to jump between
+/// them, the way a plan task with several texts reads. With more than one
+/// collection the table of contents heads each one's texts with its name.
 ///
-/// Carries the event so the reader follows the live recitation (in person)
-/// or leaves that to the stream (online). Finish completes every chant, as
-/// it does a combined plan task. [readOnly] opens it before joining: with no
-/// collection id, nothing is marked complete. [liveSegmentId] is used only
-/// when the live text is the first one, since the reader opens at the top.
+/// Carries the event so the reader can follow the live recitation; the
+/// event's room decides when it does. Finish completes every chant, as it
+/// does a combined plan task. [readOnly] opens it before joining: with no
+/// collection id, nothing is marked complete.
 ///
-/// [collection] must have at least one item.
+/// [completionOf] is a collection's chants done today. Every one of
+/// [collections] must have at least one item, and there must be one.
 NavigationContext groupEventCollectionNavigationContext({
   required String eventId,
-  required GroupRecitationCollectionKey key,
-  required GroupRecitationCollection collection,
-  required GroupRecitationCollectionCompletionState completionState,
-  required bool isOnlineAttendee,
+  required String groupId,
+  required List<GroupRecitationCollection> collections,
+  required GroupRecitationCollectionCompletionState Function(
+    String collectionId,
+  )
+  completionOf,
   String? groupName,
-  String? liveTextId,
-  String? liveSegmentId,
   bool readOnly = false,
 }) {
-  final items = collection.items;
+  final first = collections.first;
+  final several = collections.length > 1;
   final item = PlanTextItem.sources(
     sources: [
-      for (final chant in items)
-        PlanSourceRef(
-          textId: chant.textId,
-          subtaskId: chant.id,
-          isCompleted: !readOnly && completionState.isCompleted(chant.id),
-          // Each chant keeps its own language; a mixed collection must not
-          // load later chants in the first one's language.
-          language: chant.language,
-        ),
+      for (final collection in collections)
+        for (final chant in collection.items)
+          PlanSourceRef(
+            textId: chant.textId,
+            subtaskId: chant.id,
+            isCompleted:
+                !readOnly && completionOf(collection.id).isCompleted(chant.id),
+            // Each chant keeps its own language; a mixed collection must not
+            // load later chants in the first one's language.
+            language: chant.language,
+            collectionId: several && !readOnly ? collection.id : null,
+            collectionName: several ? collection.name : null,
+          ),
     ],
-    title: collection.name,
-    language: items.first.language,
+    title: first.name,
+    language: first.items.first.language,
   );
-  final onLiveText = liveTextId != null && items.first.textId == liveTextId;
   return NavigationContext(
     source: NavigationSource.groupRecitationCollection,
     planTextItems: [item],
     currentTextIndex: 0,
-    targetSegmentId: onLiveText ? liveSegmentId : null,
-    groupId: key.groupId,
+    groupId: groupId,
     groupTitle: groupName,
-    collectionId: readOnly ? null : key.collectionId,
-    collectionImageUrl: collection.imageUrl,
-    language: items.first.language,
+    collectionId: readOnly ? null : first.id,
+    collectionImageUrl: first.imageUrl,
+    language: first.items.first.language,
     eventId: eventId,
-    isOnlineAttendee: isOnlineAttendee,
   );
 }

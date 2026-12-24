@@ -1200,9 +1200,6 @@
   "chat_official_badge": "Албан ёсны",
   "space_verified_badge": "Баталгаажсан",
   "chat_team_reply_time": "Ихэвчлэн 1 өдрийн дотор хариулдаг",
-  "connect_event_participation_prompt": "Та хэрхэн оролцож байна вэ?",
-  "connect_event_practice_in_person": "Биечлэн дадлага хийх",
-  "connect_event_practice_online": "Онлайнаар дадлага хийх",
   "connect_event_view_in_person": "Биечлэн харах",
   "connect_event_view_online": "Онлайнаар харах",
   "connect_event_join_to_practice": "Дадлага хийхийн тулд арга хэмжээнд нэгдэнэ үү",
@@ -2749,5 +2746,7 @@
   "onboarding_invited_title": "Таныг энэ арга хэмжээнд урьсан байна",
   "onboarding_invited_subtitle": "Таны нээсэн холбоос энэ арга хэмжээнийх.",
   "onboarding_choose_another_event": "Өөр арга хэмжээ сонгох",
-  "onboarding_event_over": "Энэ арга хэмжээ дууссан."
+  "onboarding_event_over": "Энэ арга хэмжээ дууссан.",
+  "event_room_plan": "Төлөвлөгөө",
+  "event_room_day_empty": "Энэ өдөр юу ч байхгүй"
 }

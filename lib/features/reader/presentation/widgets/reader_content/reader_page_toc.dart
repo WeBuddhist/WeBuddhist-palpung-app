@@ -126,7 +126,8 @@ class ReaderPageText {
 /// number is written in, the group heading over it, if any ("AFTER THE
 /// PUJA"), and on a page of several texts the title of the text it is in,
 /// when no row of its own names that text. [isText] marks a row that is a
-/// text itself on such a page.
+/// text itself on such a page. [collection] is the chant collection the text
+/// is in, when the page holds several.
 class ReaderSheetSection {
   final ReaderPageSection section;
   final String numeralLanguage;
@@ -135,6 +136,7 @@ class ReaderSheetSection {
   final String? text;
   final String? textLanguage;
   final bool isText;
+  final String? collection;
 
   /// Whether the text the row belongs to is Simplified Chinese.
   final ReaderChineseScripts chinese;
@@ -152,6 +154,7 @@ class ReaderSheetSection {
     this.text,
     this.textLanguage,
     this.isText = false,
+    this.collection,
     this.chinese = ReaderChineseScripts.none,
     this.groupOriginal,
     this.textOriginal,
@@ -169,7 +172,8 @@ class ReaderSheetSection {
       other.groupLanguage == groupLanguage &&
       other.text == text &&
       other.textLanguage == textLanguage &&
-      other.isText == isText;
+      other.isText == isText &&
+      other.collection == collection;
 
   @override
   int get hashCode => Object.hash(
@@ -180,6 +184,7 @@ class ReaderSheetSection {
     text,
     textLanguage,
     isText,
+    collection,
     chinese,
     groupOriginal,
     textOriginal,

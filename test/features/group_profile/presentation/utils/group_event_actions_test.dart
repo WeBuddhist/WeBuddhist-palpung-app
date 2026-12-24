@@ -13,29 +13,25 @@ GroupEvent _event(String format, {bool hasPuja = true}) => GroupEvent(
 
 void main() {
   group('groupEventActionsFor, not joined', () {
-    test('offers both views and Join on an upcoming hybrid event', () {
+    test('offers one Join on an upcoming hybrid event', () {
       expect(
         groupEventActionsFor(
           _event('hybrid'),
           isAttending: false,
           isPast: false,
         ),
-        [
-          GroupEventAction.viewInPerson,
-          GroupEventAction.viewOnline,
-          GroupEventAction.join,
-        ],
+        [GroupEventAction.joinAndEnter],
       );
     });
 
-    test('offers only the event format view on a single-format event', () {
+    test('offers its one Join on a single-format event', () {
       expect(
         groupEventActionsFor(
           _event('online'),
           isAttending: false,
           isPast: false,
         ),
-        [GroupEventAction.viewOnline, GroupEventAction.join],
+        [GroupEventAction.joinAndEnter],
       );
       expect(
         groupEventActionsFor(
@@ -43,11 +39,11 @@ void main() {
           isAttending: false,
           isPast: false,
         ),
-        [GroupEventAction.viewInPerson, GroupEventAction.join],
+        [GroupEventAction.joinAndEnter],
       );
     });
 
-    test('offers only Join when there is no plan to explore', () {
+    test('offers a plain Join when there is nothing to open', () {
       expect(
         groupEventActionsFor(
           _event('hybrid', hasPuja: false),
@@ -55,6 +51,29 @@ void main() {
           isPast: false,
         ),
         [GroupEventAction.join],
+      );
+    });
+
+    test('a stream alone is enough to go in', () {
+      const event = GroupEvent(
+        id: 'e1',
+        groupId: 'g1',
+        eventFormat: 'online',
+        youtube: [
+          GroupEventLink(
+            id: 'y1',
+            type: 'youtube',
+            url: 'https://youtu.be/BNDTusn8TO8',
+          ),
+        ],
+      );
+      expect(
+        groupEventActionsFor(event, isAttending: false, isPast: false),
+        [GroupEventAction.joinAndEnter],
+      );
+      expect(
+        groupEventActionsFor(event, isAttending: true, isPast: false),
+        [GroupEventAction.enter],
       );
     });
 
@@ -79,25 +98,25 @@ void main() {
   });
 
   group('groupEventActionsFor, joined', () {
-    test('offers both practice buttons on an upcoming hybrid event', () {
+    test('offers one Continue on an upcoming hybrid event', () {
       expect(
         groupEventActionsFor(
           _event('hybrid'),
           isAttending: true,
           isPast: false,
         ),
-        [GroupEventAction.practiceInPerson, GroupEventAction.practiceOnline],
+        [GroupEventAction.enter],
       );
     });
 
-    test('offers only the event format on a single-format event', () {
+    test('offers it on a single-format event too', () {
       expect(
         groupEventActionsFor(
           _event('online'),
           isAttending: true,
           isPast: false,
         ),
-        [GroupEventAction.practiceOnline],
+        [GroupEventAction.enter],
       );
       expect(
         groupEventActionsFor(
@@ -105,7 +124,7 @@ void main() {
           isAttending: true,
           isPast: false,
         ),
-        [GroupEventAction.practiceInPerson],
+        [GroupEventAction.enter],
       );
     });
 
@@ -140,7 +159,35 @@ void main() {
     });
   });
 
-  test('an event without a format but with a location runs in person', () {
+  test('a hybrid event is joined in person, the rest as they are', () {
+    expect(
+      groupEventJoinParticipation(_event('hybrid')),
+      GroupEventParticipationType.offline,
+    );
+    expect(groupEventJoinParticipation(_event('online')), isNull);
+    expect(groupEventJoinParticipation(_event('offline')), isNull);
+  });
+
+  test('a row offers Continue to who joined, while the event is on', () {
+    final now = DateTime(2026, 12, 24, 10);
+    GroupEvent event({bool joined = true, bool hasPuja = true}) => GroupEvent(
+      id: 'e1',
+      groupId: 'g1',
+      isJoined: joined,
+      startDate: now.subtract(const Duration(hours: 1)),
+      endDate: now.add(const Duration(hours: 1)),
+      series: hasPuja ? _series : null,
+    );
+    expect(canContinueGroupEvent(event(), now), isTrue);
+    expect(canContinueGroupEvent(event(joined: false), now), isFalse);
+    expect(canContinueGroupEvent(event(hasPuja: false), now), isFalse);
+    expect(
+      canContinueGroupEvent(event(), now.add(const Duration(hours: 2))),
+      isFalse,
+    );
+  });
+
+  test('an event without a format but with a location can be joined', () {
     const event = GroupEvent(
       id: 'e1',
       groupId: 'g1',
@@ -153,7 +200,7 @@ void main() {
         isAttending: false,
         isPast: false,
       ),
-      [GroupEventAction.viewInPerson, GroupEventAction.join],
+      [GroupEventAction.joinAndEnter],
     );
   });
 

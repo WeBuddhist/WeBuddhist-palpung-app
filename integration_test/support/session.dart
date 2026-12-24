@@ -28,7 +28,14 @@ final onboardingStart = find.byType(OnboardingChoiceScaffold);
 
 /// Goes through onboarding as someone new, without an event, gives [name],
 /// and waits for the main tabs.
-Future<void> enterAsGuest(WidgetTester tester, {String name = 'E2E'}) async {
+///
+/// The guest follows the first tradition listed, or every one with
+/// [allTraditions]: people are shown only their own traditions' events.
+Future<void> enterAsGuest(
+  WidgetTester tester, {
+  String name = 'E2E',
+  bool allTraditions = false,
+}) async {
   await waitFor(tester, onboardingStart, timeout: 30, reason: 'onboarding');
   await wait(tester, 2); // The list of events goes away when there are none.
   if (find.byType(OnboardingScreenLiveEvents).evaluate().isNotEmpty) {
@@ -37,7 +44,8 @@ Future<void> enterAsGuest(WidgetTester tester, {String name = 'E2E'}) async {
   await _continueFrom(tester, find.byType(OnboardingScreenLanguage));
   final traditions = find.byType(OnboardingCheckboxOption);
   await waitFor(tester, traditions, timeout: 30, reason: 'traditions');
-  await tapIt(tester, traditions.first);
+  // The last option picks them all.
+  await tapIt(tester, allTraditions ? traditions.last : traditions.first);
   await _continueFrom(tester, find.byType(OnboardingScreenTradition));
   final namePage = find.byType(OnboardingScreenGuestName);
   await waitFor(tester, namePage, timeout: 30, reason: 'name page');

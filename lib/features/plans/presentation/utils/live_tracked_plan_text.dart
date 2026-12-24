@@ -1,5 +1,4 @@
-import 'package:flutter/widgets.dart';
-import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_navigator.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,77 +47,57 @@ Future<Set<String>> liveTextEditionIds(
   return ids;
 }
 
-/// Opens the plan item live tracking is on, the same way a tap on that task
-/// does. The live segment is used when the plan item is that same edition;
-/// another language keeps the task's own first segment and live follow
-/// aligns the verse.
+/// The plan item live tracking is on. The live segment is used when the
+/// plan item is that same edition; another language keeps the task's own
+/// first segment and live follow aligns the verse. [contextAt] opens the
+/// day on one of [items].
 ///
 /// When the live text is not in this day (another day's text, or a flexible
-/// plan whose day differs from the event's), the text opens on its own, still
+/// plan whose day differs from the event's), it is the text on its own, still
 /// following the live recitation, without the day's sequence.
-Future<void> openLiveTrackedPlanText({
-  required BuildContext context,
+Future<EventRoomText> liveTrackedPlanText({
   required WidgetRef ref,
   required List<PlanTextItem> items,
   required String liveTextId,
   required String? liveSegmentId,
-  required String planId,
-  required int dayNumber,
-  required String? dayAudioUrl,
   required String? eventId,
-  required bool isOnlineAttendee,
   required List<String> languages,
+  required NavigationContext Function(int index, String? segmentId) contextAt,
 }) async {
-  if (liveTextId.isEmpty) return;
+  final liveSegment = liveSegmentId != null && liveSegmentId.isNotEmpty
+      ? liveSegmentId
+      : null;
   var index = planItemIndexForLiveEditions(
     items: items,
     liveTextId: liveTextId,
   );
   if (index < 0) {
-    final editions = await liveTextEditionIds(ref, liveTextId, languages);
-    if (!context.mounted) return;
     index = planItemIndexForLiveEditions(
       items: items,
       liveTextId: liveTextId,
-      editionIds: editions,
+      editionIds: await liveTextEditionIds(ref, liveTextId, languages),
     );
   }
   if (index < 0) {
-    await PlanNavigator.push(
-      context,
-      PlanTextItem.sourceReference(textId: liveTextId, title: ''),
-      NavigationContext(
+    return EventRoomText(
+      item: PlanTextItem.sourceReference(textId: liveTextId, title: ''),
+      context: NavigationContext(
         source: NavigationSource.normal,
-        targetSegmentId:
-            liveSegmentId != null && liveSegmentId.isNotEmpty
-                ? liveSegmentId
-                : null,
+        targetSegmentId: liveSegment,
         eventId: eventId,
-        isOnlineAttendee: isOnlineAttendee,
       ),
+      languages: languages,
     );
-    return;
   }
-
   final target = items[index];
-  final sameEdition = target.textId == liveTextId;
-  final segment =
-      sameEdition && liveSegmentId != null && liveSegmentId.isNotEmpty
-          ? liveSegmentId
-          : target.firstSegmentId;
-  await PlanNavigator.push(
-    context,
-    target,
-    NavigationContext(
-      source: NavigationSource.plan,
-      planId: planId,
-      dayNumber: dayNumber,
-      targetSegmentId: segment,
-      planTextItems: items,
-      currentTextIndex: index,
-      dayAudioUrl: dayAudioUrl,
-      eventId: eventId,
-      isOnlineAttendee: isOnlineAttendee,
+  return EventRoomText(
+    item: target,
+    context: contextAt(
+      index,
+      target.textId == liveTextId && liveSegment != null
+          ? liveSegment
+          : target.firstSegmentId,
     ),
+    languages: languages,
   );
 }

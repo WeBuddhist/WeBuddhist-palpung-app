@@ -159,11 +159,21 @@ class GroupEventDraftMapper {
       json['series_id'] as String?,
       GroupEventPracticeKind.series,
     );
-    addRef(
-      json['group_recitation_collection'],
-      json['group_recitation_collection_id'] as String?,
-      GroupEventPracticeKind.collection,
-    );
+    final collections =
+        (json['group_recitation_collections'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+    for (final collection in collections) {
+      addRef(collection, null, GroupEventPracticeKind.collection);
+    }
+    // A server without the list sends its one collection on its own.
+    if (collections.isEmpty) {
+      addRef(
+        json['group_recitation_collection'],
+        json['group_recitation_collection_id'] as String?,
+        GroupEventPracticeKind.collection,
+      );
+    }
     final accumulations =
         (json['accumulations'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()

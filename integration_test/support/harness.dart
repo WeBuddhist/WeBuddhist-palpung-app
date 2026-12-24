@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -57,6 +58,9 @@ IntegrationTestWidgetsFlutterBinding initBinding() {
   binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   // Timers, network and animations run in real time.
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  // The usual one holds lines back when there are many, and a test's failure
+  // is then lost with those still waiting when the app closes.
+  debugPrint = debugPrintSynchronously;
   return binding;
 }
 
@@ -301,7 +305,11 @@ Future<void> tapIt(
 }) async {
   await waitFor(tester, finder, reason: finder.toString(describeSelf: true));
   // Scroll it into view first: off-screen widgets are not hit-testable.
-  await tester.ensureVisible(finder.first);
+  // Only when it is out of view: this moves every scrollable around it, tab
+  // pages too, to line it up.
+  if (finder.hitTestable().evaluate().isEmpty) {
+    await tester.ensureVisible(finder.first);
+  }
   await tester.pump(const Duration(milliseconds: 300));
   final target = finder.hitTestable();
   await waitFor(
