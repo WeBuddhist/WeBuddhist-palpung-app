@@ -1040,12 +1040,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connect_group_fallback_title => 'Space';
 
   @override
-  String get connect_event_view_in_person => 'In-person view';
-
-  @override
-  String get connect_event_view_online => 'Online view';
-
-  @override
   String get connect_event_accumulation_online => 'Online';
 
   @override

@@ -1035,12 +1035,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get connect_group_fallback_title => 'กลุ่ม';
 
   @override
-  String get connect_event_view_in_person => 'มุมมองออนไซต์';
-
-  @override
-  String get connect_event_view_online => 'มุมมองออนไลน์';
-
-  @override
   String get connect_event_accumulation_online => 'ออนไลน์';
 
   @override

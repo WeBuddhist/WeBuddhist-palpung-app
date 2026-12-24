@@ -1045,12 +1045,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get connect_group_fallback_title => 'Nhóm';
 
   @override
-  String get connect_event_view_in_person => 'Chế độ trực tiếp';
-
-  @override
-  String get connect_event_view_online => 'Chế độ trực tuyến';
-
-  @override
   String get connect_event_accumulation_online => 'Trực tuyến';
 
   @override

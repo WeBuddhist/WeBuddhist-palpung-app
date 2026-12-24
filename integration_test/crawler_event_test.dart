@@ -221,8 +221,7 @@ void main() {
     await shot('crawl-event-page');
     expect(join, findsOneWidget);
     expect(resume, findsNothing);
-    expect(find.text(l10n.connect_event_view_in_person), findsNothing);
-    expect(find.text(l10n.connect_event_view_online), findsNothing);
+    expect(find.text(l10n.chant_book_view), findsNothing);
     await crawlScreen(tester, 'Event page', restore: openPage, maxTaps: 25);
 
     // Join goes straight in.

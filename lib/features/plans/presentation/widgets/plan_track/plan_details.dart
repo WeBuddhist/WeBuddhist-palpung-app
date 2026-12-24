@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/share_analytics.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
+import 'package:flutter_pecha/features/plans/data/models/plan_video_model.dart';
+import 'package:flutter_pecha/features/plans/domain/entities/plan.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/plan_analytics.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
@@ -84,9 +87,9 @@ class PlanDetails extends ConsumerStatefulWidget {
   final String? liveTextId;
   final String? liveSegmentId;
 
-  /// An event explored before joining: the days, tasks and stream show, and
-  /// tasks open to read or watch, but nothing is ticked, completed or
-  /// counted, and prayer requests stay with the attendees.
+  /// A finished event looked back on: the days, tasks and recordings show,
+  /// and tasks open to read or watch, but nothing is ticked, completed or
+  /// counted.
   final bool readOnly;
 
   @override
@@ -101,6 +104,10 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   final Map<String, bool> _optimisticCompletions = {};
   final GlobalKey _shareButtonKey = GlobalKey();
   bool _isSharing = false;
+
+  /// The language picked for a finished event's recordings; null for the
+  /// plan's own.
+  String? _recordingLanguage;
 
   /// Hosts a task opened from the room's day list.
   final _embedded = PlanEmbeddedController();
@@ -144,7 +151,10 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
 
   /// Whether the selected day's sessions can already have happened: any
   /// past day, or today once the event's start has passed (or is unknown).
+  /// All of them have once the event is over, whatever date the plan starts
+  /// on: one without dates starts on the day it is opened.
   bool _dayHasBegun(GroupEvent? event) {
+    if (widget.readOnly) return true;
     final today = _todayDayNumber;
     if (selectedDay < today) return true;
     if (selectedDay > today) return false;
@@ -310,6 +320,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
         fit: BoxFit.cover,
       ),
       replaysOf: (_, liveVideoIds) => _dayReplays(liveVideoIds),
+      recordingLanguages: _recordingLanguages(),
       dayHasBegun: _dayHasBegun,
       text: roomText,
       textLoading: roomTextLoading,
@@ -349,17 +360,88 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   /// are closed.
   List<EventReplay>? _dayReplays(Iterable<String> liveVideoIds) {
     if (_selectedDayLock() != null) return const [];
-    final day =
-        ref
-            .watch(userPlanDayContentFutureProvider(_selectedDayParams))
-            .valueOrNull;
-    if (day == null) return null;
-    final videos = day.fold((_) => null, (content) => content.videos);
-    if (videos == null || videos.isEmpty) return const [];
+    final byLanguage = _dayVideos();
+    final language = _shownRecordingLanguage(byLanguage);
+    if (language == null) return null;
     return EventReplays.of(
-      videos,
+      byLanguage[language] ?? const [],
       dayNumber: selectedDay,
       excludeVideoIds: liveVideoIds,
+    );
+  }
+
+  String get _planLanguage => widget.plan.language.trim().toLowerCase();
+
+  /// The selected day's videos in the plan's language and, once the event is
+  /// over, in the series' other languages: each language has a plan, and so
+  /// recordings, of its own. Null for a language still loading.
+  Map<String, List<PlanVideoModel>?> _dayVideos() {
+    final own = ref.watch(userPlanDayContentFutureProvider(_selectedDayParams));
+    final seriesId = widget.seriesId;
+    final plans =
+        widget.readOnly && seriesId != null
+            ? ref.watch(seriesPlansByLanguageProvider(seriesId))
+            : null;
+    List<PlanVideoModel>? otherVideos(String planId) {
+      final day = ref.watch(
+        planDayContentFutureProvider(
+          PlanDaysParams(planId: planId, dayNumber: selectedDay),
+        ),
+      );
+      if (day.hasError) return const [];
+      return day.valueOrNull?.fold(
+        (_) => const [],
+        (day) => _isClosed(day.lock) ? const [] : day.videos,
+      );
+    }
+
+    return {
+      _planLanguage: own.valueOrNull?.fold(
+        (_) => const [],
+        (day) => day.videos,
+      ),
+      if (plans != null && plans.isLoading && !plans.hasValue) '': null,
+      for (final MapEntry(key: language, value: plan)
+          in (plans?.valueOrNull ?? const <String, Plan>{}).entries)
+        if (language != _planLanguage) language: otherVideos(plan.id),
+    };
+  }
+
+  /// The languages in [videos] with something to play, in menu order.
+  List<String> _recordedLanguages(Map<String, List<PlanVideoModel>?> videos) {
+    final recorded = [
+      for (final MapEntry(key: language, value: list) in videos.entries)
+        if (list != null &&
+            list.any((video) => EventReplays.videoIdOf(video) != null))
+          language,
+    ];
+    return [
+      ...GroupEventLiveUtils.languages.where(recorded.contains),
+      ...recorded.where((code) => !GroupEventLiveUtils.languages.contains(code)),
+    ];
+  }
+
+  /// The language the day's recordings show in: the one picked, or another
+  /// when the day was not recorded in it. Null while that is not known yet.
+  String? _shownRecordingLanguage(Map<String, List<PlanVideoModel>?> videos) {
+    final wanted = _recordingLanguage ?? _planLanguage;
+    final recorded = _recordedLanguages(videos);
+    if (recorded.contains(wanted)) return wanted;
+    if (videos.values.contains(null)) return null;
+    return GroupEventLiveUtils.pickLanguage(recorded, wanted);
+  }
+
+  /// What the room offers to pick the recordings' language from.
+  EventRoomLanguages? _recordingLanguages() {
+    if (!widget.readOnly || _selectedDayLock() != null) return null;
+    final videos = _dayVideos();
+    final selected = _shownRecordingLanguage(videos);
+    if (selected == null) return null;
+    return EventRoomLanguages(
+      selected: selected,
+      available: _recordedLanguages(videos),
+      onChanged:
+          (language) => setState(() => _recordingLanguage = language),
     );
   }
 

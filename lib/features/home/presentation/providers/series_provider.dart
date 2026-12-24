@@ -3,6 +3,7 @@ import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/features/home/domain/entities/series.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/use_case_providers.dart';
+import 'package:flutter_pecha/features/plans/domain/entities/plan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -25,6 +26,19 @@ final seriesListFutureProvider = AsyncNotifierProvider<
     );
   });
 });
+
+/// A series' plan in each language it has, by lower-case language code.
+final seriesPlansByLanguageProvider = FutureProvider.autoDispose
+    .family<Map<String, Plan>, String>((ref, id) async {
+      final series = await ref
+          .watch(seriesDomainRepositoryProvider)
+          .getSeriesById(id, language: '');
+      final plans = <String, Plan>{};
+      for (final plan in series.fold((_) => const <Plan>[], (s) => s.plans)) {
+        plans.putIfAbsent(plan.language.trim().toLowerCase(), () => plan);
+      }
+      return plans;
+    });
 
 final seriesByIdProvider = AsyncNotifierProvider.autoDispose.family<
   AutoDisposeScreenCacheFamilyNotifier<Series, Either<Failure, Series>, String>,

@@ -286,8 +286,6 @@
   "connect_events_filter_empty_hybrid": "ပေါင်းစပ်ပွဲ မရှိပါ",
   "connect_event_fallback_title": "ပွဲ",
   "connect_group_fallback_title": "အဖွဲ့",
-  "connect_event_view_in_person": "ကိုယ်တိုင်တက်ရောက်သူ မြင်ကွင်း",
-  "connect_event_view_online": "အွန်လိုင်း မြင်ကွင်း",
   "connect_event_accumulation_online": "အွန်လိုင်း",
   "connect_event_accumulation_in_person": "ကိုယ်တိုင်တက်ရောက်",
   "connect_event_has_ended": "ဤပွဲ ပြီးဆုံးသွားပါပြီ",

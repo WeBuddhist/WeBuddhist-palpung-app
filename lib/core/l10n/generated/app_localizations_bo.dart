@@ -1049,12 +1049,6 @@ class AppLocalizationsBo extends AppLocalizations {
   String get connect_group_fallback_title => 'ཚོགས་པ།';
 
   @override
-  String get connect_event_view_in_person => 'ངོ་བཅར་ལ་ལྟ།';
-
-  @override
-  String get connect_event_view_online => 'དྲ་ཐོག་ལ་ལྟ།';
-
-  @override
   String get connect_event_accumulation_online => 'དྲ་ཐོག';
 
   @override

@@ -999,12 +999,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connect_group_fallback_title => '共修空間';
 
   @override
-  String get connect_event_view_in_person => '現場檢視';
-
-  @override
-  String get connect_event_view_online => '線上檢視';
-
-  @override
   String get connect_event_accumulation_online => '線上';
 
   @override
@@ -6939,12 +6933,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get connect_group_fallback_title => '共修空间';
-
-  @override
-  String get connect_event_view_in_person => '现场查看';
-
-  @override
-  String get connect_event_view_online => '在线查看';
 
   @override
   String get connect_event_accumulation_online => '线上';
