@@ -376,7 +376,11 @@ class NotificationService {
 
       // For Android 12+, also request exact alarm permission
       if (granted == true) {
-        await androidImplementation?.requestExactAlarmsPermission();
+        // Opens a system settings page where the app doesn't already hold the
+        // permission. Only the timer needs the exact minute.
+        if (Brand.featureTimer) {
+          await androidImplementation?.requestExactAlarmsPermission();
+        }
       }
 
       return granted ?? false;
