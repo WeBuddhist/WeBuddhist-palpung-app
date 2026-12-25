@@ -422,6 +422,14 @@ void main() {
         store: kept,
       ).fetchAlignments('e2', 'e1');
       expect(page.items, isEmpty);
+      // Never as a later page, which would cut the pairs short.
+      await expectLater(
+        OfflineLibraryDatasource(
+          dio: _offlineDio(),
+          store: kept,
+        ).fetchAlignments('e2', 'e1', offset: 500),
+        throwsA(isA<DioException>()),
+      );
       await later.keep('e2', pairedWith: 'e1');
       expect(await kept.alignment('e2', 'e1'), hasLength(1));
     });

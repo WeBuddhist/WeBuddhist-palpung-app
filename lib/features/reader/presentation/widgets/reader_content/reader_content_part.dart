@@ -2399,13 +2399,13 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     if (!pace.take(DateTime.now())) return;
     final held = ref.listenManual(readerNotifierProvider(params), (_, __) {});
     try {
-      final changed =
+      final result =
           await ref
               .read(readerNotifierProvider(params).notifier)
               .checkForNewText();
+      pace.heard(result);
       final eventId = _liveEventId;
-      if (changed) pace.foundNew();
-      if (!mounted || !changed || eventId == null) return;
+      if (!mounted || result != NewTextCheck.newer || eventId == null) return;
       _liveAliases.clear();
       await _applyLive(ref.read(recitationLiveProvider(eventId)));
     } finally {

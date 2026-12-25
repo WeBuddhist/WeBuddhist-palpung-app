@@ -152,8 +152,10 @@ class OfflineLibraryDatasource extends LibraryRemoteDatasource {
       );
     } catch (e) {
       // Offline with pairs of verses replaced since: none at all, and the
-      // two are paired by verse number.
-      if (loadErrorKindOf(e) != LoadErrorKind.connection ||
+      // two are paired by verse number. Not for a later page: the pairs
+      // before it would be taken for all of them.
+      if (offset > 0 ||
+          loadErrorKindOf(e) != LoadErrorKind.connection ||
           !await _store.hasPairs(sourceEditionId, targetEditionId)) {
         rethrow;
       }

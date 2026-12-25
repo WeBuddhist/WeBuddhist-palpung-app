@@ -12,6 +12,7 @@ import 'package:flutter_pecha/features/reader/data/models/navigation_context.dar
 import 'package:flutter_pecha/features/reader/data/models/reader_state.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_slot_config.dart';
+import 'package:flutter_pecha/features/reader/domain/new_text_check_pace.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_dual_settings_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
@@ -255,6 +256,23 @@ void main() {
     final asked = library.server.count(segments);
     await c.read(readerNotifierProvider(live).notifier).checkForNewText();
     expect(library.server.count(segments), asked);
+  });
+
+  test('live: a check knows no answer from nothing new', () async {
+    Future<NewTextCheck> check() async {
+      final c = run();
+      await open(c, live);
+      await idle();
+      return c.read(readerNotifierProvider(live).notifier).checkForNewText();
+    }
+
+    await keepOldThenChange(live, ago: const Duration(minutes: 5));
+    library.down = true;
+    expect(await check(), NewTextCheck.noAnswer);
+    library.down = false;
+    expect(await check(), NewTextCheck.newer);
+    now = now.add(const Duration(minutes: 1));
+    expect(await check(), NewTextCheck.same);
   });
 
   test('a copy kept by an app that did not check verses is checked at the '

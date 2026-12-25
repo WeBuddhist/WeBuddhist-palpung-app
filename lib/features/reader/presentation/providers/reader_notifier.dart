@@ -395,18 +395,27 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
 
   /// The live recitation is at a verse this text does not have: its saved
   /// copy may be from before the text was changed. Checked against the
-  /// library at once, no more often than [NewTextCheckPace] says; a newer version goes on the
-  /// page as soon as it is downloaded. True when one did.
-  Future<bool> checkForNewText() async {
+  /// library at once, no more often than [NewTextCheckPace] says; a newer
+  /// version goes on the page as soon as it is downloaded.
+  Future<NewTextCheck> checkForNewText() async {
     await _firstLoad.future;
-    if (_isDisposed || _offlineEditionId == null) return false;
-    if (!_checkPace.take(DateTime.now())) return false;
+    final editionId = _offlineEditionId;
+    if (_isDisposed || editionId == null) return NewTextCheck.noAnswer;
+    if (!_checkPace.take(DateTime.now())) return NewTextCheck.noAnswer;
     final before = state.textRevision;
+    final compared = _offlineStore?.entry(editionId)?.linesChecked;
     await _checkSavedText(now: true);
     await _takingNewText;
-    if (_isDisposed || state.textRevision == before) return false;
-    _checkPace.foundNew();
-    return true;
+    if (_isDisposed) return NewTextCheck.noAnswer;
+    final result =
+        state.textRevision != before
+            ? NewTextCheck.newer
+            : compared != null &&
+                _offlineStore?.entry(editionId)?.linesChecked == compared
+            ? NewTextCheck.noAnswer
+            : NewTextCheck.same;
+    _checkPace.heard(result);
+    return result;
   }
 
   Future<void> _checkSavedText({bool now = false}) async {

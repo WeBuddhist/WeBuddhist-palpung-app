@@ -1,7 +1,21 @@
+/// What a check of a text against the library came to.
+enum NewTextCheck {
+  /// A newer version is on the page.
+  newer,
+
+  /// The library has the same verses.
+  same,
+
+  /// The library did not answer, or was not asked.
+  noAnswer,
+}
+
 /// How often a text that lacks the live verse is checked against the
 /// library. A verse the library does not have either (the operator's phone
 /// holds an old copy) would otherwise have every phone at the event ask
-/// again every minute: each check that finds nothing new waits longer.
+/// again every minute: each check that finds nothing new waits longer. One
+/// that got no answer does not, so a phone on weak Wi-Fi catches up soon
+/// after it is back.
 class NewTextCheckPace {
   static const List<Duration> waits = [
     Duration(minutes: 1),
@@ -20,10 +34,18 @@ class NewTextCheckPace {
       return false;
     }
     _last = now;
-    _nothingNew++;
     return true;
   }
 
-  /// The last check brought a newer version.
-  void foundNew() => _nothingNew = 0;
+  /// The check made last came to [result].
+  void heard(NewTextCheck result) {
+    switch (result) {
+      case NewTextCheck.newer:
+        _nothingNew = 0;
+      case NewTextCheck.same:
+        _nothingNew++;
+      case NewTextCheck.noAnswer:
+        break;
+    }
+  }
 }
