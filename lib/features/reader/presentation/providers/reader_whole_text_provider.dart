@@ -139,7 +139,10 @@ class ReaderWholeTextDownloads {
     final provider = textDetailsFutureProvider(params);
     // Reading one not asked for yet would start its request.
     if (!_ref.exists(provider)) return null;
-    final cached = _ref.read(provider).valueOrNull;
+    final result = _ref.read(provider);
+    // Being read again, it still holds the version it is replacing.
+    if (result.isLoading) return null;
+    final cached = result.valueOrNull;
     final response = cached?.fold((_) => null, (r) => r);
     return response != null && isWholeText(response) ? response : null;
   }
@@ -170,7 +173,7 @@ class ReaderWholeTextDownloads {
     final provider = textDetailsFutureProvider(params);
     final Either<Failure, ReaderResponse> result;
     try {
-      result = await _ref.read(provider.future);
+      result = await readTextDetails(_ref, params);
     } catch (_) {
       _ref.invalidate(provider);
       rethrow;

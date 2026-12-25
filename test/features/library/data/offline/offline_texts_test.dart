@@ -361,6 +361,141 @@ void main() {
       expect(kept.entry('e1')!.lastChecked, now);
     });
 
+    test('an hour later only its verses are compared', () async {
+      final server = LibraryTestServer(_routes());
+      final kept = store();
+      final keeper = saver(server, kept);
+      await keeper.keep('e1');
+      const segments = '/v2/editions/e1/segmentation/segments';
+      now = now.add(const Duration(minutes: 59));
+      await keeper.keep('e1');
+      expect(server.count(segments), 1);
+      now = now.add(const Duration(minutes: 1));
+      await keeper.keep('e1');
+      expect(server.count(segments), 2);
+      expect(server.count('/v2/editions/e1/content'), 1);
+      // Counted from that check on, after a restart too.
+      now = now.add(const Duration(minutes: 30));
+      await saver(server, store()).keep('e1');
+      expect(server.count(segments), 2);
+      await keeper.keep('e1', recheckNow: true);
+      expect(server.count(segments), 3);
+    });
+
+    test('verses with new ids replace the kept text within the day', () async {
+      final kept = store();
+      final replaced = <String>[];
+      await saver(LibraryTestServer(_routes()), kept).keep('e1');
+      now = now.add(const Duration(hours: 1));
+      final changed = LibraryTestServer({
+        ..._routes(),
+        '/v2/editions/e1/segmentation/segments':
+            (_) => jsonBody(pageJson(threeVerses('n'))),
+      });
+      await saver(changed, kept, replaced: replaced).keep('e1');
+      expect(replaced, ['e1']);
+      expect((await kept.read('e1'))!.segmentIds, {'n1', 'n2', 'n3'});
+    });
+
+    test('pairs that name replaced verses are not used, and are read '
+        'again', () async {
+      final kept = store();
+      final keeper = saver(LibraryTestServer(_routes()), kept);
+      await keeper.keep('e1');
+      await keeper.keep('e2', pairedWith: 'e1');
+      expect(await kept.alignment('e2', 'e1'), hasLength(3));
+
+      now = now.add(const Duration(hours: 1));
+      final changed = LibraryTestServer({
+        ..._routes(),
+        '/v2/editions/e1/segmentation/segments':
+            (_) => jsonBody(pageJson(threeVerses('n'))),
+        '/v2/editions/e2/alignments/e1':
+            (_) => jsonBody(pageJson([alignmentJson('b1', 'n1')])),
+      });
+      final later = saver(changed, kept);
+      await later.keep('e1');
+      expect(await kept.alignment('e2', 'e1'), isNull);
+      // Offline until then, the two are paired by verse number.
+      final page = await OfflineLibraryDatasource(
+        dio: _offlineDio(),
+        store: kept,
+      ).fetchAlignments('e2', 'e1');
+      expect(page.items, isEmpty);
+      // Never as a later page, which would cut the pairs short.
+      await expectLater(
+        OfflineLibraryDatasource(
+          dio: _offlineDio(),
+          store: kept,
+        ).fetchAlignments('e2', 'e1', offset: 500),
+        throwsA(isA<DioException>()),
+      );
+      await later.keep('e2', pairedWith: 'e1');
+      expect(await kept.alignment('e2', 'e1'), hasLength(1));
+    });
+
+    test('a text that comes back empty does not replace the kept one', () async {
+      final kept = store();
+      final replaced = <String>[];
+      await saver(LibraryTestServer(_routes()), kept).keep('e1');
+      final before = (await kept.read('e1'))!;
+      final noVerses = LibraryTestServer({
+        ..._routes(),
+        '/v2/editions/e1/segmentation/segments':
+            (_) => jsonBody(pageJson(const [])),
+      });
+      final noWords = LibraryTestServer({
+        ..._routes(),
+        '/v2/editions/e1/segmentation/segments':
+            (_) => jsonBody(pageJson(threeVerses('n'))),
+        '/v2/editions/e1/content': (_) => jsonBody(''),
+      });
+      for (final server in [noVerses, noWords]) {
+        for (final wait in const [Duration(hours: 1), Duration(days: 1)]) {
+          now = now.add(wait);
+          await saver(server, kept, replaced: replaced).keep('e1');
+          final after = (await kept.read('e1'))!;
+          expect(after.segmentIds, before.segmentIds);
+          expect(after.content, before.content);
+        }
+      }
+      expect(replaced, isEmpty);
+
+      // Once it is back, the next open takes it.
+      final back = LibraryTestServer({
+        ..._routes(),
+        '/v2/editions/e1/segmentation/segments':
+            (_) => jsonBody(pageJson(threeVerses('n'))),
+      });
+      await saver(back, kept, replaced: replaced).keep('e1');
+      expect(replaced, ['e1']);
+    });
+
+    test('a check skips the HTTP cache', () async {
+      final asked = <Object?>[];
+      final dio = LibraryTestServer(_routes()).dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            asked.add(options.extra['no_cache']);
+            handler.next(options);
+          },
+        ),
+      );
+      final keeper = OfflineTextSaver(
+        remote: LibraryRemoteDatasource(dio: dio),
+        freshRemote: LibraryRemoteDatasource(dio: dio, fresh: true),
+        store: store(),
+        clock: () => now,
+      );
+      await keeper.keep('e1');
+      expect(asked.toSet(), {null});
+      asked.clear();
+      now = now.add(const Duration(days: 1));
+      await keeper.keep('e1');
+      expect(asked.toSet(), {true});
+    });
+
     test('a changed text replaces the kept one', () async {
       final kept = store();
       final replaced = <String>[];

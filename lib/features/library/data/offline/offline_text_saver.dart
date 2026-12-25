@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_pecha/core/error/not_found.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
@@ -10,25 +11,33 @@ import 'package:flutter_pecha/features/library/data/offline/offline_text_store.d
 /// press: after the first page shows, the reader asks for its edition (and
 /// a translation layer for its own, paired with the text it is read under)
 /// and the whole of it is fetched once, in the background, one text at a
-/// time. Opened again online after [recheckAfter], it is fetched again and
-/// replaces the one kept when the library's has changed.
+/// time. Opened again online after [recheckLinesAfter], its verses are compared
+/// with the library's, and after [recheckAfter] the whole of it: a newer
+/// version is fetched whole, and only then replaces the one kept.
 ///
 /// Only texts the app may show are kept ([LibraryLicense.allowed]).
 class OfflineTextSaver {
   OfflineTextSaver({
     required LibraryRemoteDatasource remote,
     required OfflineTextStore store,
+    LibraryRemoteDatasource? freshRemote,
     this.onReplaced,
     this.recheckAfter = const Duration(days: 1),
+    this.recheckLinesAfter = const Duration(hours: 1),
     this.pageSize = 500,
     this.maxPages = 1000,
     DateTime Function()? clock,
-  }) : _remote = remote,
+  }) : _firstRemote = remote,
+       _freshRemote = freshRemote ?? remote,
        _store = store,
        _clock = clock ?? DateTime.now;
 
   /// Must reach the network: what it fetches is what gets kept.
-  final LibraryRemoteDatasource _remote;
+  final LibraryRemoteDatasource _firstRemote;
+
+  /// For checking a text already kept: must skip the HTTP cache too, which
+  /// could answer with the very version being checked.
+  final LibraryRemoteDatasource _freshRemote;
   final OfflineTextStore _store;
   final DateTime Function() _clock;
   final _logger = AppLogger('OfflineTextSaver');
@@ -40,6 +49,12 @@ class OfflineTextSaver {
   /// How long a kept text goes before an online open fetches it again. The
   /// library sends no last-changed date, so it is compared whole.
   final Duration recheckAfter;
+
+  /// How long before an online open compares only the verses of a kept text,
+  /// their ids and places, with the library's: one small request. A text
+  /// sent to the library again gets new verse ids, and a live recitation
+  /// then names verses the kept copy does not have.
+  final Duration recheckLinesAfter;
   final int pageSize;
   final int maxPages;
 
@@ -49,18 +64,24 @@ class OfflineTextSaver {
   /// Keeps [editionId] on the phone, whole; with [pairedWith] (the edition
   /// it is shown as a translation of) also their alignment. Queued behind
   /// texts asked for before; never throws. A kept text only has its open
-  /// recorded, unless it is due for [recheckAfter] or lacks the pair.
-  Future<void> keep(String editionId, {String? pairedWith}) {
+  /// recorded, unless it is due for [recheckAfter] or [recheckLinesAfter],
+  /// or lacks the pair. [recheckNow] compares its verses however recently
+  /// they were.
+  Future<void> keep(
+    String editionId, {
+    String? pairedWith,
+    bool recheckNow = false,
+  }) {
     if (editionId.isEmpty) return Future.value();
     final pair = pairedWith == editionId ? null : pairedWith;
-    final key = '$editionId>${pair ?? ''}';
+    final key = '$editionId>${pair ?? ''}>$recheckNow';
     return _pending[key] ??= () async {
       final previous = _queue;
       final done = Completer<void>();
       _queue = done.future;
       try {
         await previous;
-        await _keep(editionId, pair);
+        await _keep(editionId, pair, recheckNow: recheckNow);
       } catch (e, st) {
         // Tried again the next time it is opened.
         _logger.warning('$editionId not kept for offline reading', e, st);
@@ -71,51 +92,62 @@ class OfflineTextSaver {
     }();
   }
 
-  Future<void> _keep(String editionId, String? pairedWith) async {
+  Future<void> _keep(
+    String editionId,
+    String? pairedWith, {
+    required bool recheckNow,
+  }) async {
     await _store.init();
     if (!_store.isAvailable) return;
     final entry = _store.entry(editionId);
     // The open counts before anything that needs the network: a text read
     // only offline must not reach the idle limit while it is being read.
     if (entry != null) await _store.markOpened(editionId);
-    final due =
+    final remote = entry == null ? _firstRemote : _freshRemote;
+    var due =
         entry == null || _clock().difference(entry.lastChecked) >= recheckAfter;
     final pairId = pairedWith == null ? null : await _editionIdOf(pairedWith);
-    final kept = due ? null : await _store.read(editionId);
+    var kept = due ? null : await _store.read(editionId);
+    List<Map<String, dynamic>>? segments;
+    if (kept != null &&
+        (recheckNow ||
+            _clock().difference(entry!.linesChecked) >= recheckLinesAfter)) {
+      segments = await _segments(remote, editionId);
+      if (_sameJson(segments, kept.segments)) {
+        await _store.markLinesChecked(editionId);
+      } else {
+        _logger.info('$editionId has other verses now; fetched again');
+        due = true;
+        kept = null;
+      }
+    }
     final missingPair =
         pairId != null &&
         kept != null &&
-        !(kept.alignments.containsKey('$editionId>$pairId') &&
-            kept.alignments.containsKey('$pairId>$editionId'));
+        (await _store.alignment(editionId, pairId) == null ||
+            await _store.alignment(pairId, editionId) == null);
     if (!due && kept != null && !missingPair) return;
     if (!due && kept != null) {
       // Kept and fresh: only the pair is fetched.
       await _store.write(
         kept.withAlignments({
           ...kept.alignments,
-          ...await _alignments(editionId, pairId!),
+          ...await _alignments(_freshRemote, editionId, pairId!),
         }),
       );
       return;
     }
 
-    final edition = await _remote.fetchEditionJson(editionId);
+    final edition = await remote.fetchEditionJson(editionId);
     final textId = edition['text_id'] as String? ?? '';
     if (textId.isEmpty) return;
-    final text = await _remote.fetchTextJson(textId);
+    final text = await remote.fetchTextJson(textId);
     if (!LibraryLicense.allowed.contains(text['license'])) {
       _logger.debug('$editionId is not openly licensed; not kept');
       await _store.remove(editionId);
       return;
     }
-    final segments = await _allPages(
-      (offset) => _remote.fetchEditionSegmentsJson(
-        editionId,
-        limit: pageSize,
-        offset: offset,
-      ),
-      (item) => item['id'] as String? ?? '',
-    );
+    segments ??= await _segments(remote, editionId);
     int? start;
     int? end;
     for (final segment in segments) {
@@ -130,22 +162,32 @@ class OfflineTextSaver {
     final content =
         start == null || end == null
             ? ''
-            : await _remote.fetchEditionContent(
+            : await remote.fetchEditionContent(
               editionId,
               spanStart: start,
               spanEnd: end,
             );
+    if (entry != null && (segments.isEmpty || content.trim().isEmpty)) {
+      // A text being sent to the library again is empty for a moment.
+      final old = await _store.read(editionId);
+      if (old != null && old.segments.isNotEmpty) {
+        _logger.warning('$editionId is empty now; the kept one stays');
+        return;
+      }
+    }
     final yigchungs = await _emptyIfNotFound(
-      () => _remote.fetchYigchungsJson(editionId),
+      () => remote.fetchYigchungsJson(editionId),
     );
     final tableOfContents = await _emptyIfNotFound(
-      () => _remote.fetchTableOfContentsJson(editionId),
+      () => remote.fetchTableOfContentsJson(editionId),
     );
     // Pairs read before stay; the one on screen now is fetched afresh.
     final previous = await _store.read(editionId);
     final alignments = {
-      ...?previous?.alignments,
-      if (pairId != null) ...await _alignments(editionId, pairId),
+      // Pairs read for other verses match nothing in these.
+      if (previous != null && _sameJson(previous.segments, segments))
+        ...previous.alignments,
+      if (pairId != null) ...await _alignments(remote, editionId, pairId),
     };
     final result = await _store.write(
       OfflineText(
@@ -164,15 +206,31 @@ class OfflineTextSaver {
     if (result == OfflineWrite.replaced) await onReplaced?.call(editionId);
   }
 
+  Future<List<Map<String, dynamic>>> _segments(
+    LibraryRemoteDatasource remote,
+    String editionId,
+  ) => _allPages(
+    (offset) => remote.fetchEditionSegmentsJson(
+      editionId,
+      limit: pageSize,
+      offset: offset,
+    ),
+    (item) => item['id'] as String? ?? '',
+  );
+
+  static bool _sameJson(Object? a, Object? b) =>
+      jsonEncode(a) == jsonEncode(b);
+
   /// Both ways round: the reader asks for the pair either way.
   Future<Map<String, List<Map<String, dynamic>>>> _alignments(
+    LibraryRemoteDatasource remote,
     String editionId,
     String pairId,
   ) async {
     Future<List<Map<String, dynamic>>> pairs(String from, String to) =>
         _emptyIfNotFound(
           () => _allPages(
-            (offset) => _remote.fetchAlignmentsJson(
+            (offset) => remote.fetchAlignmentsJson(
               from,
               to,
               limit: pageSize,
@@ -196,12 +254,12 @@ class OfflineTextSaver {
   Future<String> _editionIdOf(String id) async {
     if (_store.entry(id) != null) return id;
     try {
-      await _remote.fetchEditionJson(id);
+      await _firstRemote.fetchEditionJson(id);
       return id;
     } catch (e) {
       if (!isNotFoundError(e)) rethrow;
     }
-    final editions = (await _remote.fetchTextJson(id))['editions'];
+    final editions = (await _firstRemote.fetchTextJson(id))['editions'];
     if (editions is List && editions.isNotEmpty && editions.first is String) {
       return editions.first as String;
     }
@@ -240,5 +298,4 @@ class OfflineTextSaver {
       rethrow;
     }
   }
-
 }

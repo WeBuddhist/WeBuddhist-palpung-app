@@ -67,6 +67,10 @@ class ReaderState {
   final bool hasNextPage;
   final bool hasPreviousPage;
 
+  /// Goes up when the text on the page is swapped for a newer version of
+  /// itself: its verses have other ids from then on.
+  final int textRevision;
+
   const ReaderState({
     required this.textId,
     this.contentId,
@@ -92,6 +96,7 @@ class ReaderState {
     this.totalSegments = 0,
     this.hasNextPage = false,
     this.hasPreviousPage = false,
+    this.textRevision = 0,
   });
 
   /// Creates an initial state for a text
@@ -172,6 +177,7 @@ class ReaderState {
     int? totalSegments,
     bool? hasNextPage,
     bool? hasPreviousPage,
+    int? textRevision,
     // Special flags for clearing nullable fields
     bool clearSelectedSegment = false,
     bool clearCommentarySegmentId = false,
@@ -222,6 +228,7 @@ class ReaderState {
       totalSegments: totalSegments ?? this.totalSegments,
       hasNextPage: hasNextPage ?? this.hasNextPage,
       hasPreviousPage: hasPreviousPage ?? this.hasPreviousPage,
+      textRevision: textRevision ?? this.textRevision,
     );
   }
 

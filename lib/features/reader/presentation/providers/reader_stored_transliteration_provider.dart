@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_pecha/features/library/presentation/providers/saved_text_revision_provider.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,7 @@ Future<T> _retrying<T>(Ref ref, String id, Future<T> Function() load) async {
 /// sheet lists these in place of the converter's scripts.
 final readerStoredTransliterationsProvider = FutureProvider.autoDispose
     .family<List<StoredTransliteration>, String>((ref, editionId) {
+      ref.watch(savedTextRevisionProvider(editionId));
       final datasource = ref.watch(readerSettingsRemoteDatasourceProvider);
       return _retrying(
         ref,
@@ -72,6 +74,8 @@ typedef ReaderStoredLinesKey = ({String editionId, String transliterationId});
 /// that transliteration again in the Languages sheet.
 final readerStoredTransliterationLinesProvider = FutureProvider.autoDispose
     .family<Map<String, String>, ReaderStoredLinesKey>((ref, key) {
+      // The lines are found by verse id: a newer version has others.
+      ref.watch(savedTextRevisionProvider(key.editionId));
       final datasource = ref.watch(readerSettingsRemoteDatasourceProvider);
       return _retrying(
         ref,

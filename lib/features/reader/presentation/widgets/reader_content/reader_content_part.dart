@@ -14,6 +14,7 @@ import 'package:flutter_pecha/features/reader/data/models/reader_slot_config.dar
 import 'package:flutter_pecha/features/reader/data/models/reader_state.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/transliteration_service.dart';
+import 'package:flutter_pecha/features/reader/domain/new_text_check_pace.dart';
 import 'package:flutter_pecha/features/reader/domain/services/live_position_resolver.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_dual_settings_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_fonts_provider.dart';
@@ -2341,6 +2342,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       if (generation != _liveGeneration || !_stillFollowingLive()) return;
       if (located == null) {
         liveNotifier.setOutOfSync(true);
+        _checkForNewText(position);
         return;
       }
       // Let the list take the new verses before scrolling into them.
@@ -2349,6 +2351,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       located = _locateLive(position);
       if (located == null) {
         liveNotifier.setOutOfSync(true);
+        _checkForNewText(position);
         return;
       }
     }
@@ -2365,6 +2368,66 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     liveNotifier.setOutOfSync(
       !_scrollToLiveSegment(located.$1, located.$2, position.roundNumber),
     );
+  }
+
+  /// The live verse is in none of the page's texts: they may be older
+  /// copies than the operator's. Only the text the operator reads is checked
+  /// where the page has it: thousands of phones may ask at once.
+  void _checkForNewText(RecitationLivePosition position) {
+    final named = widget.sources.any((s) => s.textId == position.textId);
+    for (var i = 0; i < widget.sources.length; i++) {
+      final params = widget.sources[i];
+      if (named && params.textId != position.textId) continue;
+      if (i < _startedCount) {
+        unawaited(
+          ref.read(readerNotifierProvider(params).notifier).checkForNewText(),
+        );
+      } else if (named) {
+        unawaited(_checkUnopened(params));
+      }
+    }
+  }
+
+  /// How often each text not on the page yet is checked: its reader goes
+  /// with the check, and with it the pace it keeps.
+  final Map<ReaderParams, NewTextCheckPace> _unopenedChecks = {};
+
+  /// The room moved to [params]' text, which the page has not opened: the
+  /// copy that lacks the verse is replaced, and the verse looked for again.
+  Future<void> _checkUnopened(ReaderParams params) async {
+    final pace = _unopenedChecks[params] ??= NewTextCheckPace();
+    if (!pace.take(DateTime.now())) return;
+    final held = ref.listenManual(readerNotifierProvider(params), (_, __) {});
+    try {
+      final result =
+          await ref
+              .read(readerNotifierProvider(params).notifier)
+              .checkForNewText();
+      pace.heard(result);
+      final eventId = _liveEventId;
+      if (!mounted || result != NewTextCheck.newer || eventId == null) return;
+      _liveAliases.clear();
+      await _applyLive(ref.read(recitationLiveProvider(eventId)));
+    } finally {
+      held.close();
+    }
+  }
+
+  /// Text [source] gave way to a newer version of itself: the live
+  /// verse is found again among its verses.
+  void _onTextReplaced(int source) {
+    // Verses the old version lacked may be in this one.
+    _skippedSegmentIds.remove(source);
+    final eventId = _liveEventId;
+    if (!_isLiveRecitation || eventId == null) return;
+    _liveAliases.clear();
+    _lastLiveVerse = null;
+    _lastLiveRound = null;
+    _lastLiveSection = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_applyLive(ref.read(recitationLiveProvider(eventId))));
+    });
   }
 
   /// Whether line [segmentId] of [source] is loaded but held back above the
@@ -3547,6 +3610,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     ref.listen(readerFontsProvider, (_, __) => _holdPlace());
     ref.listen(readerVerseNumbersProvider, (_, __) => _holdPlace());
     for (final view in views) {
+      ref.listen(
+        readerNotifierProvider(view.params).select((s) => s.textRevision),
+        (_, __) => _onTextReplaced(view.index),
+      );
       final scope = view.params.settingsScope;
       ref.listen(
         readerDualSettingsProvider(scope).select(

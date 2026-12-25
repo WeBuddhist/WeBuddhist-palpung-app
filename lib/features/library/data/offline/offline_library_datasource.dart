@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_pecha/core/error/exceptions.dart';
 import 'package:flutter_pecha/core/error/not_found.dart';
 
+import 'package:flutter_pecha/core/error/load_error_kind.dart';
 import 'package:flutter_pecha/features/library/data/datasource/library_remote_datasource.dart';
 import 'package:flutter_pecha/features/library/data/models/library_alignment.dart';
 import 'package:flutter_pecha/features/library/data/models/library_edition.dart';
@@ -17,7 +18,7 @@ import 'package:flutter_pecha/features/library/data/offline/offline_text_store.d
 /// ([OfflineTextStore]): their edition, text, verses, content, marks, table
 /// of contents and alignments. A kept edition is read from the phone first,
 /// online too, so it opens without waiting on the network; the reader
-/// fetches it again in the background once a day ([OfflineTextSaver]).
+/// checks it against the library in the background ([OfflineTextSaver]).
 /// Anything not kept goes to the network as before.
 ///
 /// The `...Json` methods always go to the network: they are what the
@@ -131,10 +132,8 @@ class OfflineLibraryDatasource extends LibraryRemoteDatasource {
     int limit = 500,
     int offset = 0,
   }) async {
-    final key = '$sourceEditionId>$targetEditionId';
-    for (final id in [sourceEditionId, targetEditionId]) {
-      final pairs = (await _store.read(id))?.alignments[key];
-      if (pairs == null) continue;
+    final pairs = await _store.alignment(sourceEditionId, targetEditionId);
+    if (pairs != null) {
       final start = math.min(offset, pairs.length);
       final end = math.min(start + limit, pairs.length);
       return LibraryAlignmentPage.fromJson({
@@ -144,11 +143,28 @@ class OfflineLibraryDatasource extends LibraryRemoteDatasource {
         'limit': limit,
       });
     }
-    return super.fetchAlignments(
-      sourceEditionId,
-      targetEditionId,
-      limit: limit,
-      offset: offset,
-    );
+    try {
+      return await super.fetchAlignments(
+        sourceEditionId,
+        targetEditionId,
+        limit: limit,
+        offset: offset,
+      );
+    } catch (e) {
+      // Offline with pairs of verses replaced since: none at all, and the
+      // two are paired by verse number. Not for a later page: the pairs
+      // before it would be taken for all of them.
+      if (offset > 0 ||
+          loadErrorKindOf(e) != LoadErrorKind.connection ||
+          !await _store.hasPairs(sourceEditionId, targetEditionId)) {
+        rethrow;
+      }
+      return LibraryAlignmentPage.fromJson({
+        'items': const <Object>[],
+        'has_more': false,
+        'offset': offset,
+        'limit': limit,
+      });
+    }
   }
 }

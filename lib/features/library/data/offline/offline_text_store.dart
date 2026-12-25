@@ -56,6 +56,12 @@ class OfflineText {
       .map(LibrarySegment.fromJson)
       .toList(growable: false);
 
+  /// The ids of its verses.
+  late final Set<String> segmentIds = {
+    for (final segment in segments)
+      if (segment['id'] case final String id) id,
+  };
+
   late final List<int> _runes = content.runes.toList(growable: false);
 
   /// The content between code points [spanStart] and [spanEnd], as the
@@ -129,7 +135,8 @@ class OfflineTextEntry {
     required this.bytes,
     required this.lastOpened,
     required this.lastChecked,
-  });
+    DateTime? linesChecked,
+  }) : linesChecked = linesChecked ?? lastChecked;
 
   final String editionId;
   final String textId;
@@ -140,19 +147,24 @@ class OfflineTextEntry {
   /// When a reader last opened it: the oldest is removed first.
   final DateTime lastOpened;
 
-  /// When it was last fetched from the library and compared.
+  /// When it was last fetched from the library whole and compared.
   final DateTime lastChecked;
+
+  /// When its verses' ids and places were last compared with the library's.
+  final DateTime linesChecked;
 
   OfflineTextEntry copyWith({
     int? bytes,
     DateTime? lastOpened,
     DateTime? lastChecked,
+    DateTime? linesChecked,
   }) => OfflineTextEntry(
     editionId: editionId,
     textId: textId,
     bytes: bytes ?? this.bytes,
     lastOpened: lastOpened ?? this.lastOpened,
     lastChecked: lastChecked ?? this.lastChecked,
+    linesChecked: linesChecked ?? this.linesChecked,
   );
 
   Map<String, dynamic> toJson() => {
@@ -161,6 +173,7 @@ class OfflineTextEntry {
     'bytes': bytes,
     'last_opened': lastOpened.millisecondsSinceEpoch,
     'last_checked': lastChecked.millisecondsSinceEpoch,
+    'lines_checked': linesChecked.millisecondsSinceEpoch,
   };
 
   static OfflineTextEntry fromJson(Map<String, dynamic> json) =>
@@ -173,6 +186,10 @@ class OfflineTextEntry {
         ),
         lastChecked: DateTime.fromMillisecondsSinceEpoch(
           json['last_checked'] as int? ?? 0,
+        ),
+        // Kept by an app that did not compare them: due at the next open.
+        linesChecked: DateTime.fromMillisecondsSinceEpoch(
+          json['lines_checked'] as int? ?? 0,
         ),
       );
 }
@@ -352,7 +369,11 @@ class OfflineTextStore {
         _EncodeJob(text.toJson(), previous == null ? null : file.path).call,
       );
       if (bytes == null) {
-        _entries[id] = previous!.copyWith(lastOpened: now, lastChecked: now);
+        _entries[id] = previous!.copyWith(
+          lastOpened: now,
+          lastChecked: now,
+          linesChecked: now,
+        );
         _remember(text);
         await _evict(keep: id);
         await _saveIndex();
@@ -390,6 +411,50 @@ class OfflineTextStore {
     if (entry == null) return;
     _entries[editionId] = entry.copyWith(lastOpened: _clock());
     await _saveIndex();
+  }
+
+  /// Records that [editionId]'s verses were compared with the library's and
+  /// are the same.
+  Future<void> markLinesChecked(String editionId) async {
+    await init();
+    final entry = _entries[editionId];
+    if (entry == null) return;
+    _entries[editionId] = entry.copyWith(linesChecked: _clock());
+    await _saveIndex();
+  }
+
+  /// Whether pairs from [source] to [target] are kept, outdated ones too.
+  Future<bool> hasPairs(String source, String target) async {
+    final key = '$source>$target';
+    return ((await read(source))?.alignments.containsKey(key) ?? false) ||
+        ((await read(target))?.alignments.containsKey(key) ?? false);
+  }
+
+  /// The kept pairs from [source] to [target], from either one's file. Null
+  /// when none are kept, or when they name verses that a kept one of the two
+  /// no longer has: it was replaced since they were read.
+  Future<List<Map<String, dynamic>>?> alignment(
+    String source,
+    String target,
+  ) async {
+    final from = await read(source);
+    final to = await read(target);
+    bool has(OfflineText? text, Object? segment) =>
+        text == null ||
+        segment is! Map ||
+        text.segmentIds.contains(segment['id']);
+    for (final kept in [from, to]) {
+      final pairs = kept?.alignments['$source>$target'];
+      if (pairs == null) continue;
+      if (pairs.every(
+        (pair) =>
+            has(from, pair['source_segment']) &&
+            has(to, pair['target_segment']),
+      )) {
+        return pairs;
+      }
+    }
+    return null;
   }
 
   Future<void> remove(String editionId) async {
