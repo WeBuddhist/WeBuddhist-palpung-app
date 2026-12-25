@@ -11,7 +11,9 @@ import 'package:flutter_pecha/features/library/presentation/providers/saved_text
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_state.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
+import 'package:flutter_pecha/features/reader/data/models/reader_slot_config.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_dual_settings_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_secondary_content_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
@@ -88,16 +90,18 @@ class _Library {
   ];
 }
 
-/// Texts as ever, but a page asked for by an old verse takes a while.
+/// Texts as ever, but a page [slow] names takes a while.
 class _SlowPage extends GetTextDetailsUseCase {
-  _SlowPage(super.repository);
+  _SlowPage(super.repository, this.slow);
+
+  final bool Function(GetTextDetailsParams) slow;
 
   @override
   Future<Either<Failure, ReaderResponse>> call(
     GetTextDetailsParams params,
   ) async {
-    if (params.segmentId?.startsWith('old') ?? false) {
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (slow(params)) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
     }
     return super.call(params);
   }
@@ -447,7 +451,10 @@ void main() {
     final c = run(
       overrides: [
         getTextDetailsUseCaseProvider.overrideWith(
-          (ref) => _SlowPage(ref.watch(textsRepositoryProvider)),
+          (ref) => _SlowPage(
+            ref.watch(textsRepositoryProvider),
+            (p) => p.segmentId?.startsWith('old') ?? false,
+          ),
         ),
       ],
     );
@@ -476,6 +483,51 @@ void main() {
       for (var n = 0; n < numbers.length; n++) numbers.first + n,
     ]);
     expect(await notifier.loadNextPage(), isTrue);
+  });
+
+  test('another version picked during the swap is the one shown', () async {
+    await keepOldThenChange(plain);
+    var changed = false;
+    var waiting = false;
+    final c = run(
+      overrides: [
+        getTextDetailsUseCaseProvider.overrideWith(
+          (ref) => _SlowPage(ref.watch(textsRepositoryProvider), (p) {
+            if (!changed || p.textId != 'e1') return false;
+            return waiting = true;
+          }),
+        ),
+      ],
+    );
+    c.listen(savedTextRevisionProvider('e1'), (_, __) => changed = true);
+    await open(c, plain);
+    await until(() => waiting, 'the new text is asked for');
+    var leftBehindShown = false;
+    c.listen(readerNotifierProvider(plain), (_, state) {
+      if (state.content?.containsSegment('new1') ?? false) {
+        leftBehindShown = true;
+      }
+    });
+    c
+        .read(readerDualSettingsProvider(plain.settingsScope).notifier)
+        .replacePrimary(
+          const ReaderSlotConfig(
+            languageCode: 'en',
+            languageLabel: 'English',
+            versionId: 'e2',
+          ),
+        );
+    await until(
+      () => read(c, plain).content?.containsSegment('b1') ?? false,
+      'the picked version shows',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(shows(c, plain, 'b1'), isTrue);
+    expect(leftBehindShown, isFalse);
+    expect(
+      await c.read(readerNotifierProvider(plain).notifier).loadNextPage(),
+      isTrue,
+    );
   });
 
   test('a stored transliteration goes on the new verses', () async {

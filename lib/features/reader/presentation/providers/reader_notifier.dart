@@ -178,6 +178,9 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       'Reloading reader content.',
     );
     _activeVersionId = newVersionId;
+    // A swap still under way is of the version left behind.
+    _newTextRequest++;
+    _swapping = false;
     _reloadForVersionChange();
   }
 
@@ -462,8 +465,8 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     );
   }
 
-  /// Goes up with each newer version: a page asked for before it is not
-  /// merged into it.
+  /// Goes up with each newer version, and when another version is picked: a
+  /// page or a swap asked for before it is dropped.
   int _newTextRequest = 0;
   bool _swapping = false;
 
