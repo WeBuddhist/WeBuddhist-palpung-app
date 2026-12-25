@@ -17,7 +17,7 @@ import 'package:flutter_pecha/features/library/data/offline/offline_text_store.d
 /// ([OfflineTextStore]): their edition, text, verses, content, marks, table
 /// of contents and alignments. A kept edition is read from the phone first,
 /// online too, so it opens without waiting on the network; the reader
-/// fetches it again in the background once a day ([OfflineTextSaver]).
+/// checks it against the library in the background ([OfflineTextSaver]).
 /// Anything not kept goes to the network as before.
 ///
 /// The `...Json` methods always go to the network: they are what the
@@ -131,10 +131,8 @@ class OfflineLibraryDatasource extends LibraryRemoteDatasource {
     int limit = 500,
     int offset = 0,
   }) async {
-    final key = '$sourceEditionId>$targetEditionId';
-    for (final id in [sourceEditionId, targetEditionId]) {
-      final pairs = (await _store.read(id))?.alignments[key];
-      if (pairs == null) continue;
+    final pairs = await _store.alignment(sourceEditionId, targetEditionId);
+    if (pairs != null) {
       final start = math.min(offset, pairs.length);
       final end = math.min(start + limit, pairs.length);
       return LibraryAlignmentPage.fromJson({

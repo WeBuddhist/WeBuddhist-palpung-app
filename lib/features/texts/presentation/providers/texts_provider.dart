@@ -1,6 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
+import 'package:flutter_pecha/features/library/presentation/providers/saved_text_revision_provider.dart';
 import 'package:flutter_pecha/features/texts/data/models/text/reader_response.dart';
 import 'package:flutter_pecha/features/texts/data/models/search/multilingual_search_response.dart';
 import 'package:flutter_pecha/features/texts/domain/usecases/text_content_usecases.dart';
@@ -43,6 +44,10 @@ final textDetailsFutureProvider = FutureProvider.family<Either<Failure, ReaderRe
   ref,
   TextDetailsParams params,
 ) async {
+  // Read again once the saved copy it came from is replaced.
+  ref.watch(savedTextRevisionProvider(params.textId));
+  final versionId = params.versionId;
+  if (versionId != null) ref.watch(savedTextRevisionProvider(versionId));
   final getTextDetailsUseCase = ref.watch(getTextDetailsUseCaseProvider);
 
   return getTextDetailsUseCase(GetTextDetailsParams(

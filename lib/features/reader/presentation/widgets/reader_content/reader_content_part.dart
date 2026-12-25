@@ -2341,6 +2341,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       if (generation != _liveGeneration || !_stillFollowingLive()) return;
       if (located == null) {
         liveNotifier.setOutOfSync(true);
+        _checkForNewText(position);
         return;
       }
       // Let the list take the new verses before scrolling into them.
@@ -2349,6 +2350,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       located = _locateLive(position);
       if (located == null) {
         liveNotifier.setOutOfSync(true);
+        _checkForNewText(position);
         return;
       }
     }
@@ -2365,6 +2367,66 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     liveNotifier.setOutOfSync(
       !_scrollToLiveSegment(located.$1, located.$2, position.roundNumber),
     );
+  }
+
+  /// The live verse is in none of the page's texts: they may be older
+  /// copies than the operator's.
+  void _checkForNewText(RecitationLivePosition position) {
+    for (var i = 0; i < widget.sources.length; i++) {
+      final params = widget.sources[i];
+      if (i < _startedCount) {
+        unawaited(
+          ref.read(readerNotifierProvider(params).notifier).checkForNewText(),
+        );
+      } else if (params.textId == position.textId) {
+        unawaited(_checkUnopened(params));
+      }
+    }
+  }
+
+  /// When each text not on the page yet was last checked: its reader goes
+  /// with the check, and with it the time it keeps.
+  final Map<ReaderParams, DateTime> _unopenedChecks = {};
+
+  /// The room moved to [params]' text, which the page has not opened: the
+  /// copy that lacks the verse is replaced, and the verse looked for again.
+  Future<void> _checkUnopened(ReaderParams params) async {
+    final now = DateTime.now();
+    final last = _unopenedChecks[params];
+    if (last != null && now.difference(last) < const Duration(minutes: 1)) {
+      return;
+    }
+    _unopenedChecks[params] = now;
+    final held = ref.listenManual(readerNotifierProvider(params), (_, __) {});
+    try {
+      final changed =
+          await ref
+              .read(readerNotifierProvider(params).notifier)
+              .checkForNewText();
+      final eventId = _liveEventId;
+      if (!mounted || !changed || eventId == null) return;
+      _liveAliases.clear();
+      await _applyLive(ref.read(recitationLiveProvider(eventId)));
+    } finally {
+      held.close();
+    }
+  }
+
+  /// Text [source] gave way to a newer version of itself: the live
+  /// verse is found again among its verses.
+  void _onTextReplaced(int source) {
+    // Names a verse of the old version.
+    _heldFrom.remove(source);
+    final eventId = _liveEventId;
+    if (!_isLiveRecitation || eventId == null) return;
+    _liveAliases.clear();
+    _lastLiveVerse = null;
+    _lastLiveRound = null;
+    _lastLiveSection = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_applyLive(ref.read(recitationLiveProvider(eventId))));
+    });
   }
 
   /// Whether line [segmentId] of [source] is loaded but held back above the
@@ -3547,6 +3609,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     ref.listen(readerFontsProvider, (_, __) => _holdPlace());
     ref.listen(readerVerseNumbersProvider, (_, __) => _holdPlace());
     for (final view in views) {
+      ref.listen(
+        readerNotifierProvider(view.params).select((s) => s.textRevision),
+        (_, __) => _onTextReplaced(view.index),
+      );
       final scope = view.params.settingsScope;
       ref.listen(
         readerDualSettingsProvider(scope).select(

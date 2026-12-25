@@ -67,6 +67,27 @@ class LibraryRepository {
   final Map<String, Future<double>> _coverages = {};
   Future<Map<String, String>>? _languageNames;
 
+  /// Drops everything read of the texts, once a saved one gives way to a
+  /// newer version: its verses, headings and pairs would mix old and new.
+  void forgetTexts() {
+    for (final cache in <Map<String, Object>>[
+      _texts,
+      _editions,
+      _segments,
+      _families,
+      _resources,
+      _resolvedEditions,
+      _tocs,
+      _yigchungs,
+      _alignments,
+      _transliterations,
+      _transliterationLines,
+      _coverages,
+    ]) {
+      cache.clear();
+    }
+  }
+
   /// [tagGroups]: AND between groups, OR within one (see
   /// [LibraryRemoteDatasource.fetchTexts]).
   Future<LibraryTextPage> fetchChants({
@@ -316,6 +337,20 @@ class LibraryRepository {
       capacity: segmentCacheSize,
       () => _fetchEditionSegments(editionId),
     );
+  }
+
+  /// The id of verse [number] of [id] (an edition or its text), or of the
+  /// last one before it; null when it has none.
+  Future<String?> segmentIdAt(String id, int number) async {
+    final edition = await resolveEdition(id);
+    final segments = await getEditionSegments(edition.id);
+    final numbers = segmentNumbers(segments);
+    String? found;
+    for (var i = 0; i < segments.length; i++) {
+      if (numbers[i] > number) break;
+      found = segments[i].id;
+    }
+    return found;
   }
 
   Future<List<LibrarySegment>> _fetchEditionSegments(String editionId) async {
