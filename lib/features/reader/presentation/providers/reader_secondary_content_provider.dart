@@ -4,6 +4,8 @@ import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/features/library/data/offline/offline_text_store.dart';
 import 'package:flutter_pecha/features/library/presentation/providers/library_providers.dart';
+import 'package:flutter_pecha/features/library/presentation/providers/saved_text_revision_provider.dart';
+import 'package:flutter_pecha/features/reader/constants/reader_constants.dart';
 import 'package:flutter_pecha/features/reader/data/models/flattened_content.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
@@ -29,6 +31,11 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
     required this.key,
   })  : _ref = ref,
         super(SecondaryReaderState.initial()) {
+    // Its verses pair with the original's by id: a newer version of either
+    // is read again.
+    for (final id in {key.textId, key.versionId}) {
+      ref.listen(savedTextRevisionProvider(id), (_, __) => _takeNewText());
+    }
     // A page the reader fetched ahead (a translation opened as itself) goes
     // in before the first frame, so the original never shows in between.
     // The whole translation, fetched with a live collection, goes first.
@@ -77,8 +84,10 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
   bool _disposed = false;
 
   ReaderResponse? _fetchedPage(TextDetailsParams params) {
-    final cached = _ref.read(textDetailsFutureProvider(params)).valueOrNull;
-    return cached?.fold((_) => null, (response) => response);
+    final result = _ref.read(textDetailsFutureProvider(params));
+    // Being read again, it still holds the version it is replacing.
+    if (result.isLoading) return null;
+    return result.valueOrNull?.fold((_) => null, (response) => response);
   }
 
   Future<void> _loadInitial() async {
@@ -102,6 +111,66 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
     }
   }
 
+  /// Goes up with each newer version: a page asked for before it is not
+  /// merged into it.
+  int _newTextRequest = 0;
+  bool _swapping = false;
+  bool _newTextWaits = false;
+
+  /// Swaps the lines shown for those of the version just kept. The old ones
+  /// stay until the new ones are in.
+  Future<void> _takeNewText() async {
+    final shown = state.loadedSegments;
+    if (_disposed) return;
+    if (shown.isEmpty) {
+      // The load under way may bring the old version: taken after it.
+      _newTextWaits = true;
+      return;
+    }
+    final request = ++_newTextRequest;
+    _swapping = true;
+    try {
+      // This hears of the new version before the pages do: only after it
+      // are the old ones known to be old.
+      await null;
+      if (_disposed) return;
+      final wholeTexts = _ref.read(readerWholeTextDownloadsProvider);
+      final ReaderResponse response;
+      if (wholeTexts.isShownWhole(key.textId)) {
+        response = await wholeTexts.fetch(_wholeParams);
+      } else {
+        response = await _fetch(
+          segmentId: await _ref
+              .read(libraryRepositoryProvider)
+              .segmentIdAt(key.textId, shown.first.segmentNumber),
+          direction: 'next',
+          size: shown.length > ReaderConstants.pageSize ? shown.length : null,
+        );
+      }
+      if (_disposed || request != _newTextRequest) return;
+      _headings.clear();
+      _reanchoredAt = null;
+      _reanchorFailedFor = null;
+      state = state.copyWith(
+        headingsBySegmentNumber: const {},
+        isLoadingNext: false,
+        isLoadingPrevious: false,
+        pagingFailed: false,
+      );
+      _applyInitial(response);
+      // The pairs kept name the old verses.
+      unawaited(
+        _ref
+            .read(offlineTextSaverProvider)
+            .keep(response.content.id, pairedWith: key.textId),
+      );
+    } catch (e) {
+      _logger.warning('Newer version of ${key.versionId} not shown', e);
+    } finally {
+      if (request == _newTextRequest) _swapping = false;
+    }
+  }
+
   void _applyInitial(ReaderResponse response) {
     _keepOffline(response.content.id);
     final segments = _readPage(response);
@@ -113,6 +182,10 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
       hasNextPage: response.hasNextPage,
       hasPreviousPage: response.currentSegmentPosition > 1,
     );
+    if (_newTextWaits) {
+      _newTextWaits = false;
+      unawaited(_takeNewText());
+    }
   }
 
   bool _covering = false;
@@ -134,8 +207,9 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
   /// a far verse) is not walked to page by page: the stream starts over at
   /// [anchorSegmentId], the primary's first loaded segment.
   Future<void> cover(int first, int last, {String? anchorSegmentId}) async {
-    if (_covering) return;
+    if (_covering || _swapping) return;
     _covering = true;
+    final textVersion = _newTextRequest;
     try {
       if (anchorSegmentId != null && state.isDetachedFrom(first, last)) {
         if (_reanchoredAt == anchorSegmentId) {
@@ -143,7 +217,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
           if (failedFor == null || failedFor == (first, last)) return;
         }
         await _reanchor(anchorSegmentId, (first, last));
-        if (_disposed) return;
+        if (_disposed || textVersion != _newTextRequest) return;
         if (state.isDetachedFrom(first, last)) {
           // The translation has nothing near: those verses show the original.
           state = state.copyWith(pagingFailed: true);
@@ -159,7 +233,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
         } else {
           await loadNext();
         }
-        if (_disposed) return;
+        if (_disposed || textVersion != _newTextRequest) return;
         if (state.loadedSegments.length == before) {
           // Nothing new: stop asking, and let those verses show the original.
           state = state.copyWith(pagingFailed: true);
@@ -186,9 +260,14 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
       direction: 'next',
     );
     state = state.copyWith(isLoading: true, pagingFailed: false);
+    final textVersion = _newTextRequest;
     try {
       final response = await _fetchParams(params);
       if (_disposed) return;
+      if (textVersion != _newTextRequest) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
       _applyInitial(response);
     } catch (e, st) {
       _logger.error('Secondary re-anchor failed for ${key.versionId}', e, st);
@@ -207,9 +286,14 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
     if (lastId == null) return;
 
     state = state.copyWith(isLoadingNext: true);
+    final textVersion = _newTextRequest;
     try {
       final response = await _fetch(segmentId: lastId, direction: 'next');
       if (_disposed) return;
+      if (textVersion != _newTextRequest) {
+        state = state.copyWith(isLoadingNext: false);
+        return;
+      }
 
       final newSegments = _readPage(response);
       final existingIds =
@@ -255,9 +339,14 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
     if (firstId == null) return;
 
     state = state.copyWith(isLoadingPrevious: true);
+    final textVersion = _newTextRequest;
     try {
       final response = await _fetch(segmentId: firstId, direction: 'previous');
       if (_disposed) return;
+      if (textVersion != _newTextRequest) {
+        state = state.copyWith(isLoadingPrevious: false);
+        return;
+      }
 
       final newSegments = _readPage(response);
       final existingIds =
@@ -319,7 +408,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
   Future<ReaderResponse> _fetchParams(TextDetailsParams params) async {
     final Either<Failure, ReaderResponse> result;
     try {
-      result = await _ref.read(textDetailsFutureProvider(params).future);
+      result = await readTextDetails(_ref, params);
     } catch (_) {
       _ref.invalidate(textDetailsFutureProvider(params));
       rethrow;
@@ -469,6 +558,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
   /// The translation this layer keeps on the phone, held there while shown.
   String? _offlineEditionId;
   OfflineTextStore? _offlineStore;
+  Timer? _textChecks;
 
   /// Keeps the translation whole on the phone with its pairing to the text
   /// it is read under, so it opens beside it offline (issue #1376).
@@ -485,6 +575,22 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
             .read(offlineTextSaverProvider)
             .keep(editionId, pairedWith: key.textId),
       );
+      if (_ref
+          .read(readerWholeTextDownloadsProvider)
+          .isShownWhole(key.textId)) {
+        // A live event can hold its page open all day.
+        final saver = _ref.read(offlineTextSaverProvider);
+        _textChecks ??= Timer.periodic(
+          saver.recheckLinesAfter,
+          (_) => unawaited(
+            saver.keep(
+              _offlineEditionId!,
+              pairedWith: key.textId,
+              recheckNow: true,
+            ),
+          ),
+        );
+      }
     } catch (e) {
       _logger.warning('$editionId not kept for offline reading', e);
     }
@@ -493,6 +599,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
   @override
   void dispose() {
     _disposed = true;
+    _textChecks?.cancel();
     if (_offlineEditionId != null) _offlineStore?.release(_offlineEditionId!);
     super.dispose();
   }
@@ -510,16 +617,17 @@ final secondaryReaderProvider = StateNotifierProvider.autoDispose
 /// the sections navigator lists every section before its pages load. Empty
 /// when the text has none or it failed.
 final readerOutlineProvider = FutureProvider.autoDispose
-    .family<TextOutline, String>(
-      (ref, textId) =>
-          ref.read(textsRepositoryProvider).fetchOutline(textId: textId),
-    );
+    .family<TextOutline, String>((ref, textId) {
+      ref.watch(savedTextRevisionProvider(textId));
+      return ref.read(textsRepositoryProvider).fetchOutline(textId: textId);
+    });
 
 /// The translation [ReaderTranslationTitlesKey.versionId]'s title for each
 /// section of the text, by the original section's id: its own table of
 /// contents matched to the original's by the verse each opens at.
 final readerTranslationTitlesProvider = FutureProvider.autoDispose
     .family<Map<String, String>, ReaderTranslationTitlesKey>((ref, key) async {
+      ref.watch(savedTextRevisionProvider(key.versionId));
       final original = await ref.watch(
         readerOutlineProvider(key.textId).future,
       );

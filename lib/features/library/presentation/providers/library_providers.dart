@@ -6,6 +6,7 @@ import 'package:flutter_pecha/features/library/data/offline/offline_library_data
 import 'package:flutter_pecha/features/library/data/offline/offline_text_saver.dart';
 import 'package:flutter_pecha/features/library/data/offline/offline_text_store.dart';
 import 'package:flutter_pecha/features/library/data/repositories/library_repository.dart';
+import 'package:flutter_pecha/features/library/presentation/providers/saved_text_revision_provider.dart';
 import 'package:flutter_pecha/features/texts/data/repositories/texts_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,12 +25,35 @@ final offlineTextStoreProvider = Provider<OfflineTextStore>((ref) {
 final offlineTextSaverProvider = Provider<OfflineTextSaver>((ref) {
   return OfflineTextSaver(
     remote: ref.watch(libraryRemoteDatasourceProvider),
+    freshRemote: LibraryRemoteDatasource(
+      dio: ref.watch(libraryDioProvider),
+      fresh: true,
+    ),
     store: ref.watch(offlineTextStoreProvider),
-    // Pages saved from the version just replaced would mix old and new.
-    onReplaced: (editionId) => ref
-        .read(screenCacheStoreProvider)
-        .removeWhere((key) => TextsRepository.isPageOf(key, editionId)),
+    onReplaced: (editionId) => ref.read(savedTextChangedProvider)(editionId),
   );
+});
+
+/// Call with an edition once the phone's copy of it is a newer version:
+/// drops what was read of the old one, in memory and in saved pages, then
+/// tells the readers showing it ([savedTextRevisionProvider]).
+final savedTextChangedProvider = Provider<Future<void> Function(String)>((
+  ref,
+) {
+  return (editionId) async {
+    final textId = ref.read(offlineTextStoreProvider).entry(editionId)?.textId;
+    final ids = {editionId, if (textId != null && textId.isNotEmpty) textId};
+    ref.read(libraryRepositoryProvider).forgetTexts();
+    // Pages saved from the version just replaced would mix old and new.
+    await ref
+        .read(screenCacheStoreProvider)
+        .removeWhere(
+          (key) => ids.any((id) => TextsRepository.isPageOf(key, id)),
+        );
+    for (final id in ids) {
+      ref.read(savedTextRevisionProvider(id).notifier).state++;
+    }
+  };
 });
 
 /// One instance per app so text, edition and segment lookups stay memoized.

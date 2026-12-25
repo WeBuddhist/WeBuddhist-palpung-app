@@ -33,6 +33,13 @@ library/
 - **Text vs edition.** A text has editions; the app's "text id" everywhere
   (reader, chants, bookmarks) is an **edition id**. `resolveEdition` still
   accepts a text id and falls back to its first edition for old links.
+- **A text kept on the phone is checked against the library** when it is opened
+  (its verses at most once an hour, the whole of it once a day), every hour while
+  a live page shows it, and at once when the live verse is not in it. A newer
+  version is downloaded whole first; then `savedTextChangedProvider` drops what
+  was read of the old one, and the open page swaps it in place
+  (`ReaderNotifier`, `SecondaryReaderNotifier`). A text sent to the library again
+  gets new verse ids, so an old copy cannot follow a live recitation.
 - **Transliterations are editions too, and are kept out of the list.** A
   stored transliteration (a publisher's phonetics) is an edition of the same
   text with `type: transliteration`, `script`, `phonetics_for` and

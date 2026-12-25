@@ -12,9 +12,15 @@ import 'package:flutter_pecha/features/library/data/models/library_yigchung.dart
 
 /// Library (texts) API. Errors are mapped by ErrorInterceptor and propagate.
 class LibraryRemoteDatasource {
-  LibraryRemoteDatasource({required this.dio});
+  LibraryRemoteDatasource({required this.dio, this.fresh = false});
 
   final Dio dio;
+
+  /// Whether the `...Json` requests and the content skip the app's short HTTP
+  /// cache, for checking a saved text against the library as it is now.
+  final bool fresh;
+
+  Options? get _options => fresh ? Options(extra: {'no_cache': true}) : null;
 
   /// [tagGroups] are sent as repeated `tag_id` keys: a text must match every
   /// group (AND) and at least one of the comma-separated ids inside a group
@@ -56,7 +62,7 @@ class LibraryRemoteDatasource {
 
   /// [fetchText] as the library sends it, for keeping a text on the phone.
   Future<Map<String, dynamic>> fetchTextJson(String textId) async {
-    final response = await dio.get('/v2/texts/$textId');
+    final response = await dio.get('/v2/texts/$textId', options: _options);
     return _asMap(response.data, '/v2/texts/{id}');
   }
 
@@ -65,7 +71,10 @@ class LibraryRemoteDatasource {
 
   /// [fetchEdition] as the library sends it.
   Future<Map<String, dynamic>> fetchEditionJson(String editionId) async {
-    final response = await dio.get('/v2/editions/$editionId');
+    final response = await dio.get(
+      '/v2/editions/$editionId',
+      options: _options,
+    );
     return _asMap(response.data, '/v2/editions/{id}');
   }
 
@@ -96,6 +105,7 @@ class LibraryRemoteDatasource {
     final response = await dio.get(
       '/v2/editions/$editionId/segmentation/segments',
       queryParameters: {'limit': limit, 'offset': offset},
+      options: _options,
     );
     return _asMap(response.data, '/v2/editions/{id}/segmentation/segments');
   }
@@ -108,6 +118,7 @@ class LibraryRemoteDatasource {
     final response = await dio.get(
       '/v2/editions/$editionId/content',
       queryParameters: {'span_start': spanStart, 'span_end': spanEnd},
+      options: _options,
     );
     return _asContent(response.data, '/v2/editions/{id}/content');
   }
@@ -136,6 +147,7 @@ class LibraryRemoteDatasource {
     final response = await dio.get(
       '/v2/editions/$sourceEditionId/alignments/$targetEditionId',
       queryParameters: {'limit': limit, 'offset': offset},
+      options: _options,
     );
     return _asMap(response.data, '/v2/editions/{id}/alignments/{id}');
   }
@@ -150,7 +162,10 @@ class LibraryRemoteDatasource {
   Future<List<Map<String, dynamic>>> fetchTableOfContentsJson(
     String editionId,
   ) async {
-    final response = await dio.get('/v2/editions/$editionId/table-of-contents');
+    final response = await dio.get(
+      '/v2/editions/$editionId/table-of-contents',
+      options: _options,
+    );
     return _asList(
       response.data,
       '/v2/editions/{id}/table-of-contents',
@@ -166,7 +181,10 @@ class LibraryRemoteDatasource {
   Future<List<Map<String, dynamic>>> fetchYigchungsJson(
     String editionId,
   ) async {
-    final response = await dio.get('/v2/editions/$editionId/yigchungs');
+    final response = await dio.get(
+      '/v2/editions/$editionId/yigchungs',
+      options: _options,
+    );
     return _asList(
       response.data,
       '/v2/editions/{id}/yigchungs',

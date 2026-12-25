@@ -8,8 +8,10 @@ import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/features/library/data/offline/offline_text_store.dart';
 import 'package:flutter_pecha/features/library/presentation/providers/library_providers.dart';
+import 'package:flutter_pecha/features/library/presentation/providers/saved_text_revision_provider.dart';
 import 'package:flutter_pecha/features/reader/constants/reader_constants.dart';
 import 'package:flutter_pecha/features/reader/data/models/flattened_content.dart';
+import 'package:flutter_pecha/features/reader/data/models/flattened_item.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_settings_scope.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_slot_config.dart'
@@ -22,6 +24,7 @@ import 'package:flutter_pecha/features/reader/domain/layout/reader_initial_layou
 import 'package:flutter_pecha/features/reader/domain/layout/reader_layout_context.dart';
 import 'package:flutter_pecha/features/reader/domain/services/section_flattener_service.dart';
 import 'package:flutter_pecha/features/reader/domain/services/section_merger_service.dart';
+import 'package:flutter_pecha/features/reader/domain/new_text_check_pace.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/transliteration_service.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_context_layout_provider.dart';
@@ -175,6 +178,9 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       'Reloading reader content.',
     );
     _activeVersionId = newVersionId;
+    // A swap still under way is of the version left behind.
+    _newTextRequest++;
+    _swapping = false;
     _reloadForVersionChange();
   }
 
@@ -359,9 +365,192 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       if (_offlineEditionId != null) store.release(_offlineEditionId!);
       _offlineEditionId = editionId;
       store.hold(editionId);
-      unawaited(_ref.read(offlineTextSaverProvider).keep(editionId));
+      _newText?.close();
+      _newText = _ref.listen(
+        savedTextRevisionProvider(editionId),
+        (_, __) => _takingNewText = _takeNewText(),
+      );
+      unawaited(_checkSavedText());
+      if (_whole) {
+        // A live event can hold its page open all day.
+        _textChecks ??= Timer.periodic(
+          _ref.read(offlineTextSaverProvider).recheckLinesAfter,
+          (_) => unawaited(_checkSavedText(now: true)),
+        );
+        // The timer stands still while the phone sleeps.
+        _onResume ??= AppLifecycleListener(
+          onResume: () => unawaited(_checkSavedText()),
+        );
+      }
     } catch (e) {
       _logger.warning('$editionId not kept for offline reading', e);
+    }
+  }
+
+  ProviderSubscription<int>? _newText;
+  Timer? _textChecks;
+  AppLifecycleListener? _onResume;
+  Future<void> _takingNewText = Future.value();
+  final NewTextCheckPace _checkPace = NewTextCheckPace();
+
+  /// The live recitation is at a verse this text does not have: its saved
+  /// copy may be from before the text was changed. Checked against the
+  /// library at once, no more often than [NewTextCheckPace] says; a newer
+  /// version goes on the page as soon as it is downloaded.
+  Future<NewTextCheck> checkForNewText() async {
+    await _firstLoad.future;
+    final editionId = _offlineEditionId;
+    if (_isDisposed || editionId == null) return NewTextCheck.noAnswer;
+    if (!_checkPace.take(DateTime.now())) return NewTextCheck.noAnswer;
+    final before = state.textRevision;
+    final compared = _offlineStore?.entry(editionId)?.linesChecked;
+    await _checkSavedText(now: true);
+    await _takingNewText;
+    if (_isDisposed) return NewTextCheck.noAnswer;
+    final result =
+        state.textRevision != before
+            ? NewTextCheck.newer
+            : compared != null &&
+                _offlineStore?.entry(editionId)?.linesChecked == compared
+            ? NewTextCheck.noAnswer
+            : NewTextCheck.same;
+    _checkPace.heard(result);
+    return result;
+  }
+
+  Future<void> _checkSavedText({bool now = false}) async {
+    final editionId = _offlineEditionId;
+    if (editionId == null || _isDisposed) return;
+    try {
+      await _ref
+          .read(offlineTextSaverProvider)
+          .keep(editionId, recheckNow: now);
+      await _takingNewText;
+      if (_isDisposed || editionId != _offlineEditionId) return;
+      // The copy can be newer than the page: one opened from a page saved
+      // before the copy was replaced.
+      final kept = await _ref.read(offlineTextStoreProvider).read(editionId);
+      if (_isDisposed || kept == null) return;
+      final items = state.content?.items ?? const <FlattenedItem>[];
+      final isOlder = items.any(
+        (item) =>
+            item.segment != null &&
+            !kept.segmentIds.contains(item.segment!.segmentId),
+      );
+      if (isOlder) await _ref.read(savedTextChangedProvider)(editionId);
+    } catch (e) {
+      _logger.warning('$editionId not checked for a newer version', e);
+    }
+  }
+
+  /// The verse open on the page, and its sheet, go to the verse of the same
+  /// number in [now]; closed when it has none.
+  void _moveOpenVerse(FlattenedContent old, FlattenedContent now) {
+    Segment? moved(String? id) {
+      if (id == null) return null;
+      final same = now.getSegmentById(id)?.segment;
+      if (same != null) return same;
+      final number = old.getSegmentById(id)?.segment?.segmentNumber;
+      if (number == null) return null;
+      for (final item in now.items) {
+        if (item.segment?.segmentNumber == number) return item.segment;
+      }
+      return null;
+    }
+
+    final selected = moved(state.selectedSegment?.segmentId);
+    final commentary = moved(state.commentarySegmentId)?.segmentId;
+    final translation = moved(state.translationSegmentId)?.segmentId;
+    final videos = moved(state.videosSegmentId)?.segmentId;
+    state = state.copyWith(
+      selectedSegment: selected,
+      clearSelectedSegment: selected == null,
+      commentarySegmentId: commentary,
+      clearCommentarySegmentId: commentary == null,
+      translationSegmentId: translation,
+      clearTranslationSegmentId: translation == null,
+      videosSegmentId: videos,
+      clearVideosSegmentId: videos == null,
+    );
+  }
+
+  /// Goes up with each newer version, and when another version is picked: a
+  /// page or a swap asked for before it is dropped.
+  int _newTextRequest = 0;
+  bool _swapping = false;
+
+  /// Swaps the text on the page for the version just kept, at the verse it
+  /// was at. The old one stays on the page until the new one is in, and
+  /// for good if it cannot be read.
+  Future<void> _takeNewText() async {
+    final request = ++_newTextRequest;
+    bool isStale() => _isDisposed || request != _newTextRequest;
+    _swapping = true;
+    try {
+      final old = state.content;
+      if (_isDisposed || old == null || old.isEmpty) return;
+      _ContentWindow window;
+      if (_whole) {
+        window = await _fetchFirstWindow();
+      } else {
+        final library = _ref.read(libraryRepositoryProvider);
+        final editionId = _offlineEditionId!;
+        final asked = _params.segmentId;
+        final edition = await library.getEditionSegments(editionId);
+        // A verse asked for that only the new version has opens there.
+        final opensAtNew =
+            asked != null &&
+            old.resolveSegmentIndex(asked) == null &&
+            edition.any((s) => s.id == asked);
+        final first = old.segmentNumberRange?.$1;
+        final anchor =
+            opensAtNew
+                ? asked
+                : first == null || first <= 1
+                ? null
+                : await library.segmentIdAt(editionId, first);
+        final shown = old.segmentIndexMap.length;
+        final response = await _fetchContent(
+          segmentId: anchor,
+          direction: 'next',
+          size: shown > ReaderConstants.pageSize ? shown : null,
+        );
+        window = _ContentWindow(
+          response: response,
+          content: _flattener.flatten(response.content.sections),
+          hasPreviousPage: response.currentSegmentPosition > 1,
+        );
+      }
+      if (isStale() || window.content.isEmpty) return;
+      final opened = state.openedTranslation;
+      final aliases =
+          opened == null
+              ? null
+              : await _alignNavigationSegments(window.response.textDetail.id);
+      // Its stored transliteration goes on the page with it.
+      await _primeStoredTransliteration(window.response.textDetail);
+      if (isStale()) return;
+      final names = aliases ?? state.segmentAliases;
+      int picked(FlattenedContent content) =>
+          (_params.segmentIds ?? const <String>[])
+              .where((id) => content.containsSegment(names[id] ?? id))
+              .length;
+      if (picked(window.content) < picked(old)) {
+        // A plan day that still names the old verses would lose them.
+        _logger.warning('${_params.textId} kept: its picked verses are gone');
+        return;
+      }
+      _logger.info('${_params.textId} swapped for its newer version');
+      _moveOpenVerse(old, window.content);
+      state = state.copyWith(
+        segmentAliases: aliases,
+        textRevision: state.textRevision + 1,
+      );
+      _showWindow(window);
+    } catch (e) {
+      _logger.warning('Newer version of ${_params.textId} not shown', e);
+    } finally {
+      if (request == _newTextRequest) _swapping = false;
     }
   }
 
@@ -601,9 +790,7 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       ),
     );
     try {
-      await _ref.read(
-        textDetailsFutureProvider(secondaryInitialParams(key)).future,
-      );
+      await readTextDetails(_ref, secondaryInitialParams(key));
     } catch (e) {
       _logger.debug('Translation page not fetched ahead: $e');
     }
@@ -955,6 +1142,7 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   Future<ReaderResponse> _fetchContent({
     String? segmentId,
     required String direction,
+    int? size,
   }) async {
     // Note: do NOT update _activeVersionId here. It's the id of the
     // currently-LOADED version (set after a successful initial fetch in
@@ -979,11 +1167,12 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       segmentId: segmentId,
       direction: direction,
       language: (language != null && language.isNotEmpty) ? language : null,
+      size: size,
     );
 
     final Either<Failure, ReaderResponse> result;
     try {
-      result = await _ref.read(textDetailsFutureProvider(params).future);
+      result = await readTextDetails(_ref, params);
     } catch (_) {
       _ref.invalidate(textDetailsFutureProvider(params));
       rethrow;
@@ -1049,9 +1238,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   /// True when a page was merged in.
   Future<bool> loadNextPage({String? fromSegmentId}) async {
     if (_isDisposed || state.isLoadingNext || !state.hasNextPage) return false;
+    if (_swapping) return false;
 
     state = state.copyWith(isLoadingNext: true);
     final fetchVersionId = _activeVersionId;
+    final textVersion = _newTextRequest;
 
     try {
       final anchorSegmentId = fromSegmentId ?? state.content?.lastSegmentId;
@@ -1066,6 +1257,12 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       );
 
       if (_isDisposed) return false;
+      if (textVersion != _newTextRequest) {
+        // The text was swapped for a newer version: this page was asked for
+        // by a verse of the old one.
+        state = state.copyWith(isLoadingNext: false);
+        return false;
+      }
       if (_activeVersionId != fetchVersionId) {
         // Primary version changed mid-pagination — discard the stale page.
         // Clear the loading flag so the bottom skeleton doesn't get stuck if
@@ -1106,9 +1303,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     if (_isDisposed || state.isLoadingPrevious || !state.hasPreviousPage) {
       return 0;
     }
+    if (_swapping) return 0;
 
     state = state.copyWith(isLoadingPrevious: true);
     final fetchVersionId = _activeVersionId;
+    final textVersion = _newTextRequest;
 
     try {
       final firstSegmentId = state.content?.firstSegmentId;
@@ -1123,6 +1322,12 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       );
 
       if (_isDisposed) return 0;
+      if (textVersion != _newTextRequest) {
+        // The text was swapped for a newer version: this page was asked for
+        // by a verse of the old one.
+        state = state.copyWith(isLoadingPrevious: false);
+        return 0;
+      }
       if (_activeVersionId != fetchVersionId) {
         // Primary version changed mid-pagination — discard the stale page.
         // Clear the loading flag so the top skeleton doesn't get stuck if
@@ -1461,6 +1666,9 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   @override
   void dispose() {
     _isDisposed = true;
+    _newText?.close();
+    _textChecks?.cancel();
+    _onResume?.dispose();
     if (_heldWholeTextId != null) _wholeTexts?.release(_heldWholeTextId!);
     if (_offlineEditionId != null) _offlineStore?.release(_offlineEditionId!);
     _highlightTimer?.cancel();

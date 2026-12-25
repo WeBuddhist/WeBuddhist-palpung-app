@@ -43,4 +43,5 @@ its entry file (always `--flavor prod`):
    in both stores and the GitHub Release.
 4. The tag build talks to the **prod** server. It is sent to App Store review
    and released automatically once Apple approves it, and goes to Google Play
-   production for 100% of users.
+   production for 100% of users. An older version still in App Store review is
+   withdrawn, and this one takes its place.
