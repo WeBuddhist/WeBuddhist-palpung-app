@@ -6,6 +6,9 @@
 // straight in; then Continue, on the page and on the event's row in Group
 // events, back to what was last picked; and Join again after leaving.
 //
+// Inside the event the phone does not lock its screen by itself; outside it
+// does, as always.
+//
 // Then an event with chant collections, whose chants fail to load once: the
 // page says so and stays, and Retry opens the event.
 //
@@ -42,6 +45,7 @@ import 'package:flutter_pecha/features/home/presentation/screens/group_events_sc
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_actions/reader_verse_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'support/crawler.dart';
 import 'support/harness.dart';
@@ -148,6 +152,12 @@ VoidCallback _failChants(ProviderContainer container) {
   return () => interceptors.remove(failing);
 }
 
+/// Asks the phone itself whether it keeps its screen on.
+Future<void> _expectScreenStaysOn(bool on, String where) async {
+  expect(await WakelockPlus.enabled, on, reason: 'the screen stays on $where');
+  debugPrint('E2E: screen ${on ? 'stays on' : 'may lock'} $where');
+}
+
 void main() {
   initBinding();
 
@@ -226,10 +236,12 @@ void main() {
 
     // Join goes straight in.
     await openPage();
+    await _expectScreenStaysOn(false, 'before joining');
     await tapIt(tester, join, settle: 3);
     await waitFor(tester, room, timeout: 40, reason: 'the event, once joined');
     await wait(tester, 4);
     await shot('crawl-event-joined');
+    await _expectScreenStaysOn(true, 'once joined');
 
     // Inside: every way of following it, and every tab.
     List<GroupEventMode> modesShown() =>
@@ -345,6 +357,8 @@ void main() {
           maxTaps: 18,
         );
       }
+      await openRoom(mode: mode);
+      await _expectScreenStaysOn(true, 'following by ${mode.name}');
     }
 
     // Full screen and back, when the video has its button.
@@ -367,6 +381,7 @@ void main() {
         if (turning != null) expect('$turning', contains('overflowed'));
         expect(exit, findsNothing);
         expect(room, findsOneWidget);
+        await _expectScreenStaysOn(true, 'after full screen');
       }
     }
 
@@ -379,6 +394,7 @@ void main() {
     await openPage();
     await wait(tester, 1);
     await shot('crawl-event-page-joined');
+    await _expectScreenStaysOn(false, 'back on the event page');
     expect(resume, findsOneWidget);
     expect(join, findsNothing);
     await tapIt(tester, resume, settle: 3);

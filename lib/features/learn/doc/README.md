@@ -80,7 +80,6 @@ learn/
     │   ├── reel_actions.dart      # optimistic like/save/join/not interested
     │   └── reel_events.dart       # event batching, per-reel view session
     ├── screens/learn_screen.dart  # tabs, feed pager, handlers, empty states
-    ├── utils/reel_wakelock.dart   # screen stays on while a reel plays
     └── widgets/
         ├── learn_style.dart       # motion tokens, Figma colours and type
         ├── reel_chrome.dart       # veils, rail, post info, gestures, heart

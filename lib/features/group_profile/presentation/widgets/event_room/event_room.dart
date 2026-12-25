@@ -8,6 +8,7 @@ import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
+import 'package:flutter_pecha/core/utils/screen_wakelock.dart';
 import 'package:flutter_pecha/core/widgets/hide_on_scroll_down.dart';
 import 'package:flutter_pecha/core/widgets/live_indicators.dart';
 import 'package:flutter_pecha/core/widgets/skeletons/skeletons.dart';
@@ -55,6 +56,9 @@ enum EventRoomTab { text, day, requests }
 /// [eventStartMode] says. Picking the video or the sound of a hybrid event
 /// joined in person makes them an online attendee; going back to the text
 /// does not undo that.
+///
+/// The phone does not lock its screen by itself while the room is open: a
+/// chant or a teaching is followed for hours without a touch.
 class EventRoom extends ConsumerStatefulWidget {
   const EventRoom({
     super.key,
@@ -184,6 +188,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   @override
   void initState() {
     super.initState();
+    ScreenWakelock.hold(this);
     _mode = _startMode();
     // Picked the last time, sound and all.
     _unmuted =
@@ -215,6 +220,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
 
   @override
   void dispose() {
+    ScreenWakelock.release(this);
     widget.day?.controller.removeListener(_onDayChanged);
     _text.removeListener(_onHostChanged);
     _text.dispose();

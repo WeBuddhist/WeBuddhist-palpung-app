@@ -39,6 +39,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart' hide State;
 import 'package:go_router/go_router.dart';
 
+import '../../../../../core/utils/fake_screen_lock.dart';
 import '../../../../reader/fakes/fake_local_storage.dart';
 import '../fake_in_app_webview_platform.dart';
 
@@ -305,6 +306,38 @@ GroupEventLivePlayer _player(WidgetTester tester) =>
     tester.widget(find.byType(GroupEventLivePlayer));
 
 void main() {
+  group('the phone does not lock its screen', () {
+    for (final mode in GroupEventMode.values) {
+      testWidgets('while an event is followed by its ${mode.name}', (
+        tester,
+      ) async {
+        final screen = FakeScreenLock.install();
+        final now = DateTime.now();
+        final event = _event(
+          joined: true,
+          start: now.subtract(const Duration(hours: 1)),
+          end: now.add(const Duration(hours: 1)),
+        );
+        await _pump(
+          tester,
+          online: mode != GroupEventMode.text,
+          event: event,
+          known: event,
+          last: mode,
+        );
+        expect(find.byType(EventRoom), findsOneWidget);
+        expect(screen.requests, [true]);
+
+        // Back on the event's page, the phone locks as it always does.
+        tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(EventRoom), findsNothing);
+        expect(screen.requests, [true, false]);
+      });
+    }
+  });
+
   // Every kind of event, once inside: with and without a plan or a chant,
   // in person, online or both, before and during it.
   group('inside every kind of event:', () {
