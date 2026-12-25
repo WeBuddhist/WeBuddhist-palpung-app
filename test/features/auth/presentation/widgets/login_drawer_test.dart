@@ -24,6 +24,9 @@ class _Auth extends StateNotifier<AuthState> implements AuthNotifier {
     loginCalls++;
   }
 
+  void signIn({bool? onboarded}) =>
+      state = AuthState(isLoggedIn: true, hasCompletedOnboarding: onboarded);
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -74,6 +77,19 @@ void main() {
       service.events
           .singleWhere((e) => e.name == AnalyticsEvents.loginPromptDismissed)
           .properties;
+
+  testWidgets('signing in closes only the prompt, not the page under it', (
+    tester,
+  ) async {
+    await openPrompt(tester);
+    // Told twice, as when the profile arrives while the prompt slides away.
+    auth.signIn();
+    await tester.pump();
+    auth.signIn(onboarded: true);
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginDrawer), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
+  });
 
   testWidgets('closing the prompt without logging in is a plain dismissal', (
     tester,

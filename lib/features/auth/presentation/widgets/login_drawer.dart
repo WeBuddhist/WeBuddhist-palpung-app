@@ -143,9 +143,14 @@ class _LoginDrawerState extends ConsumerState<LoginDrawer>
     if (authState.hasFullAccount) {
       _loggedIn = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          Navigator.of(context).pop();
-        }
+        if (!mounted) return;
+        // The router may have taken the drawer away already, or this may run
+        // twice while it slides out: never close the page under it.
+        final route = ModalRoute.of(context);
+        if (route == null || !route.isActive) return;
+        route.isCurrent
+            ? Navigator.of(context).pop()
+            : Navigator.of(context).removeRoute(route);
       });
     }
 
