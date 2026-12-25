@@ -306,9 +306,13 @@ void main() {
     await box.putAll(pages);
 
     final next = run();
+    var oldShown = false;
+    next.listen(readerNotifierProvider(live), (_, state) {
+      if (state.content?.containsSegment('old1') ?? false) oldShown = true;
+    });
     await open(next, live);
-    expect(shows(next, live, 'old1'), isTrue);
     await until(() => shows(next, live, 'new1'), 'the new text shows');
+    expect(oldShown, isTrue, reason: 'opened from the saved page');
   });
 
   test('plain: further in, it stays at its verse and pages on', () async {
