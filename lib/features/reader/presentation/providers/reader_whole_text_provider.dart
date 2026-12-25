@@ -173,7 +173,7 @@ class ReaderWholeTextDownloads {
     final provider = textDetailsFutureProvider(params);
     final Either<Failure, ReaderResponse> result;
     try {
-      result = await _ref.read(provider.future);
+      result = await readTextDetails(_ref, params);
     } catch (_) {
       _ref.invalidate(provider);
       rethrow;

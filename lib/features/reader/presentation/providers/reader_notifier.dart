@@ -24,6 +24,7 @@ import 'package:flutter_pecha/features/reader/domain/layout/reader_initial_layou
 import 'package:flutter_pecha/features/reader/domain/layout/reader_layout_context.dart';
 import 'package:flutter_pecha/features/reader/domain/services/section_flattener_service.dart';
 import 'package:flutter_pecha/features/reader/domain/services/section_merger_service.dart';
+import 'package:flutter_pecha/features/reader/domain/new_text_check_pace.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/transliteration_service.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_context_layout_provider.dart';
@@ -387,25 +388,22 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   Timer? _textChecks;
   AppLifecycleListener? _onResume;
   Future<void> _takingNewText = Future.value();
-  DateTime? _askedForNewText;
+  final NewTextCheckPace _checkPace = NewTextCheckPace();
 
   /// The live recitation is at a verse this text does not have: its saved
   /// copy may be from before the text was changed. Checked against the
-  /// library at once, at most once a minute; a newer version goes on the
+  /// library at once, no more often than [NewTextCheckPace] says; a newer version goes on the
   /// page as soon as it is downloaded. True when one did.
   Future<bool> checkForNewText() async {
     await _firstLoad.future;
     if (_isDisposed || _offlineEditionId == null) return false;
-    final asked = _askedForNewText;
-    final now = DateTime.now();
-    if (asked != null && now.difference(asked) < const Duration(minutes: 1)) {
-      return false;
-    }
-    _askedForNewText = now;
+    if (!_checkPace.take(DateTime.now())) return false;
     final before = state.textRevision;
     await _checkSavedText(now: true);
     await _takingNewText;
-    return !_isDisposed && state.textRevision != before;
+    if (_isDisposed || state.textRevision == before) return false;
+    _checkPace.foundNew();
+    return true;
   }
 
   Future<void> _checkSavedText({bool now = false}) async {
@@ -438,13 +436,12 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   void _moveOpenVerse(FlattenedContent old, FlattenedContent now) {
     Segment? moved(String? id) {
       if (id == null) return null;
+      final same = now.getSegmentById(id)?.segment;
+      if (same != null) return same;
       final number = old.getSegmentById(id)?.segment?.segmentNumber;
+      if (number == null) return null;
       for (final item in now.items) {
-        final segment = item.segment;
-        if (segment == null) continue;
-        if (segment.segmentId == id || segment.segmentNumber == number) {
-          return segment;
-        }
+        if (item.segment?.segmentNumber == number) return item.segment;
       }
       return null;
     }
@@ -465,7 +462,10 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     );
   }
 
+  /// Goes up with each newer version: a page asked for before it is not
+  /// merged into it.
   int _newTextRequest = 0;
+  bool _swapping = false;
 
   /// Swaps the text on the page for the version just kept, at the verse it
   /// was at. The old one stays on the page until the new one is in, and
@@ -473,6 +473,7 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   Future<void> _takeNewText() async {
     final request = ++_newTextRequest;
     bool isStale() => _isDisposed || request != _newTextRequest;
+    _swapping = true;
     try {
       final old = state.content;
       if (_isDisposed || old == null || old.isEmpty) return;
@@ -514,6 +515,8 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
           opened == null
               ? null
               : await _alignNavigationSegments(window.response.textDetail.id);
+      // Its stored transliteration goes on the page with it.
+      await _primeStoredTransliteration(window.response.textDetail);
       if (isStale()) return;
       final names = aliases ?? state.segmentAliases;
       int picked(FlattenedContent content) =>
@@ -534,6 +537,8 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       _showWindow(window);
     } catch (e) {
       _logger.warning('Newer version of ${_params.textId} not shown', e);
+    } finally {
+      if (request == _newTextRequest) _swapping = false;
     }
   }
 
@@ -773,9 +778,7 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       ),
     );
     try {
-      await _ref.read(
-        textDetailsFutureProvider(secondaryInitialParams(key)).future,
-      );
+      await readTextDetails(_ref, secondaryInitialParams(key));
     } catch (e) {
       _logger.debug('Translation page not fetched ahead: $e');
     }
@@ -1157,7 +1160,7 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
 
     final Either<Failure, ReaderResponse> result;
     try {
-      result = await _ref.read(textDetailsFutureProvider(params).future);
+      result = await readTextDetails(_ref, params);
     } catch (_) {
       _ref.invalidate(textDetailsFutureProvider(params));
       rethrow;
@@ -1223,9 +1226,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   /// True when a page was merged in.
   Future<bool> loadNextPage({String? fromSegmentId}) async {
     if (_isDisposed || state.isLoadingNext || !state.hasNextPage) return false;
+    if (_swapping) return false;
 
     state = state.copyWith(isLoadingNext: true);
     final fetchVersionId = _activeVersionId;
+    final textVersion = _newTextRequest;
 
     try {
       final anchorSegmentId = fromSegmentId ?? state.content?.lastSegmentId;
@@ -1240,6 +1245,12 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       );
 
       if (_isDisposed) return false;
+      if (textVersion != _newTextRequest) {
+        // The text was swapped for a newer version: this page was asked for
+        // by a verse of the old one.
+        state = state.copyWith(isLoadingNext: false);
+        return false;
+      }
       if (_activeVersionId != fetchVersionId) {
         // Primary version changed mid-pagination — discard the stale page.
         // Clear the loading flag so the bottom skeleton doesn't get stuck if
@@ -1280,9 +1291,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     if (_isDisposed || state.isLoadingPrevious || !state.hasPreviousPage) {
       return 0;
     }
+    if (_swapping) return 0;
 
     state = state.copyWith(isLoadingPrevious: true);
     final fetchVersionId = _activeVersionId;
+    final textVersion = _newTextRequest;
 
     try {
       final firstSegmentId = state.content?.firstSegmentId;
@@ -1297,6 +1310,12 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       );
 
       if (_isDisposed) return 0;
+      if (textVersion != _newTextRequest) {
+        // The text was swapped for a newer version: this page was asked for
+        // by a verse of the old one.
+        state = state.copyWith(isLoadingPrevious: false);
+        return 0;
+      }
       if (_activeVersionId != fetchVersionId) {
         // Primary version changed mid-pagination — discard the stale page.
         // Clear the loading flag so the top skeleton doesn't get stuck if

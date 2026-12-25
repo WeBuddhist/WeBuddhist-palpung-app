@@ -423,6 +423,13 @@ class OfflineTextStore {
     await _saveIndex();
   }
 
+  /// Whether pairs from [source] to [target] are kept, outdated ones too.
+  Future<bool> hasPairs(String source, String target) async {
+    final key = '$source>$target';
+    return ((await read(source))?.alignments.containsKey(key) ?? false) ||
+        ((await read(target))?.alignments.containsKey(key) ?? false);
+  }
+
   /// The kept pairs from [source] to [target], from either one's file. Null
   /// when none are kept, or when they name verses that a kept one of the two
   /// no longer has: it was replaced since they were read.

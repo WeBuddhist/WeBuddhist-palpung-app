@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_pecha/core/error/exceptions.dart';
 import 'package:flutter_pecha/core/error/not_found.dart';
 
+import 'package:flutter_pecha/core/error/load_error_kind.dart';
 import 'package:flutter_pecha/features/library/data/datasource/library_remote_datasource.dart';
 import 'package:flutter_pecha/features/library/data/models/library_alignment.dart';
 import 'package:flutter_pecha/features/library/data/models/library_edition.dart';
@@ -142,11 +143,26 @@ class OfflineLibraryDatasource extends LibraryRemoteDatasource {
         'limit': limit,
       });
     }
-    return super.fetchAlignments(
-      sourceEditionId,
-      targetEditionId,
-      limit: limit,
-      offset: offset,
-    );
+    try {
+      return await super.fetchAlignments(
+        sourceEditionId,
+        targetEditionId,
+        limit: limit,
+        offset: offset,
+      );
+    } catch (e) {
+      // Offline with pairs of verses replaced since: none at all, and the
+      // two are paired by verse number.
+      if (loadErrorKindOf(e) != LoadErrorKind.connection ||
+          !await _store.hasPairs(sourceEditionId, targetEditionId)) {
+        rethrow;
+      }
+      return LibraryAlignmentPage.fromJson({
+        'items': const <Object>[],
+        'has_more': false,
+        'offset': offset,
+        'limit': limit,
+      });
+    }
   }
 }

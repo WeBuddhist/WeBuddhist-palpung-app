@@ -416,6 +416,12 @@ void main() {
       final later = saver(changed, kept);
       await later.keep('e1');
       expect(await kept.alignment('e2', 'e1'), isNull);
+      // Offline until then, the two are paired by verse number.
+      final page = await OfflineLibraryDatasource(
+        dio: _offlineDio(),
+        store: kept,
+      ).fetchAlignments('e2', 'e1');
+      expect(page.items, isEmpty);
       await later.keep('e2', pairedWith: 'e1');
       expect(await kept.alignment('e2', 'e1'), hasLength(1));
     });

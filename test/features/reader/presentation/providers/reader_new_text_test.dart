@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,9 +11,16 @@ import 'package:flutter_pecha/features/library/presentation/providers/saved_text
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_state.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
+import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_secondary_content_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_stored_transliteration_provider.dart';
+import 'package:flutter_pecha/core/error/failures.dart';
+import 'package:flutter_pecha/features/texts/data/models/text/reader_response.dart';
+import 'package:flutter_pecha/features/texts/domain/usecases/text_content_usecases.dart';
+import 'package:flutter_pecha/features/texts/presentation/providers/use_case_providers.dart';
+import 'package:fpdart/fpdart.dart' show Either;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -38,6 +46,10 @@ class _Library {
   String ids = 'old';
   bool down = false;
 
+  /// The translation's verse ids and its words.
+  String translationIds = 'b';
+  String words = 'ABC';
+
   late final server = LibraryTestServer({
     '/v2/editions/e1': (_) => jsonBody({'id': 'e1', 'text_id': 't1'}),
     '/v2/texts/t1':
@@ -56,14 +68,14 @@ class _Library {
           textJson('t2', language: 'en', translationOf: 't1', editions: ['e2']),
         ),
     '/v2/editions/e2/segmentation/segments':
-        (_) => jsonBody(pageJson(_segments('b'))),
-    '/v2/editions/e2/content': (uri) => jsonBody(_slice('ABC' * _verses, uri)),
+        (_) => jsonBody(pageJson(_segments(translationIds))),
+    '/v2/editions/e2/content': (uri) => jsonBody(_slice(words * _verses, uri)),
     '/v2/editions/e2/yigchungs': (_) => jsonBody([]),
     '/v2/editions/e2/table-of-contents': (_) => jsonBody([]),
     '/v2/editions/e2/alignments/e1':
         (_) => jsonBody(
           pageJson([
-            for (var n = 1; n <= _verses; n++) alignmentJson('b$n', '$ids$n'),
+            for (var n = 1; n <= _verses; n++) alignmentJson('$translationIds$n', '$ids$n'),
           ]),
         ),
   });
@@ -76,12 +88,28 @@ class _Library {
   ];
 }
 
+/// Texts as ever, but a page asked for by an old verse takes a while.
+class _SlowPage extends GetTextDetailsUseCase {
+  _SlowPage(super.repository);
+
+  @override
+  Future<Either<Failure, ReaderResponse>> call(
+    GetTextDetailsParams params,
+  ) async {
+    if (params.segmentId?.startsWith('old') ?? false) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    return super.call(params);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
   late Directory files;
   late DateTime now;
   late _Library library;
+  late FakeReaderSettingsDatasource settings;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('reader_new_text');
@@ -90,25 +118,35 @@ void main() {
     await Hive.openBox<String>(ScreenCacheStore.boxName);
     now = DateTime.now();
     library = _Library();
+    settings = FakeReaderSettingsDatasource(
+      languages: const [],
+      versions: const {},
+    );
   });
 
   tearDown(() async {
     await Hive.close();
-    await dir.delete(recursive: true);
+    // A check still under way can write while this deletes.
+    for (var i = 0; i < 20 && dir.existsSync(); i++) {
+      try {
+        await dir.delete(recursive: true);
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
   });
 
   /// One run of the app: its memory goes when it is closed, its files stay.
-  ProviderContainer run() {
+  ProviderContainer run({List<Override> overrides = const []}) {
     final container = ProviderContainer(
       overrides: [
+        ...overrides,
         libraryDioProvider.overrideWithValue(library.server.dio()),
         offlineTextStoreProvider.overrideWithValue(
           OfflineTextStore(directory: () async => files, clock: () => now),
         ),
         localStorageServiceProvider.overrideWithValue(FakeLocalStorage()),
-        readerSettingsRemoteDatasourceProvider.overrideWithValue(
-          FakeReaderSettingsDatasource(languages: const [], versions: const {}),
-        ),
+        readerSettingsRemoteDatasourceProvider.overrideWithValue(settings),
       ],
     );
     addTearDown(container.dispose);
@@ -335,5 +373,134 @@ void main() {
     expect(read(c, live).selectedSegment!.segmentId, 'new20');
     expect(read(c, live).commentarySegmentId, 'new20');
     expect(read(c, live).translationSegmentId, isNull);
+  });
+
+  const translation = SecondaryReaderKey(textId: 'e1', versionId: 'e2');
+
+  /// Both texts kept an hour ago, and the page open on them again.
+  Future<ProviderContainer> openBoth(void Function() change) async {
+    now = DateTime.now().subtract(const Duration(hours: 1));
+    final before = run();
+    await open(before, live);
+    before.listen(secondaryReaderProvider(translation), (_, __) {});
+    final kept = before.read(offlineTextStoreProvider);
+    await until(
+      () => kept.entry('e1') != null && kept.entry('e2') != null,
+      'both are kept',
+    );
+    await idle();
+    before.dispose();
+    change();
+    now = DateTime.now();
+    final c = run();
+    await open(c, live);
+    c.listen(secondaryReaderProvider(translation), (_, __) {});
+    return c;
+  }
+
+  String? line(ProviderContainer c, int verse) =>
+      c.read(secondaryReaderProvider(translation)).contentBySegmentNumber[verse];
+
+  test('a translation changed on its own is swapped too', () async {
+    final c = await openBoth(() {
+      library.translationIds = 'n';
+      library.words = 'XYZ';
+    });
+    await until(
+      () => line(c, 30)?.contains('XYZ') ?? false,
+      'the new translation shows',
+    );
+    expect(shows(c, live, 'old1'), isTrue);
+  });
+
+  test('original and translation changed together are both swapped', () async {
+    final c = await openBoth(() {
+      library.ids = 'new';
+      library.translationIds = 'n';
+      library.words = 'XYZ';
+    });
+    await until(
+      () => shows(c, live, 'new1') && (line(c, 30)?.contains('XYZ') ?? false),
+      'both new versions show',
+    );
+    expect(c.read(secondaryReaderProvider(translation)).isLoading, isFalse);
+  });
+
+  test('a translation still loading when the original changes arrives', () async {
+    await keepOldThenChange(plain);
+    final gate = library.server.gates['/v2/editions/e2/content'] = Completer();
+    final c = run();
+    await open(c, plain);
+    c.listen(secondaryReaderProvider(translation), (_, __) {});
+    await until(() => shows(c, plain, 'new1'), 'the new text shows');
+    gate.complete();
+    await until(
+      () => line(c, 1)?.contains('ABC') ?? false,
+      'the translation shows',
+    );
+    expect(c.read(secondaryReaderProvider(translation)).isLoading, isFalse);
+  });
+
+  test('plain: a page asked for before the swap is not merged in', () async {
+    await keepOldThenChange(plain);
+    const at30 = ReaderParams(textId: 'e1', segmentId: 'old30');
+    final c = run(
+      overrides: [
+        getTextDetailsUseCaseProvider.overrideWith(
+          (ref) => _SlowPage(ref.watch(textsRepositoryProvider)),
+        ),
+      ],
+    );
+    // Heard before the page hears it: the old text's next page is asked for
+    // just ahead of the swap, and comes in after it.
+    var asked = 0;
+    c.listen(savedTextRevisionProvider('e1'), (_, __) {
+      asked++;
+      unawaited(
+        c.read(readerNotifierProvider(at30).notifier).loadNextPage(),
+      );
+    });
+    await open(c, at30);
+    final notifier = c.read(readerNotifierProvider(at30).notifier);
+    await until(() => shows(c, at30, 'new30'), 'the new text shows');
+    await idle();
+    expect(asked, 1);
+    final state = read(c, at30);
+    expect(state.isLoadingNext, isFalse);
+    final numbers = [
+      for (final item in state.content!.items)
+        if (item.segment != null) item.segment!.segmentNumber,
+    ];
+    expect(numbers.first, greaterThan(1));
+    expect(numbers, [
+      for (var n = 0; n < numbers.length; n++) numbers.first + n,
+    ]);
+    expect(await notifier.loadNextPage(), isTrue);
+  });
+
+  test('a stored transliteration goes on the new verses', () async {
+    settings.transliterations['e1'] = const [
+      StoredTransliteration(
+        editionId: 'tr',
+        script: 'Latn',
+        audience: 'en',
+      ),
+    ];
+    void lines(String ids) => settings.transliterationLines['tr'] = {
+      for (var n = 1; n <= _verses; n++) '$ids$n': 'om $n',
+    };
+    lines('old');
+    await keepOldThenChange(live);
+    final c = run();
+    const key = (editionId: 'e1', transliterationId: 'tr');
+    c.listen(readerStoredTransliterationLinesProvider(key), (_, __) {});
+    await open(c, live);
+    lines('new');
+    await until(() => shows(c, live, 'new1'), 'the new text shows');
+    await idle();
+    expect(
+      c.read(readerStoredTransliterationLinesProvider(key)).value,
+      containsPair('new30', 'om 30'),
+    );
   });
 }

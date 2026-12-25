@@ -111,7 +111,10 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
     }
   }
 
+  /// Goes up with each newer version: a page asked for before it is not
+  /// merged into it.
   int _newTextRequest = 0;
+  bool _swapping = false;
   bool _newTextWaits = false;
 
   /// Swaps the lines shown for those of the version just kept. The old ones
@@ -125,7 +128,12 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
       return;
     }
     final request = ++_newTextRequest;
+    _swapping = true;
     try {
+      // This hears of the new version before the pages do: only after it
+      // are the old ones known to be old.
+      await null;
+      if (_disposed) return;
       final wholeTexts = _ref.read(readerWholeTextDownloadsProvider);
       final ReaderResponse response;
       if (wholeTexts.isShownWhole(key.textId)) {
@@ -143,7 +151,12 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
       _headings.clear();
       _reanchoredAt = null;
       _reanchorFailedFor = null;
-      state = state.copyWith(headingsBySegmentNumber: const {});
+      state = state.copyWith(
+        headingsBySegmentNumber: const {},
+        isLoadingNext: false,
+        isLoadingPrevious: false,
+        pagingFailed: false,
+      );
       _applyInitial(response);
       // The pairs kept name the old verses.
       unawaited(
@@ -153,6 +166,8 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
       );
     } catch (e) {
       _logger.warning('Newer version of ${key.versionId} not shown', e);
+    } finally {
+      if (request == _newTextRequest) _swapping = false;
     }
   }
 
@@ -192,8 +207,9 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
   /// a far verse) is not walked to page by page: the stream starts over at
   /// [anchorSegmentId], the primary's first loaded segment.
   Future<void> cover(int first, int last, {String? anchorSegmentId}) async {
-    if (_covering) return;
+    if (_covering || _swapping) return;
     _covering = true;
+    final textVersion = _newTextRequest;
     try {
       if (anchorSegmentId != null && state.isDetachedFrom(first, last)) {
         if (_reanchoredAt == anchorSegmentId) {
@@ -201,7 +217,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
           if (failedFor == null || failedFor == (first, last)) return;
         }
         await _reanchor(anchorSegmentId, (first, last));
-        if (_disposed) return;
+        if (_disposed || textVersion != _newTextRequest) return;
         if (state.isDetachedFrom(first, last)) {
           // The translation has nothing near: those verses show the original.
           state = state.copyWith(pagingFailed: true);
@@ -217,7 +233,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
         } else {
           await loadNext();
         }
-        if (_disposed) return;
+        if (_disposed || textVersion != _newTextRequest) return;
         if (state.loadedSegments.length == before) {
           // Nothing new: stop asking, and let those verses show the original.
           state = state.copyWith(pagingFailed: true);
@@ -244,9 +260,14 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
       direction: 'next',
     );
     state = state.copyWith(isLoading: true, pagingFailed: false);
+    final textVersion = _newTextRequest;
     try {
       final response = await _fetchParams(params);
       if (_disposed) return;
+      if (textVersion != _newTextRequest) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
       _applyInitial(response);
     } catch (e, st) {
       _logger.error('Secondary re-anchor failed for ${key.versionId}', e, st);
@@ -265,9 +286,14 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
     if (lastId == null) return;
 
     state = state.copyWith(isLoadingNext: true);
+    final textVersion = _newTextRequest;
     try {
       final response = await _fetch(segmentId: lastId, direction: 'next');
       if (_disposed) return;
+      if (textVersion != _newTextRequest) {
+        state = state.copyWith(isLoadingNext: false);
+        return;
+      }
 
       final newSegments = _readPage(response);
       final existingIds =
@@ -313,9 +339,14 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
     if (firstId == null) return;
 
     state = state.copyWith(isLoadingPrevious: true);
+    final textVersion = _newTextRequest;
     try {
       final response = await _fetch(segmentId: firstId, direction: 'previous');
       if (_disposed) return;
+      if (textVersion != _newTextRequest) {
+        state = state.copyWith(isLoadingPrevious: false);
+        return;
+      }
 
       final newSegments = _readPage(response);
       final existingIds =
@@ -377,7 +408,7 @@ class SecondaryReaderNotifier extends StateNotifier<SecondaryReaderState> {
   Future<ReaderResponse> _fetchParams(TextDetailsParams params) async {
     final Either<Failure, ReaderResponse> result;
     try {
-      result = await _ref.read(textDetailsFutureProvider(params).future);
+      result = await readTextDetails(_ref, params);
     } catch (_) {
       _ref.invalidate(textDetailsFutureProvider(params));
       rethrow;

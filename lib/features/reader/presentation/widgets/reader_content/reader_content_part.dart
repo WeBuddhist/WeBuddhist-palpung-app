@@ -14,6 +14,7 @@ import 'package:flutter_pecha/features/reader/data/models/reader_slot_config.dar
 import 'package:flutter_pecha/features/reader/data/models/reader_state.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/transliteration_service.dart';
+import 'package:flutter_pecha/features/reader/domain/new_text_check_pace.dart';
 import 'package:flutter_pecha/features/reader/domain/services/live_position_resolver.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_dual_settings_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_fonts_provider.dart';
@@ -2370,33 +2371,32 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
   }
 
   /// The live verse is in none of the page's texts: they may be older
-  /// copies than the operator's.
+  /// copies than the operator's. Only the text the operator reads is checked
+  /// where the page has it: thousands of phones may ask at once.
   void _checkForNewText(RecitationLivePosition position) {
+    final named = widget.sources.any((s) => s.textId == position.textId);
     for (var i = 0; i < widget.sources.length; i++) {
       final params = widget.sources[i];
+      if (named && params.textId != position.textId) continue;
       if (i < _startedCount) {
         unawaited(
           ref.read(readerNotifierProvider(params).notifier).checkForNewText(),
         );
-      } else if (params.textId == position.textId) {
+      } else if (named) {
         unawaited(_checkUnopened(params));
       }
     }
   }
 
-  /// When each text not on the page yet was last checked: its reader goes
-  /// with the check, and with it the time it keeps.
-  final Map<ReaderParams, DateTime> _unopenedChecks = {};
+  /// How often each text not on the page yet is checked: its reader goes
+  /// with the check, and with it the pace it keeps.
+  final Map<ReaderParams, NewTextCheckPace> _unopenedChecks = {};
 
   /// The room moved to [params]' text, which the page has not opened: the
   /// copy that lacks the verse is replaced, and the verse looked for again.
   Future<void> _checkUnopened(ReaderParams params) async {
-    final now = DateTime.now();
-    final last = _unopenedChecks[params];
-    if (last != null && now.difference(last) < const Duration(minutes: 1)) {
-      return;
-    }
-    _unopenedChecks[params] = now;
+    final pace = _unopenedChecks[params] ??= NewTextCheckPace();
+    if (!pace.take(DateTime.now())) return;
     final held = ref.listenManual(readerNotifierProvider(params), (_, __) {});
     try {
       final changed =
@@ -2404,6 +2404,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
               .read(readerNotifierProvider(params).notifier)
               .checkForNewText();
       final eventId = _liveEventId;
+      if (changed) pace.foundNew();
       if (!mounted || !changed || eventId == null) return;
       _liveAliases.clear();
       await _applyLive(ref.read(recitationLiveProvider(eventId)));
@@ -2415,8 +2416,8 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
   /// Text [source] gave way to a newer version of itself: the live
   /// verse is found again among its verses.
   void _onTextReplaced(int source) {
-    // Names a verse of the old version.
-    _heldFrom.remove(source);
+    // Verses the old version lacked may be in this one.
+    _skippedSegmentIds.remove(source);
     final eventId = _liveEventId;
     if (!_isLiveRecitation || eventId == null) return;
     _liveAliases.clear();

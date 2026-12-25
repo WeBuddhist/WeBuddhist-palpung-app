@@ -40,6 +40,22 @@ class TextDetailsParams {
   int get hashCode => key.hashCode;
 }
 
+/// [params]' page, from [textDetailsFutureProvider]. Waited for this way, not
+/// by reading the provider's future: a saved copy replaced meanwhile starts
+/// the read over, and one nobody listens to would never finish.
+Future<Either<Failure, ReaderResponse>> readTextDetails(
+  Ref ref,
+  TextDetailsParams params,
+) async {
+  final provider = textDetailsFutureProvider(params);
+  final held = ref.listen(provider, (_, __) {});
+  try {
+    return await ref.read(provider.future);
+  } finally {
+    held.close();
+  }
+}
+
 final textDetailsFutureProvider = FutureProvider.family<Either<Failure, ReaderResponse>, TextDetailsParams>((
   ref,
   TextDetailsParams params,
