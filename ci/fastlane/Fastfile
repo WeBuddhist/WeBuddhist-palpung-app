@@ -60,6 +60,33 @@ def connect_api_key
   )
 end
 
+# Apple reviews one version at a time, and refuses a new one while an older one
+# waits. deliver's reject_if_possible comes too late for that: it withdraws
+# the old version after it has tried to create the new one.
+def withdraw_older_version_in_review(version:)
+  versions = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
+  in_review = [versions::WAITING_FOR_REVIEW, versions::IN_REVIEW]
+  app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+  older = lambda do
+    app.get_app_store_versions(filter: { appVersionState: in_review.join(","), platform: "IOS" })
+       .find { |v| Gem::Version.new(v.version_string) < Gem::Version.new(version) }
+  end
+
+  waiting = older.call
+  return UI.message("No older version is in review") unless waiting
+
+  submission = app.get_in_progress_review_submission(platform: "IOS")
+  UI.user_error!("#{waiting.version_string} is in review, but its submission was not found") unless submission
+
+  UI.important("Withdrawing #{waiting.version_string} from review; #{version} takes its place")
+  submission.cancel_submission
+  40.times do
+    return UI.success("#{waiting.version_string} is withdrawn") if older.call.nil?
+    sleep(15)
+  end
+  UI.user_error!("#{waiting.version_string} is still in review 10 minutes after it was withdrawn")
+end
+
 platform :ios do
   desc "Give a processed testing build to the TestFlight groups in TESTFLIGHT_GROUPS"
   lane :distribute_to_testers do
@@ -90,6 +117,8 @@ platform :ios do
       version: ENV.fetch("VERSION_NAME"),
       build_number: ENV.fetch("BUILD_NUMBER")
     )
+
+    withdraw_older_version_in_review(version: ENV.fetch("VERSION_NAME"))
 
     # An empty folder, so only the release notes below are changed; the rest
     # of the store listing stays as it is in App Store Connect.
