@@ -75,7 +75,13 @@ def withdraw_older_version_in_review(version:)
   waiting = older.call
   return UI.message("No older version is in review") unless waiting
 
-  submission = app.get_in_progress_review_submission(platform: "IOS")
+  states = Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState
+  submissions = app.get_review_submissions(
+    filter: { state: [states::WAITING_FOR_REVIEW, states::IN_REVIEW].join(","), platform: "IOS" },
+    includes: "appStoreVersionForReview"
+  )
+  submission = submissions.find { |s| s.app_store_version_for_review&.id == waiting.id }
+  submission ||= submissions.first if submissions.size == 1
   UI.user_error!("#{waiting.version_string} is in review, but its submission was not found") unless submission
 
   UI.important("Withdrawing #{waiting.version_string} from review; #{version} takes its place")
