@@ -7,6 +7,7 @@ import 'package:flutter_pecha/features/home/presentation/screens/main_navigation
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/use_case_providers.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
+import 'package:flutter_pecha/features/community_home/presentation/community_home_section.dart';
 import 'package:flutter_pecha/core/services/service_providers.dart';
 import 'package:flutter_pecha/core/services/share_count/share_counts_provider.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
@@ -265,6 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _refreshVerseOfDayEngagement();
     final language = ref.read(contentLanguageProvider);
     await Future.wait<Object?>([
+      if (Brand.featureCommunityHome) refreshCommunityHome(ref),
       // A fresh mix: the feed drops its cursor.
       ref.read(homeFeedProvider.notifier).refresh(),
       ref.read(homePoemsPreviewSourceProvider).refresh(),
@@ -418,6 +420,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 // Live Events or Verse of the day first, as sessions come
                 // and go.
                 child: HomeLeadSections(
+                  community:
+                      Brand.featureCommunityHome
+                          ? const CommunityHomeSection()
+                          : null,
                   verseOfDay: _buildVerseOfDaySection(),
                   shortcuts:
                       HomeShortcutsRow.hasShortcuts

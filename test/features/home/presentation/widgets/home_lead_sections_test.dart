@@ -31,7 +31,11 @@ class _VersePager extends StatelessWidget {
 void main() {
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester, {bool settled = true}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool settled = true,
+    Widget? community,
+  }) async {
     container = ProviderContainer(
       overrides: [
         homeLiveNowProvider.overrideWith((ref) => ref.watch(_liveNow)),
@@ -43,16 +47,17 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
+        child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
               child: HomeLeadSections(
-                verseOfDay: _VersePager(),
-                shortcuts: Text('Shortcuts'),
-                myPractices: Text('My practices'),
-                myEvents: Text('Events'),
+                community: community,
+                verseOfDay: const _VersePager(),
+                shortcuts: const Text('Shortcuts'),
+                myPractices: const Text('My practices'),
+                myEvents: const Text('Events'),
               ),
             ),
           ),
@@ -84,6 +89,26 @@ void main() {
     }
     expect(find.text('Verse 2'), findsOneWidget);
   }
+
+  testWidgets("a community app's own section always leads", (tester) async {
+    const community = Text('Community');
+    await pump(tester, settled: false, community: community);
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    expect(
+      top(find.text('Community')),
+      lessThan(top(find.byType(VerseOfDaySkeleton))),
+    );
+
+    container.read(_settled.notifier).state = true;
+    await tester.pump();
+    expect(order(tester, ['Verse 0', 'Community']).first, 'Community');
+
+    await setLive(tester, _live);
+    expect(
+      top(find.text('Community')),
+      lessThan(top(find.byType(HomeLiveEventsSection))),
+    );
+  });
 
   testWidgets('with nothing live, the verse of the day leads', (tester) async {
     await pump(tester);

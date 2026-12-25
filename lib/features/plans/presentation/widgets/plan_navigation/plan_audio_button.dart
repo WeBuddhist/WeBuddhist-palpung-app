@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_segment_audio_controller.dart';
+import 'package:flutter_pecha/features/community_home/presentation/simple_player_controls.dart';
 
 /// Floating play / pause / loading button for plan subtask audio.
 ///
@@ -65,6 +67,12 @@ class _PlanAudioButtonState extends State<PlanAudioButton>
 
   @override
   Widget build(BuildContext context) {
+    if (Brand.featureCommunityHome) {
+      return SimplePlayButton(
+        state: widget.controller.buttonState,
+        onPressed: widget.controller.toggle,
+      );
+    }
     final color = Theme.of(context).colorScheme.onSurface;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
     final isLoading =

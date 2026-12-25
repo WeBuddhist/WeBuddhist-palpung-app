@@ -34,6 +34,9 @@ abstract final class GroupViewSource {
   /// The space's line under a live stream on Home.
   static const String homeLiveEvents = 'home_live_events';
 
+  /// The community's section at the top of Home, in a community app.
+  static const String homeCommunity = 'home_community';
+
   /// The publisher row on a reel in the Learn tab.
   static const String learn = 'learn';
 
@@ -62,6 +65,7 @@ abstract final class GroupViewSource {
     eventPage,
     seriesInfo,
     homeLiveEvents,
+    homeCommunity,
     learn,
     groupChat,
     myPrayerRequests,

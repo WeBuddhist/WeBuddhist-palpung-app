@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/presentation/style/reader_typography.dart';
+import 'package:flutter_pecha/features/community_home/presentation/simple_player_controls.dart';
 
 /// Shared bottom navigation strip used by both `ReaderScreen` (for
 /// SOURCE_REFERENCE items) and `PlanTextScreen` (for inline TEXT/IMAGE items).
@@ -56,6 +58,21 @@ class PlanNavigationBottomBar extends StatelessWidget {
         (ctx.source == NavigationSource.plan ||
             ctx.source == NavigationSource.groupRecitationCollection ||
             ctx.source == NavigationSource.myRecitationCollection);
+
+    if (Brand.featureCommunityHome && isCompletableNavigation) {
+      void onPop() => Navigator.of(context).maybePop();
+      final isLast = !canSwipe || !ctx.hasNextText;
+      return SimplePracticeSteps(
+        position:
+            canSwipe
+                ? '${(ctx.currentTextIndex ?? 0) + 1} / '
+                    '${ctx.planTextItems!.length}'
+                : null,
+        onBack: canSwipe && ctx.hasPreviousText ? onPreviousTap ?? onPop : null,
+        onNext: (isLast ? onFinishedTap : onNextTap) ?? onPop,
+        isLast: isLast,
+      );
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

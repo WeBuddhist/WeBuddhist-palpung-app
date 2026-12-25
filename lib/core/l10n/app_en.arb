@@ -3710,5 +3710,57 @@
   "event_room_day_empty": "Nothing on this day",
   "@event_room_day_empty": {
     "description": "Inside a joined event, in place of the task list on a day that has no tasks"
-  }
+  },
+  "simple_practice_title": "Practice",
+  "simple_practice_day": "Day {day} of {total}",
+  "@simple_practice_day": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "simple_practice_day_number": "Day {day}",
+  "@simple_practice_day_number": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "simple_practice_day_done": "Day {day}: done",
+  "@simple_practice_day_done": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "simple_practice_start": "START",
+  "simple_practice_continue": "Continue",
+  "simple_practice_done": "Done for today",
+  "simple_practice_again": "Listen again",
+  "simple_practice_next": "Next",
+  "simple_practice_back": "Back",
+  "simple_practice_finish": "Finish",
+  "simple_practice_play": "Play",
+  "simple_practice_pause": "Pause",
+  "simple_practice_more": "More practices",
+  "simple_practice_earlier": "Earlier days",
+  "simple_practice_starts_on": "Starts on {date}",
+  "@simple_practice_starts_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "simple_practice_over": "This practice has ended.",
+  "simple_practice_empty": "There is no practice yet.",
+  "simple_practice_nothing": "There is nothing to do on this day.",
+  "simple_practice_locked": "This day is not open yet.",
+  "simple_practice_load_failed": "Could not open the practice. Please check your internet."
 }

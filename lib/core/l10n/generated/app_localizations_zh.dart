@@ -5938,6 +5938,78 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get event_room_day_empty => '這一天沒有內容';
+
+  @override
+  String get simple_practice_title => 'Practice';
+
+  @override
+  String simple_practice_day(String day, String total) {
+    return 'Day $day of $total';
+  }
+
+  @override
+  String simple_practice_day_number(String day) {
+    return 'Day $day';
+  }
+
+  @override
+  String simple_practice_day_done(String day) {
+    return 'Day $day: done';
+  }
+
+  @override
+  String get simple_practice_start => 'START';
+
+  @override
+  String get simple_practice_continue => 'Continue';
+
+  @override
+  String get simple_practice_done => 'Done for today';
+
+  @override
+  String get simple_practice_again => 'Listen again';
+
+  @override
+  String get simple_practice_next => 'Next';
+
+  @override
+  String get simple_practice_back => 'Back';
+
+  @override
+  String get simple_practice_finish => 'Finish';
+
+  @override
+  String get simple_practice_play => 'Play';
+
+  @override
+  String get simple_practice_pause => 'Pause';
+
+  @override
+  String get simple_practice_more => 'More practices';
+
+  @override
+  String get simple_practice_earlier => 'Earlier days';
+
+  @override
+  String simple_practice_starts_on(String date) {
+    return 'Starts on $date';
+  }
+
+  @override
+  String get simple_practice_over => 'This practice has ended.';
+
+  @override
+  String get simple_practice_empty => 'There is no practice yet.';
+
+  @override
+  String get simple_practice_nothing => 'There is nothing to do on this day.';
+
+  @override
+  String get simple_practice_locked => 'This day is not open yet.';
+
+  @override
+  String get simple_practice_load_failed =>
+      'Could not open the practice. Please check your internet.';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).

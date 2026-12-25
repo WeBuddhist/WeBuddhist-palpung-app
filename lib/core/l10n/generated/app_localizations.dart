@@ -10740,6 +10740,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing on this day'**
   String get event_room_day_empty;
+
+  /// No description provided for @simple_practice_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get simple_practice_title;
+
+  /// No description provided for @simple_practice_day.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {total}'**
+  String simple_practice_day(String day, String total);
+
+  /// No description provided for @simple_practice_day_number.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String simple_practice_day_number(String day);
+
+  /// No description provided for @simple_practice_day_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}: done'**
+  String simple_practice_day_done(String day);
+
+  /// No description provided for @simple_practice_start.
+  ///
+  /// In en, this message translates to:
+  /// **'START'**
+  String get simple_practice_start;
+
+  /// No description provided for @simple_practice_continue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get simple_practice_continue;
+
+  /// No description provided for @simple_practice_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for today'**
+  String get simple_practice_done;
+
+  /// No description provided for @simple_practice_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen again'**
+  String get simple_practice_again;
+
+  /// No description provided for @simple_practice_next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get simple_practice_next;
+
+  /// No description provided for @simple_practice_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get simple_practice_back;
+
+  /// No description provided for @simple_practice_finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get simple_practice_finish;
+
+  /// No description provided for @simple_practice_play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get simple_practice_play;
+
+  /// No description provided for @simple_practice_pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get simple_practice_pause;
+
+  /// No description provided for @simple_practice_more.
+  ///
+  /// In en, this message translates to:
+  /// **'More practices'**
+  String get simple_practice_more;
+
+  /// No description provided for @simple_practice_earlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier days'**
+  String get simple_practice_earlier;
+
+  /// No description provided for @simple_practice_starts_on.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts on {date}'**
+  String simple_practice_starts_on(String date);
+
+  /// No description provided for @simple_practice_over.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice has ended.'**
+  String get simple_practice_over;
+
+  /// No description provided for @simple_practice_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no practice yet.'**
+  String get simple_practice_empty;
+
+  /// No description provided for @simple_practice_nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to do on this day.'**
+  String get simple_practice_nothing;
+
+  /// No description provided for @simple_practice_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'This day is not open yet.'**
+  String get simple_practice_locked;
+
+  /// No description provided for @simple_practice_load_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the practice. Please check your internet.'**
+  String get simple_practice_load_failed;
 }
 
 class _AppLocalizationsDelegate

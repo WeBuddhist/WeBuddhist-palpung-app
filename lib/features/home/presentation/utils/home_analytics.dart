@@ -14,7 +14,8 @@ enum HomeSection {
   featuredPlan,
   groupEvents,
   poems,
-  liveEvents;
+  liveEvents,
+  community;
 
   String get key => switch (this) {
     HomeSection.featuredPlan => 'featured_plan',

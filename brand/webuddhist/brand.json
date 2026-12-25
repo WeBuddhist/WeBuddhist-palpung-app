@@ -6,6 +6,8 @@
   "BRAND_WORDMARK_SECOND": "Buddhist",
   "BRAND_LOGO_ASSET": "assets/images/webuddhist_logo.png",
   "BRAND_LANGUAGES": "en,zh,zh-Hans,bo,hi,mr,mn,ne,th,my,vi,si,it",
+  "BRAND_DEFAULT_LANGUAGE": "",
+  "BRAND_SPACE_ID": "",
   "BRAND_COLOR_PRIMARY": "0xFFE94043",
   "BRAND_COLOR_PRIMARY_LIGHT": "0xFFED6669",
   "BRAND_COLOR_PRIMARY_DARK": "0xFFAF3032",
@@ -39,5 +41,6 @@
   "BRAND_FEATURE_CALENDAR": true,
   "BRAND_FEATURE_TIMER": true,
   "BRAND_FEATURE_POEMS": true,
-  "BRAND_FEATURE_LEARN": true
+  "BRAND_FEATURE_LEARN": true,
+  "BRAND_FEATURE_COMMUNITY_HOME": false
 }

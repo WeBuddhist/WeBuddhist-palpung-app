@@ -12364,4 +12364,155 @@ class TolgeeAppLocalizations extends AppLocalizations {
     'event_room_day_empty',
     () => _fallback.event_room_day_empty,
   );
+
+  @override
+  String get simple_practice_title => TolgeeBridge.get(
+    localeName,
+    'simple_practice_title',
+    () => _fallback.simple_practice_title,
+  );
+
+  @override
+  String simple_practice_day(String day, String total) => TolgeeBridge.format(
+    localeName,
+    'simple_practice_day',
+    <String, Object>{'day': day, 'total': total},
+    () => _fallback.simple_practice_day(day, total),
+  );
+
+  @override
+  String simple_practice_day_number(String day) => TolgeeBridge.format(
+    localeName,
+    'simple_practice_day_number',
+    <String, Object>{'day': day},
+    () => _fallback.simple_practice_day_number(day),
+  );
+
+  @override
+  String simple_practice_day_done(String day) => TolgeeBridge.format(
+    localeName,
+    'simple_practice_day_done',
+    <String, Object>{'day': day},
+    () => _fallback.simple_practice_day_done(day),
+  );
+
+  @override
+  String get simple_practice_start => TolgeeBridge.get(
+    localeName,
+    'simple_practice_start',
+    () => _fallback.simple_practice_start,
+  );
+
+  @override
+  String get simple_practice_continue => TolgeeBridge.get(
+    localeName,
+    'simple_practice_continue',
+    () => _fallback.simple_practice_continue,
+  );
+
+  @override
+  String get simple_practice_done => TolgeeBridge.get(
+    localeName,
+    'simple_practice_done',
+    () => _fallback.simple_practice_done,
+  );
+
+  @override
+  String get simple_practice_again => TolgeeBridge.get(
+    localeName,
+    'simple_practice_again',
+    () => _fallback.simple_practice_again,
+  );
+
+  @override
+  String get simple_practice_next => TolgeeBridge.get(
+    localeName,
+    'simple_practice_next',
+    () => _fallback.simple_practice_next,
+  );
+
+  @override
+  String get simple_practice_back => TolgeeBridge.get(
+    localeName,
+    'simple_practice_back',
+    () => _fallback.simple_practice_back,
+  );
+
+  @override
+  String get simple_practice_finish => TolgeeBridge.get(
+    localeName,
+    'simple_practice_finish',
+    () => _fallback.simple_practice_finish,
+  );
+
+  @override
+  String get simple_practice_play => TolgeeBridge.get(
+    localeName,
+    'simple_practice_play',
+    () => _fallback.simple_practice_play,
+  );
+
+  @override
+  String get simple_practice_pause => TolgeeBridge.get(
+    localeName,
+    'simple_practice_pause',
+    () => _fallback.simple_practice_pause,
+  );
+
+  @override
+  String get simple_practice_more => TolgeeBridge.get(
+    localeName,
+    'simple_practice_more',
+    () => _fallback.simple_practice_more,
+  );
+
+  @override
+  String get simple_practice_earlier => TolgeeBridge.get(
+    localeName,
+    'simple_practice_earlier',
+    () => _fallback.simple_practice_earlier,
+  );
+
+  @override
+  String simple_practice_starts_on(String date) => TolgeeBridge.format(
+    localeName,
+    'simple_practice_starts_on',
+    <String, Object>{'date': date},
+    () => _fallback.simple_practice_starts_on(date),
+  );
+
+  @override
+  String get simple_practice_over => TolgeeBridge.get(
+    localeName,
+    'simple_practice_over',
+    () => _fallback.simple_practice_over,
+  );
+
+  @override
+  String get simple_practice_empty => TolgeeBridge.get(
+    localeName,
+    'simple_practice_empty',
+    () => _fallback.simple_practice_empty,
+  );
+
+  @override
+  String get simple_practice_nothing => TolgeeBridge.get(
+    localeName,
+    'simple_practice_nothing',
+    () => _fallback.simple_practice_nothing,
+  );
+
+  @override
+  String get simple_practice_locked => TolgeeBridge.get(
+    localeName,
+    'simple_practice_locked',
+    () => _fallback.simple_practice_locked,
+  );
+
+  @override
+  String get simple_practice_load_failed => TolgeeBridge.get(
+    localeName,
+    'simple_practice_load_failed',
+    () => _fallback.simple_practice_load_failed,
+  );
 }

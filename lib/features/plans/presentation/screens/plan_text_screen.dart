@@ -604,6 +604,7 @@ class _PlanTextScreenState extends ConsumerState<PlanTextScreen> {
       context,
       widget.navigationContext,
       direction,
+      autoPlay: Brand.featureCommunityHome,
     );
     if (!didNavigate && direction == SwipeDirection.next) {
       _finish();

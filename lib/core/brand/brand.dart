@@ -64,10 +64,18 @@ abstract final class Brand {
   static String displayName(String translatedTitle) =>
       id == 'webuddhist' ? translatedTitle : appName;
 
-  /// The language a fresh install starts in: English when this brand offers
-  /// it, else the first language it lists.
+  /// The language a fresh install starts in, when the brand names one.
+  static const String defaultLanguageSetting = String.fromEnvironment(
+    'BRAND_DEFAULT_LANGUAGE',
+  );
+
+  /// The language a fresh install starts in: the brand's own choice, else
+  /// English when this brand offers it, else the first language it lists.
   static final String defaultLanguage =
-      offersLanguage('en')
+      defaultLanguageSetting.isNotEmpty &&
+              offersLanguage(defaultLanguageSetting)
+          ? defaultLanguageSetting
+          : offersLanguage('en')
           ? 'en'
           : languagesSetting
               .split(',')
@@ -179,6 +187,10 @@ abstract final class Brand {
     defaultValue: 'Source Serif 4',
   );
 
+  // ============ Community ============
+  /// The one space this app is for. Empty: the app is for many spaces.
+  static const String spaceId = String.fromEnvironment('BRAND_SPACE_ID');
+
   // ============ Feature switches ============
   static const bool featureConnect = bool.fromEnvironment(
     'BRAND_FEATURE_CONNECT',
@@ -229,6 +241,12 @@ abstract final class Brand {
     defaultValue: true,
   );
 
+  /// Puts the practice of [spaceId] first on Home, and makes the plan player's
+  /// buttons and text larger.
+  static const bool featureCommunityHome = bool.fromEnvironment(
+    'BRAND_FEATURE_COMMUNITY_HOME',
+  );
+
   static bool isEnabled(BrandFeature feature) => switch (feature) {
     BrandFeature.connect => featureConnect,
     BrandFeature.spaces => featureSpaces,
@@ -242,6 +260,7 @@ abstract final class Brand {
     BrandFeature.timer => featureTimer,
     BrandFeature.poems => featurePoems,
     BrandFeature.learn => featureLearn,
+    BrandFeature.communityHome => featureCommunityHome,
   };
 
   /// Every setting by its key, as compiled into this build. Tests compare it
@@ -254,6 +273,8 @@ abstract final class Brand {
     'BRAND_WORDMARK_SECOND': wordmarkSecond,
     'BRAND_LOGO_ASSET': logoAsset,
     'BRAND_LANGUAGES': languagesSetting,
+    'BRAND_DEFAULT_LANGUAGE': defaultLanguageSetting,
+    'BRAND_SPACE_ID': spaceId,
     'BRAND_COLOR_PRIMARY': colorPrimary,
     'BRAND_COLOR_PRIMARY_LIGHT': colorPrimaryLight,
     'BRAND_COLOR_PRIMARY_DARK': colorPrimaryDark,
@@ -288,6 +309,7 @@ abstract final class Brand {
     'BRAND_FEATURE_TIMER': featureTimer,
     'BRAND_FEATURE_POEMS': featurePoems,
     'BRAND_FEATURE_LEARN': featureLearn,
+    'BRAND_FEATURE_COMMUNITY_HOME': featureCommunityHome,
   };
 }
 
@@ -307,4 +329,5 @@ enum BrandFeature {
   timer,
   poems,
   learn,
+  communityHome,
 }

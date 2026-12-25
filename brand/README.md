@@ -24,6 +24,8 @@ All keys are flat in `brand.json`. Text and colours are JSON strings, colours as
 | `BRAND_WORDMARK_FIRST`, `BRAND_WORDMARK_SECOND` | The two words of the splash screen wordmark; the second may be empty |
 | `BRAND_LOGO_ASSET` | The logo image, in a folder `pubspec.yaml` lists under `assets:` ([Images](#images)). Empty: the app's first letter in a circle |
 | `BRAND_LANGUAGES` | Interface languages, comma-separated: any of `en,zh,zh-Hans,bo,hi,mr,mn,ne,th,my,vi,si,it` |
+| `BRAND_DEFAULT_LANGUAGE` | The language a fresh install starts in. Empty: English when offered, else the first in `BRAND_LANGUAGES` |
+| `BRAND_SPACE_ID` | The one space the app is for, used by the `COMMUNITY_HOME` switch. Empty: many spaces |
 | `BRAND_COLOR_PRIMARY` … `_PRIMARY_SURFACE` | The main colour and its shades: light (20% white), dark (25% black), darkest (42% black), container (90% white), surface (95% white) |
 | `BRAND_COLOR_SURFACE_LIGHT` | The light theme's background |
 | `BRAND_RADIUS_CARD`, `_BUTTON`, `_INPUT`, `_CHIP` | Corner radii in points, whole numbers; snack bars use the chip radius |
@@ -39,5 +41,7 @@ All keys are flat in `brand.json`. Text and colours are JSON strings, colours as
 A switch that's `false` removes the feature's own ways in: its tabs, tiles, buttons and menu rows. A link or notification into it opens Home. Other features' flows still open it (a plan task still opens the timer), so nothing breaks halfway. Its code stays in the build.
 
 Switches: `CONNECT`, `SPACES`, `PRACTICE`, `PLANS`, `READER`, `CHAT`, `PRAYER_REQUESTS`, `MALA`, `CALENDAR`, `TIMER`, `POEMS`, `LEARN`. Sign-in, onboarding, notifications, Home and Me have none.
+
+One switch adds something instead, and is off for `webuddhist` and `template`: `COMMUNITY_HOME` puts the practice of `BRAND_SPACE_ID` first on Home, and makes the text and buttons of the plan player larger.
 
 A new feature in a community app goes behind a new switch, off for `webuddhist` and `template`, so it can be offered to the mother app.

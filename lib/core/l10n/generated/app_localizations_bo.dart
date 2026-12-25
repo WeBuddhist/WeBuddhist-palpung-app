@@ -6280,4 +6280,76 @@ class AppLocalizationsBo extends AppLocalizations {
 
   @override
   String get event_room_day_empty => 'ཉིན་འདིར་གང་ཡང་མི་འདུག';
+
+  @override
+  String get simple_practice_title => 'ཉམས་ལེན།';
+
+  @override
+  String simple_practice_day(String day, String total) {
+    return 'ཉིན་$totalནང་གི་ཉིན་$dayཔ།';
+  }
+
+  @override
+  String simple_practice_day_number(String day) {
+    return 'ཉིན་$dayཔ།';
+  }
+
+  @override
+  String simple_practice_day_done(String day) {
+    return 'ཉིན་$dayཔ། ཚར་སོང་།';
+  }
+
+  @override
+  String get simple_practice_start => 'འགོ་འཛུགས།';
+
+  @override
+  String get simple_practice_continue => 'མུ་མཐུད།';
+
+  @override
+  String get simple_practice_done => 'དེ་རིང་གི་ཉམས་ལེན་ཚར་སོང་།';
+
+  @override
+  String get simple_practice_again => 'བསྐྱར་དུ་ཉན་པ།';
+
+  @override
+  String get simple_practice_next => 'རྗེས་མ།';
+
+  @override
+  String get simple_practice_back => 'སྔོན་མ།';
+
+  @override
+  String get simple_practice_finish => 'མཇུག་སྒྲིལ།';
+
+  @override
+  String get simple_practice_play => 'གཏོང་།';
+
+  @override
+  String get simple_practice_pause => 'མཚམས་འཇོག';
+
+  @override
+  String get simple_practice_more => 'ཉམས་ལེན་གཞན།';
+
+  @override
+  String get simple_practice_earlier => 'སྔོན་གྱི་ཉིན་མོ།';
+
+  @override
+  String simple_practice_starts_on(String date) {
+    return 'འགོ་འཛུགས་ཚེས་གྲངས། $date';
+  }
+
+  @override
+  String get simple_practice_over => 'ཉམས་ལེན་འདི་མཇུག་སྒྲིལ་ཟིན།';
+
+  @override
+  String get simple_practice_empty => 'ད་ལྟ་ཉམས་ལེན་མི་འདུག';
+
+  @override
+  String get simple_practice_nothing => 'ཉིན་འདིར་ཉམས་ལེན་མི་འདུག';
+
+  @override
+  String get simple_practice_locked => 'ཉིན་འདི་ད་དུང་ཕྱེ་མི་འདུག';
+
+  @override
+  String get simple_practice_load_failed =>
+      'ཉམས་ལེན་ཁ་ཕྱེ་མ་ཐུབ། དྲ་རྒྱ་ཞིབ་བཤེར་བྱེད་རོགས།';
 }

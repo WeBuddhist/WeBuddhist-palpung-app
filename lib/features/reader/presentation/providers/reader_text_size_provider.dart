@@ -1,3 +1,4 @@
+import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/storage/storage_keys.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/features/reader/presentation/style/reader_text_size.dart';
@@ -10,7 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class ReaderTextSizeNotifier extends StateNotifier<ReaderTextSize> {
   ReaderTextSizeNotifier({required LocalStorageService localStorageService})
     : _storage = localStorageService,
-      super(const ReaderTextSize()) {
+      super(
+        // Larger from the start in an app made for older readers.
+        Brand.featureCommunityHome
+            ? const ReaderTextSize(originalStep: 5, translationStep: 5)
+            : const ReaderTextSize(),
+      ) {
     _ready = _load();
   }
 

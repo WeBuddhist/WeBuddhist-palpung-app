@@ -78,6 +78,7 @@ void main() {
       'event_page',
       'series_info',
       'home_live_events',
+      'home_community',
       'learn',
       'group_chat',
       'my_prayer_requests',

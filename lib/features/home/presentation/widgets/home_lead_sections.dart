@@ -18,6 +18,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// Verse of the day → shortcuts → My practices → Events
 ///
+/// A brand with a community of its own puts [community] above all of it.
+///
 /// Until Home knows whether a session is live ([homeLiveSettledProvider], or
 /// [homeLiveSettleTimeout] at most), a placeholder the verse's size leads, so
 /// the verse never shows on top and then moves down.
@@ -29,12 +31,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class HomeLeadSections extends ConsumerStatefulWidget {
   const HomeLeadSections({
     super.key,
+    this.community,
     required this.verseOfDay,
     required this.shortcuts,
     required this.myPractices,
     required this.myEvents,
   });
 
+  final Widget? community;
   final Widget verseOfDay;
   final Widget? shortcuts;
   final Widget? myPractices;
@@ -77,6 +81,7 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
       _settleTimeout?.cancel();
     }
     const gap = SizedBox(height: HomeScreenConstants.cardSpacing);
+    final community = widget.community;
     final shortcuts = widget.shortcuts;
     final myPractices = widget.myPractices;
     final myEvents = widget.myEvents;
@@ -84,6 +89,7 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (community != null) ...[community, gap],
           const VerseOfDaySkeleton(),
           gap,
           if (shortcuts != null) ...[shortcuts, gap],
@@ -103,6 +109,7 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (community != null) ...[community, gap],
         if (liveNow) ...[
           const SizedBox(height: 8),
           // With its own spacing below.
