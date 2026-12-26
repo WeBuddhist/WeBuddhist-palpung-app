@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  testWidgets('the whole card goes straight into the event, and says so to '
+  testWidgets('the whole card opens the event, and says so to '
       'its list; the space row does not', (tester) async {
     final opened = <String>[];
     var tracked = 0;

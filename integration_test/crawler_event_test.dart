@@ -3,8 +3,8 @@
 // support/crawler.dart for what counts as a failure.
 //
 // Besides tapping every button it checks the way in: one Join, which goes
-// straight in; then Continue on the page, and the event's row in Group events,
-// back to what was last picked; and Join again after leaving.
+// straight in; then Continue on the page, also from the event's row in Group
+// events, back to what was last picked; and Join again after leaving.
 //
 // Inside the event the phone does not lock its screen by itself; outside it
 // does, as always.
@@ -41,7 +41,6 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
-import 'package:flutter_pecha/features/home/presentation/screens/group_events_screen.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_actions/reader_verse_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -402,15 +401,14 @@ void main() {
     await wait(tester, 3);
     expect(modeShown(), last, reason: 'Continue opens what was last picked');
 
-    // While it is on, its row in Group events goes straight in, and Back
-    // returns to the list.
+    // While it is on, its row in Group events opens the page, whose
+    // Continue goes in.
     final joined = await _readEvent(container, event.id);
     expect(joined?.isJoined, isTrue, reason: 'the server has us joined');
     if (joined!.isLiveAt(DateTime.now()) && canEnterGroupEvent(joined)) {
       router.go(AppRoutes.home);
       await wait(tester, 1);
       unawaited(router.push('/home/group-events'));
-      final list = find.byType(GroupEventsScreen);
       final row = find.byWidgetPredicate(
         (w) => w is GroupEventListTile && w.event.id == event.id,
       );
@@ -421,6 +419,8 @@ void main() {
         find.descendant(of: row.first, matching: find.text(event.title.trim())),
         settle: 3,
       );
+      await waitFor(tester, resume, timeout: 20, reason: 'Continue');
+      await tapIt(tester, resume, settle: 3);
       await waitFor(
         tester,
         room,
@@ -428,13 +428,6 @@ void main() {
         reason: 'the event from its row',
       );
       expect(modeShown(), last);
-      expect(page, findsNothing, reason: 'no event page on the way');
-      await tapIt(
-        tester,
-        find.descendant(of: room, matching: find.byTooltip(l10n.back)),
-        settle: 2,
-      );
-      expect(list.hitTestable(), findsOneWidget);
     }
 
     // Leaving, from the page's menu, brings Join back.
