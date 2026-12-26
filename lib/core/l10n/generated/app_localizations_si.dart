@@ -997,6 +997,9 @@ class AppLocalizationsSi extends AppLocalizations {
   String get connect_online => 'මාර්ගගත';
 
   @override
+  String get connect_in_person_and_online => 'In person and online';
+
+  @override
   String get connect_ended => 'අවසන් විය';
 
   @override

@@ -654,6 +654,10 @@
   "connect_post_unavailable": "This post is no longer available",
   "connect_post_media_viewer_hint": "Pinch or double-tap to zoom · swipe for the next image",
   "connect_online": "Online",
+  "connect_in_person_and_online": "In person and online",
+  "@connect_in_person_and_online": {
+    "description": "Under an event's place: people can come, or follow it online"
+  },
   "connect_ended": "Ended",
   "connect_ended_on": "Ended {date}",
   "@connect_ended_on": {

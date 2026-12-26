@@ -1002,6 +1002,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get connect_online => 'Online';
 
   @override
+  String get connect_in_person_and_online => 'In person and online';
+
+  @override
   String get connect_ended => 'Terminato';
 
   @override

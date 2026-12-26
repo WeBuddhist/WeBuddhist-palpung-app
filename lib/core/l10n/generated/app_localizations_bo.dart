@@ -1000,6 +1000,9 @@ class AppLocalizationsBo extends AppLocalizations {
   String get connect_online => 'དྲ་ཐོག';
 
   @override
+  String get connect_in_person_and_online => 'In person and online';
+
+  @override
   String get connect_ended => 'མཇུག་སྒྲིལ་ཟིན།';
 
   @override

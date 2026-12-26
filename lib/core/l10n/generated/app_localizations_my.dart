@@ -1002,6 +1002,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get connect_online => 'အွန်လိုင်း';
 
   @override
+  String get connect_in_person_and_online => 'In person and online';
+
+  @override
   String get connect_ended => 'ပြီးဆုံးပြီ';
 
   @override

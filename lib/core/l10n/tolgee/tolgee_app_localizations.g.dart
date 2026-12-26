@@ -1900,6 +1900,13 @@ class TolgeeAppLocalizations extends AppLocalizations {
   );
 
   @override
+  String get connect_in_person_and_online => TolgeeBridge.get(
+    localeName,
+    'connect_in_person_and_online',
+    () => _fallback.connect_in_person_and_online,
+  );
+
+  @override
   String get connect_ended => TolgeeBridge.get(
     localeName,
     'connect_ended',
