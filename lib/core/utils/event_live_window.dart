@@ -22,13 +22,15 @@ bool isEventLiveAt({
   final end = _minutesOfDay(endTime);
   if (start == null || end == null || start == end) return true;
 
-  final zoned = _inZone(now, timezone);
+  final zoned = inEventZone(now, timezone);
   final current = zoned.hour * 60 + zoned.minute;
   if (start < end) return current >= start && current < end;
   return current >= start || current < end;
 }
 
-DateTime _inZone(DateTime now, String? zone) {
+/// [now] on the clock of [zone], an IANA name; on the device's when the zone is
+/// missing or unknown, or the tz database is not loaded.
+DateTime inEventZone(DateTime now, String? zone) {
   if (zone != null && zone.isNotEmpty) {
     try {
       return tz.TZDateTime.from(now, tz.getLocation(zone));
