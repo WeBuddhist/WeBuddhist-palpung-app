@@ -1,13 +1,13 @@
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 
-/// The [events] live at [now] (see [GroupEvent.isLiveAt]), featured first,
+/// The [events] on air at [now] (see [GroupEvent.isOnAirAt]), featured first,
 /// then the ones with the most participants. The sort is stable, so the
 /// backend's order breaks ties. `GET /events` does not send `featured` today,
 /// so in practice the order is by participants.
 List<GroupEvent> liveEventsAt(List<GroupEvent> events, DateTime now) {
   final live = [
     for (final (index, event) in events.indexed)
-      if (event.isLiveAt(now)) (index, event),
+      if (event.isOnAirAt(now)) (index, event),
   ];
   live.sort((a, b) {
     final featured = (b.$2.featured ? 1 : 0) - (a.$2.featured ? 1 : 0);

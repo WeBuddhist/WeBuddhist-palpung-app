@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/widgets/live_indicators.dart';
+import 'package:flutter_pecha/features/connect/presentation/providers/connect_space_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_live_events_section.dart';
@@ -8,11 +9,19 @@ import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_ca
 import 'package:flutter_pecha/shared/widgets/reusable_youtube_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+
+import '../../../group_profile/presentation/widgets/fake_in_app_webview_platform.dart';
 
 Future<void> _pump(WidgetTester tester, AsyncValue<List<GroupEvent>> events) {
   return tester.pumpWidget(
     ProviderScope(
-      overrides: [homeLiveEventsProvider.overrideWith((ref) => events)],
+      overrides: [
+        homeLiveEventsProvider.overrideWith((ref) => events),
+        joinedSpacesProvider.overrideWith(
+          (ref) => const JoinedSpaces(spaces: [], isLoading: false),
+        ),
+      ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -25,6 +34,8 @@ Future<void> _pump(WidgetTester tester, AsyncValue<List<GroupEvent>> events) {
 }
 
 void main() {
+  FakeInAppWebViewPlatform.install();
+
   testWidgets('shows nothing while loading or when nothing is live', (
     tester,
   ) async {
@@ -82,6 +93,123 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel('LIVE, Second'), findsOneWidget);
+  });
+
+  group('as the events change', () {
+    // Else its timer outlives the test.
+    setUp(
+      () => VisibilityDetectorController.instance.updateInterval =
+          Duration.zero,
+    );
+    tearDown(
+      () => VisibilityDetectorController.instance.updateInterval =
+          const Duration(milliseconds: 500),
+    );
+
+    final shown = StateProvider<List<GroupEvent>>((ref) => const []);
+
+    GroupEvent event(String id, {bool joined = false}) => GroupEvent(
+      id: id,
+      groupId: 'g1',
+      title: 'Event $id',
+      isJoined: joined,
+      liveNow: true,
+      youtube: const [
+        GroupEventLink(
+          id: 'l1',
+          type: 'youtube',
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        ),
+      ],
+    );
+
+    Future<ProviderContainer> pumpEvents(
+      WidgetTester tester,
+      List<GroupEvent> events,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          shown.overrideWith((ref) => events),
+          homeClockProvider.overrideWith((ref) => DateTime.now()),
+          homeLiveEventsProvider.overrideWith(
+            (ref) => AsyncValue.data(ref.watch(shown)),
+          ),
+          joinedSpacesProvider.overrideWith(
+            (ref) => const JoinedSpaces(spaces: [], isLoading: false),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(child: HomeLiveEventsSection()),
+            ),
+          ),
+        ),
+      );
+      return container;
+    }
+
+    Future<void> change(
+      WidgetTester tester,
+      ProviderContainer container,
+      List<GroupEvent> events,
+    ) async {
+      container.read(shown.notifier).state = events;
+      // The jump to the card's new page, then the frame that shows it.
+      await tester.pump();
+      await tester.pump();
+    }
+
+    HomeLiveEventCard card(WidgetTester tester) => tester.widget(
+      find.byWidgetPredicate((w) => w is HomeLiveEventCard && w.playing),
+    );
+
+    testWidgets('the stream in view plays on when its card moves', (
+      tester,
+    ) async {
+      final container = await pumpEvents(tester, [event('a'), event('b')]);
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(card(tester).event.id, 'b');
+      final player = tester.state(find.byType(ReusableYoutubePlayer));
+
+      await change(tester, container, [event('b'), event('a'), event('c')]);
+
+      expect(card(tester).event.id, 'b');
+      expect(find.bySemanticsLabel('LIVE, Event b'), findsOneWidget);
+      expect(tester.state(find.byType(ReusableYoutubePlayer)), same(player));
+    });
+
+    testWidgets('an event of the user going live comes into view', (
+      tester,
+    ) async {
+      final container = await pumpEvents(tester, [event('a'), event('b')]);
+      await change(tester, container, [
+        event('mine', joined: true),
+        event('a'),
+        event('b'),
+      ]);
+      expect(card(tester).event.id, 'mine');
+    });
+
+    testWidgets('the last one ending shows the one before', (tester) async {
+      final container = await pumpEvents(tester, [event('a'), event('b')]);
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      await change(tester, container, [event('a')]);
+
+      expect(card(tester).event.id, 'a');
+      expect(find.bySemanticsLabel('LIVE, Event a'), findsOneWidget);
+    });
   });
 
   group('HomeLiveEventCard', () {

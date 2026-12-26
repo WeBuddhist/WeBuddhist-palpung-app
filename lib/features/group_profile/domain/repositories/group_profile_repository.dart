@@ -198,9 +198,9 @@ abstract class GroupProfileRepositoryInterface {
     String? eventFormat,
   });
 
-  /// Events live at [now]: inside their dates and their daily window, from
-  /// public spaces as well as joined ones. Featured first, then the ones with
-  /// the most participants.
+  /// Today's events on air at [now] ([GroupEvent.isOnAirAt]), from public
+  /// spaces as well as joined ones. Featured first, then the ones with the
+  /// most participants.
   Future<Either<Failure, List<GroupEvent>>> getLiveEvents({
     required String language,
     DateTime? now,

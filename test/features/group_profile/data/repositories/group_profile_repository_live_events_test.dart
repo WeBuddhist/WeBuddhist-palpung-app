@@ -15,11 +15,15 @@ class _PagedRemote extends GroupProfileRemoteDatasource {
     required this.total,
     required this.liveIds,
     this.details = const {},
+    this.liveNow = const {},
   }) : super(dio: Dio());
 
   final int total;
   final Set<String> liveIds;
   final Map<String, Map<String, dynamic>> details;
+
+  /// `live_now` of today's items; an id left out has none.
+  final Map<String, bool> liveNow;
   final List<int> skips = [];
   final List<String> detailIds = [];
 
@@ -28,6 +32,7 @@ class _PagedRemote extends GroupProfileRemoteDatasource {
     'timezone': 'UTC',
     'start_time': liveIds.contains('e$i') ? '09:00' : '18:00',
     'end_time': liveIds.contains('e$i') ? '11:00' : '20:00',
+    'live_now': liveNow['e$i'],
   };
 
   @override
@@ -130,6 +135,48 @@ void main() {
       expect(events.first.traditionCode, 'pali');
     },
   );
+
+  test('a stream off its hours is live, one that has not begun is not', () async {
+    final remote = _PagedRemote(
+      total: 4,
+      // By their hours; e1 has not begun, e2 is early or runs over.
+      liveIds: {'e0', 'e1'},
+      liveNow: {'e1': false, 'e2': true},
+      details: {
+        'e0': _detail('e0'),
+        'e2': {
+          ..._detail('e2'),
+          'start_time': '18:00',
+          'end_time': '20:00',
+          'live_now': true,
+        },
+      },
+    );
+
+    final result = await repositoryOf(
+      remote,
+    ).getLiveEvents(language: 'en', now: now);
+
+    expect(remote.detailIds..sort(), ['e0', 'e2']);
+    expect(result.getOrElse((_) => []).map((e) => e.id), ['e0', 'e2']);
+  });
+
+  test('the detail, read last, says whether an event is live', () async {
+    final remote = _PagedRemote(
+      total: 1,
+      liveIds: {'e0'},
+      liveNow: {'e0': true},
+      details: {
+        'e0': {..._detail('e0'), 'live_now': false},
+      },
+    );
+
+    final result = await repositoryOf(
+      remote,
+    ).getLiveEvents(language: 'en', now: now);
+
+    expect(result.getOrElse((_) => []), isEmpty);
+  });
 
   test('keeps the thin event when its detail fails', () async {
     final remote = _PagedRemote(total: 2, liveIds: {'e0'});

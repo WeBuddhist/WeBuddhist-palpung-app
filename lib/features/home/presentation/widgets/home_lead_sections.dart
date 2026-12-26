@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
+import 'package:flutter_pecha/features/connect/presentation/providers/connect_signal_providers.dart';
 import 'package:flutter_pecha/features/home/presentation/home_screen_constants.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_live_events_section.dart';
@@ -9,20 +10,27 @@ import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_sk
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The top of Home, above the feed, in an order that follows
-/// [homeLiveNowProvider]. With a session live, the live carousel leads and
-/// the verse of the day sits below My practices:
+/// what is live now. With an event live that the user is part of
+/// ([homeOwnLiveNowProvider]), the live carousel leads:
 ///
-/// Live Events → shortcuts → My practices → Verse of the day → Events
+/// Live Events → Verse of the day → shortcuts → My practices → Events
 ///
-/// With none, the verse leads, as before live sessions came to Home:
+/// With only others' events live, the carousel comes after what is the
+/// user's own:
 ///
-/// Verse of the day → shortcuts → My practices → Events
+/// Verse of the day → shortcuts → My practices → Live Events → Events
+///
+/// With none, the same without Live Events.
 ///
 /// Until Home knows whether a session is live ([homeLiveSettledProvider], or
 /// [homeLiveSettleTimeout] at most), a placeholder the verse's size leads, so
 /// the verse never shows on top and then moves down.
 ///
-/// The verse keeps its state (the page the user swiped to) when it moves.
+/// The verse keeps its state (the page the user swiped to) when it moves,
+/// and so does the live carousel (the stream playing).
+///
+/// Coming back to the app, Home reads its events again: streams start and
+/// stop while it is away.
 ///
 /// A null section is left out with the gap below it: the brand has that
 /// feature off. Live Events go with spaces.
@@ -45,14 +53,16 @@ class HomeLeadSections extends ConsumerStatefulWidget {
 }
 
 class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
-  /// Moves the verse with its state, rather than building it afresh, when a
-  /// session starts or ends.
+  /// Move the verse and the live carousel with their state, rather than
+  /// building them afresh, when a session starts or ends.
   final _verseOfDayKey = GlobalKey();
+  final _liveEventsKey = GlobalKey();
 
   /// Home knows whether a session is live, or has stopped waiting to know.
   /// Once true it stays true: a later read keeps the order it gave.
   bool _settled = false;
   Timer? _settleTimeout;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
@@ -60,12 +70,22 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
     _settleTimeout = Timer(homeLiveSettleTimeout, () {
       if (mounted) setState(() => _settled = true);
     });
+    if (Brand.featureSpaces) {
+      _lifecycle = AppLifecycleListener(onShow: _refreshEvents);
+    }
   }
 
   @override
   void dispose() {
     _settleTimeout?.cancel();
+    _lifecycle?.dispose();
     super.dispose();
+  }
+
+  void _refreshEvents() {
+    // The clock may have stood still in the background.
+    ref.invalidate(homeClockProvider);
+    refreshEventListsIfShown(ProviderScope.containerOf(context, listen: false));
   }
 
   @override
@@ -100,20 +120,21 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
       key: _verseOfDayKey,
       child: widget.verseOfDay,
     );
+    final leadsWithLive = liveNow && ref.watch(homeOwnLiveNowProvider);
+    // With its own spacing around it.
+    final liveEvents = HomeLiveEventsSection(key: _liveEventsKey);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (liveNow) ...[
-          const SizedBox(height: 8),
-          // With its own spacing below.
-          const HomeLiveEventsSection(),
-        ] else ...[
-          verseOfDay,
-          gap,
-        ],
+        if (leadsWithLive) liveEvents,
+        verseOfDay,
+        gap,
         if (shortcuts != null) ...[shortcuts, gap],
         if (myPractices != null) ...[myPractices, gap],
-        if (liveNow) ...[verseOfDay, gap],
+        if (liveNow && !leadsWithLive) ...[
+          liveEvents,
+          const SizedBox(height: 12),
+        ],
         if (myEvents != null) myEvents,
       ],
     );
