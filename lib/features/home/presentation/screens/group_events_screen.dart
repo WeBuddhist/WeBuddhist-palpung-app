@@ -89,7 +89,7 @@ class _GroupEventsScreenState extends ConsumerState<GroupEventsScreen>
     return Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
-        title: Text(l10n.home_group_events),
+        title: Text(l10n.connect_tab_events),
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(AppAssets.arrowLeft),
