@@ -130,6 +130,7 @@ void main() {
       String? format = 'offline',
       String? place = 'Thimphu',
       bool isRecurring = false,
+      List<int?> plays = const [],
     }) => GroupEvent(
       id: 'e1',
       groupId: groupId,
@@ -141,6 +142,16 @@ void main() {
       eventFormat: format,
       isRecurring: isRecurring,
       isJoined: true,
+      youtube: [
+        for (final (i, count) in plays.indexed)
+          GroupEventLink(
+            id: 'y$i',
+            type: 'youtube',
+            url: 'https://youtu.be/dQw4w9WgXc$i',
+            displayOrder: i,
+            viewCount: count,
+          ),
+      ],
       series: const GroupEventPracticeRef(id: 's1', name: 'Tara'),
       location: place == null
           ? null
@@ -240,6 +251,54 @@ void main() {
       expect(find.text('Ended'), findsNothing);
       expect(find.textContaining('26 Dec'), findsNothing);
       expect(find.text('Thimphu'), findsNothing);
+    });
+
+    testWidgets('an ended event says how often its recording was played', (
+      tester,
+    ) async {
+      GroupEvent over(List<int?> plays) => event(
+        start: DateTime(2026, 12, 26, 6),
+        end: DateTime(2026, 12, 26, 7),
+        plays: plays,
+      );
+      await pump(tester, over([340]));
+      expect(find.text('340 plays'), findsOneWidget);
+      expect(find.byIcon(AppAssets.playOutline), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Tara Puja, Ended 3 hours ago, 340 plays'),
+        findsOneWidget,
+      );
+
+      // The newest session's own number, not the sum.
+      await pump(tester, over([340, 12]));
+      expect(find.text('12 plays'), findsOneWidget);
+
+      // Not known, or no video: no line at all.
+      for (final none in [
+        <int?>[null],
+        <int?>[],
+      ]) {
+        await pump(tester, over(none));
+        expect(find.textContaining('play'), findsNothing);
+        expect(find.byIcon(AppAssets.playOutline), findsNothing);
+      }
+    });
+
+    testWidgets('only an ended event has a play count', (tester) async {
+      await pump(
+        tester,
+        event(
+          start: DateTime(2026, 12, 25, 9),
+          end: DateTime(2026, 12, 27, 18),
+          plays: [340],
+        ),
+      );
+      expect(find.textContaining('plays'), findsNothing);
+      await pump(
+        tester,
+        event(start: DateTime(2026, 12, 28, 9), plays: [340]),
+      );
+      expect(find.textContaining('plays'), findsNothing);
     });
 
     testWidgets('the place shows for in-person and hybrid events only', (

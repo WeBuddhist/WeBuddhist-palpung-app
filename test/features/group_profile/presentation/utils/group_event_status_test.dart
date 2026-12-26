@@ -207,6 +207,18 @@ void main() {
     });
   });
 
+  test('plays, shortened as the language does', () {
+    String plays(int count, [String locale = 'en']) =>
+        groupEventPlaysLabel(l10n, count, locale);
+    expect(plays(0), '0 plays');
+    expect(plays(1), '1 play');
+    expect(plays(340), '340 plays');
+    expect(plays(1240), '1.2K plays');
+    expect(plays(123456), '123.5K plays');
+    expect(plays(2500000), '2.5M plays');
+    expect(plays(25000, 'zh'), '2.5万 plays');
+  });
+
   group('nothing to say', () {
     test('without a date', () {
       expect(label(_event(), DateTime(2026)), isNull);

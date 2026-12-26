@@ -128,6 +128,42 @@ void main() {
     });
   });
 
+  group('GroupEventLiveUtils.viewCountOf', () {
+    const event = GroupEvent(
+      id: 'e1',
+      groupId: 'g1',
+      youtube: [
+        GroupEventLink(
+          id: 'l1',
+          type: 'youtube',
+          url: 'https://www.youtube.com/live/dQw4w9WgXcQ',
+          viewCount: 340,
+        ),
+        GroupEventLink(
+          id: 'l2',
+          type: 'youtube',
+          url: 'https://youtu.be/gs18skkubuI',
+          viewCount: 0,
+        ),
+        GroupEventLink(
+          id: 'l3',
+          type: 'youtube',
+          url: 'https://youtu.be/BNDTusn8TO8',
+        ),
+      ],
+    );
+
+    test('is the asked video\'s own number', () {
+      expect(GroupEventLiveUtils.viewCountOf(event, 'dQw4w9WgXcQ'), 340);
+      expect(GroupEventLiveUtils.viewCountOf(event, 'gs18skkubuI'), 0);
+    });
+
+    test('is null for a video without one, or not of the event', () {
+      expect(GroupEventLiveUtils.viewCountOf(event, 'BNDTusn8TO8'), isNull);
+      expect(GroupEventLiveUtils.viewCountOf(event, 'aaaaaaaaaaa'), isNull);
+    });
+  });
+
   group('GroupEventLiveUtils.videoIdOf', () {
     test('resolves the stream id from the event youtube link', () {
       const event = GroupEvent(
