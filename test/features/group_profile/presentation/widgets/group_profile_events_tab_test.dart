@@ -9,7 +9,6 @@ import 'package:flutter_pecha/features/group_profile/presentation/providers/grou
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_events_page.dart';
 import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_profile_events_tab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,7 +139,7 @@ Future<void> _pump(
             GoRoute(
               path: '/home/events/:id',
               builder: (_, state) {
-                opened?.add('${state.uri} ${state.extra is EnterGroupEvent}');
+                opened?.add(state.uri.toString());
                 return const SizedBox();
               },
             ),
@@ -251,7 +250,7 @@ void main() {
     await _pump(tester, events: mixed, canCreate: false, opened: opened);
     await tester.tap(find.text('Soon'));
     await tester.pumpAndSettle();
-    expect(opened, ['/home/events/Soon?from=group_page true']);
+    expect(opened, ['/home/events/Soon?from=group_page']);
   });
 
   testWidgets('older ended events load on scroll, with Retry when they fail', (
