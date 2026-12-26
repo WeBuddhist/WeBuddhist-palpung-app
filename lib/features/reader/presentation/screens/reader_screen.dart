@@ -1024,7 +1024,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   }
 
   void _onScrollDirectionChanged(bool isScrollingDown) {
-    if (!ReaderConstants.enableAppBarAutoHide) return;
     final host = PlanEmbeddedScope.maybeOf(context);
     host?.setContentScrollingDown(isScrollingDown);
     if (isScrollingDown && _areBarsVisible) {
