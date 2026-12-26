@@ -156,6 +156,31 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(PlanDetails oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.eventId == null ||
+        widget.readOnly ||
+        oldWidget.joined == widget.joined) {
+      return;
+    }
+    changeOpenTask(_embedded, counts: widget.joined);
+  }
+
+  /// [roomText] as [_onlyLooks] has it. Kept, as the open reader is given
+  /// each new one.
+  EventRoomText? _countingText;
+  EventRoomText? _looksText;
+  EventRoomText? get _shownRoomText {
+    final text = roomText;
+    if (!_onlyLooks || text == null) return text;
+    if (!identical(_countingText, text)) {
+      _countingText = text;
+      _looksText = text.withoutCompletion();
+    }
+    return _looksText;
+  }
+
   PlanSource? get _viewSource {
     if (widget.eventId != null) return PlanSource.event;
     if (widget.seriesId != null) return PlanSource.series;
@@ -359,7 +384,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
       replaysOf: (_, liveVideoIds) => _dayReplays(liveVideoIds),
       recordingLanguages: _recordingLanguages(),
       dayHasBegun: _dayHasBegun,
-      text: roomText,
+      text: _shownRoomText,
       textLoading: roomTextLoading,
       day: EventRoomDay(
         controller: _embedded,
