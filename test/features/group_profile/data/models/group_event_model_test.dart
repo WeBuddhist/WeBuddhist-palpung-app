@@ -132,6 +132,27 @@ void main() {
       expect(GroupEventLiveUtils.streamLinkOf(event)?.id, 'y2');
     });
 
+    test('reads how often each was played, and tells none from zero', () {
+      final event =
+          GroupEventModel.fromJson({
+            'id': 'e1',
+            'group_id': 'g1',
+            'youtube': [
+              {'id': 'y1', 'url': 'https://youtu.be/a', 'view_count': 1240},
+              {'id': 'y2', 'url': 'https://youtu.be/b', 'view_count': 0},
+              {'id': 'y3', 'url': 'https://youtu.be/c', 'view_count': null},
+              {'id': 'y4', 'url': 'https://youtu.be/d'},
+            ],
+          }).toEntity();
+
+      expect(event.youtube.map((link) => link.viewCount), [
+        1240,
+        0,
+        null,
+        null,
+      ]);
+    });
+
     test('defaults to no youtube links', () {
       final event =
           GroupEventModel.fromJson({'id': 'e1', 'group_id': 'g1'}).toEntity();

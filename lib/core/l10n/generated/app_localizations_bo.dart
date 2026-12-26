@@ -6352,6 +6352,17 @@ class AppLocalizationsBo extends AppLocalizations {
   }
 
   @override
+  String event_plays(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted plays',
+      one: '1 play',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get event_status_ended_just_now => 'Ended just now';
 
   @override

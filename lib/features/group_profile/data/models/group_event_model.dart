@@ -32,6 +32,7 @@ class GroupEventLinkModel {
   final String? label;
   final String? language;
   final int displayOrder;
+  final int? viewCount;
 
   const GroupEventLinkModel({
     required this.id,
@@ -40,6 +41,7 @@ class GroupEventLinkModel {
     this.label,
     this.language,
     this.displayOrder = 0,
+    this.viewCount,
   });
 
   factory GroupEventLinkModel.fromJson(Map<String, dynamic> json) {
@@ -50,6 +52,7 @@ class GroupEventLinkModel {
       label: json['label'] as String?,
       language: json['language'] as String?,
       displayOrder: (json['display_order'] as num?)?.toInt() ?? 0,
+      viewCount: (json['view_count'] as num?)?.toInt(),
     );
   }
 
@@ -61,6 +64,7 @@ class GroupEventLinkModel {
       label: label,
       language: language,
       displayOrder: displayOrder,
+      viewCount: viewCount,
     );
   }
 }

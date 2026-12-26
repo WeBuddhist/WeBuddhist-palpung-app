@@ -158,6 +158,16 @@ abstract final class GroupEventLiveUtils {
     };
   }
 
+  /// How often [videoId] was played, or null when the event does not say:
+  /// it is not one of its videos, or YouTube gave no number.
+  static int? viewCountOf(GroupEvent event, String videoId) =>
+      event.youtube
+          .where(
+            (link) => link.viewCount != null && _videoIdOfLink(link) == videoId,
+          )
+          .firstOrNull
+          ?.viewCount;
+
   /// YouTube id of the event's stream, or null when it has none.
   static String? videoIdOf(GroupEvent event) {
     final link = streamLinkOf(event);

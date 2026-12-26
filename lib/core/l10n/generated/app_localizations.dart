@@ -10813,6 +10813,12 @@ abstract class AppLocalizations {
   /// **'{count, plural,\n=1 {Ended 1 hour ago}\nother {Ended {count} hours ago}\n}'**
   String event_status_ended_hours(int count);
 
+  /// On the card of an event that ended, and under its recording: how many times YouTube says it was played. {formatted} is the number, shortened, such as 1.2K
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {1 play}\nother {{formatted} plays}\n}'**
+  String event_plays(int count, String formatted);
+
   /// On the card of an event that ended less than an hour ago
   ///
   /// In en, this message translates to:

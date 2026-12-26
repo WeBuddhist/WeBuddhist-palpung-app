@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/utils/event_live_window.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:intl/intl.dart';
 
 /// The line on an event's card that says where the event is in time at [now]:
 /// "Day 2 of 10", "Starts in 5 hours", "Ended 3 hours ago". Null when there is
@@ -26,6 +27,14 @@ String? groupEventStatusLabel(
     case GroupEventPhase.ended:
       return _endedLabel(l10n, now.difference(event.endDate ?? start));
   }
+}
+
+/// "1.2K plays", "1 play": how often a recording was played. [locale] is one
+/// `intl` knows, see `intlFormatLocale`.
+String groupEventPlaysLabel(AppLocalizations l10n, int count, String locale) {
+  final format = NumberFormat.compact(locale: locale)
+    ..maximumFractionDigits = 1;
+  return l10n.event_plays(count, format.format(count));
 }
 
 /// Which of its days an ongoing event is on at [now], counted by the calendar

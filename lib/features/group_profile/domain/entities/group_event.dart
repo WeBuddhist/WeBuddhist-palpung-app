@@ -10,6 +10,11 @@ class GroupEventLink {
   final String? language;
   final int displayOrder;
 
+  /// How often YouTube says this video was played, up to an hour old. Null
+  /// when it does not say, which is not zero. Each video's own number: YouTube
+  /// does not allow it to be added up, or joined with our own counts.
+  final int? viewCount;
+
   const GroupEventLink({
     required this.id,
     required this.type,
@@ -17,6 +22,7 @@ class GroupEventLink {
     this.label,
     this.language,
     this.displayOrder = 0,
+    this.viewCount,
   });
 }
 
