@@ -329,6 +329,20 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
       liveTextId: widget.liveTextId,
       liveSegmentId: widget.liveSegmentId,
     );
+    final pickedDay = ref
+        .watch(planDayContentFutureProvider(_selectedDayParams))
+        .valueOrNull
+        ?.fold((_) => null, (day) => day);
+    takeOverOpenTask(
+      _embedded,
+      pickedDay == null
+          ? null
+          : EventRoomDayTasks.ofPlan(
+              pickedDay.tasks ?? const [],
+              audioUrl: pickedDay.audioUrl,
+            ),
+      dayNumber: selectedDay,
+    );
     return EventRoom(
       key: widget.session?.roomKey,
       eventId: eventId,

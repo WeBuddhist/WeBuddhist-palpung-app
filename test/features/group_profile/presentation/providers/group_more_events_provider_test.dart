@@ -116,6 +116,25 @@ void main() {
     expect(state().hasMore, isTrue);
   });
 
+  test('a long list is read again in full, a page at a time', () async {
+    start(400);
+    for (var i = 0; i < 12; i++) {
+      await notifier.loadMore();
+    }
+    expect(ids(), hasLength(240));
+    server.requests.clear();
+    final seen = <int>[];
+    addTearDown(notifier.addListener((s) => seen.add(s.events.length)));
+
+    server.ids = ['new', ...server.ids];
+    notifier.setFirstPage(server.page(0, 20));
+    await pumpEventQueue();
+    expect(server.requests, [(20, 100), (120, 100), (220, 40)]);
+    expect(ids(), server.ids.sublist(20, 260));
+    expect(state().isLoading, isFalse);
+    expect(seen.toSet(), {240}, reason: 'it never shrinks under the reader');
+  });
+
   test('a page asked for before the first one changed is dropped', () async {
     start(45);
     server.gate = Completer();

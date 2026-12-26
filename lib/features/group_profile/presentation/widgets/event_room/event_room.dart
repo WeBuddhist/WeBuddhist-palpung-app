@@ -214,6 +214,12 @@ class _EventRoomState extends ConsumerState<EventRoom>
   /// the next day loads so tapping through days does not swap the layout.
   EventReplay? _autoReplay;
 
+  /// What the event's info lists under Videos.
+  final _infoReplays = ValueNotifier<EventInfoReplays>((
+    all: const [],
+    selected: null,
+  ));
+
   /// Height of the slim top row (#1378, design F).
   static const double _barHeight = 40;
   static const double _tabsHeight = 44;
@@ -297,6 +303,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
     _text.removeListener(_onHostChanged);
     _text.dispose();
     _pages?.dispose();
+    _infoReplays.dispose();
     _hours.cancel();
     super.dispose();
   }
@@ -657,17 +664,12 @@ class _EventRoomState extends ConsumerState<EventRoom>
 
   /// What the event is and who takes part, over the page: the stream plays on.
   /// The recordings are on offer once the live one can be told from them.
-  void _openInfo(
-    GroupEvent? event, {
-    required List<EventReplay> replays,
-    required EventReplay? replay,
-  }) {
+  void _openInfo(GroupEvent? event) {
     showEventInfoSheet(
       context,
       eventId: widget.eventId,
       event: event,
-      replays: replays,
-      selectedReplay: replay,
+      replays: _infoReplays,
       onReplay: _openReplay,
       onLeft: widget.onLeft,
     );
@@ -687,6 +689,19 @@ class _EventRoomState extends ConsumerState<EventRoom>
           session: replay.session,
           videoId: replay.videoId,
         );
+  }
+
+  /// Keeps the open info's list as the room's: a stream that ends while it is
+  /// open becomes a recording, and another day's recordings may load.
+  void _showInInfo(List<EventReplay> replays, EventReplay? selected) {
+    bool isShown() =>
+        _infoReplays.value.selected == selected &&
+        listEquals(_infoReplays.value.all, replays);
+    if (isShown()) return;
+    // Not while the tree builds: the sheet listens to it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _infoReplays.value = (all: replays, selected: selected);
+    });
   }
 
   bool _hasBegun(GroupEvent? event) {
@@ -935,6 +950,10 @@ class _EventRoomState extends ConsumerState<EventRoom>
                   live == _LiveStatus.loading &&
                   Brand.featurePrayerRequests,
             );
+    _showInInfo(
+      replays ?? const [],
+      mode == GroupEventMode.text ? null : replay,
+    );
     final modeChanged = _shownMode != null && _shownMode != mode;
     _shownMode = mode;
     _shownTab = tab;
@@ -996,7 +1015,6 @@ class _EventRoomState extends ConsumerState<EventRoom>
                           child: _buildBar(
                             event,
                             live: live,
-                            replays: replays ?? const [],
                             replay: replay,
                             modes: modes,
                             mode:
@@ -1054,7 +1072,6 @@ class _EventRoomState extends ConsumerState<EventRoom>
   Widget _buildBar(
     GroupEvent? event, {
     required _LiveStatus live,
-    required List<EventReplay> replays,
     required EventReplay? replay,
     required List<GroupEventMode> modes,
     required GroupEventMode mode,
@@ -1107,11 +1124,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
               onPressed:
-                  () => _openInfo(
-                    event,
-                    replays: replays,
-                    replay: streaming ? replay : null,
-                  ),
+                  () => _openInfo(event),
             ),
           ],
         ),

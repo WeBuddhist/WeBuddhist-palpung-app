@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
@@ -29,6 +30,7 @@ class EventInfoView extends ConsumerStatefulWidget {
     this.selectedReplay,
     this.onReplay,
     this.onLeft,
+    this.onPageChanged,
     this.header,
     this.scrollController,
   });
@@ -48,6 +50,10 @@ class EventInfoView extends ConsumerStatefulWidget {
 
   /// Runs once the person has left the event.
   final VoidCallback? onLeft;
+
+  /// Tells whether a page of a row, as Videos, is open over About. Back then
+  /// closes that page, which a [PopScope] around this one hears of too.
+  final ValueChanged<bool>? onPageChanged;
 
   /// Above the title, and scrolling away with the content: a page's cover.
   final Widget? header;
@@ -78,10 +84,12 @@ class _EventInfoViewState extends ConsumerState<EventInfoView> {
 
   void _show({_InfoTab? tab, EventInfoPage? page}) {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    final hadPage = _page != null;
     setState(() {
       _tab = tab ?? _tab;
       _page = page;
     });
+    if (hadPage != (page != null)) widget.onPageChanged?.call(page != null);
   }
 
   Future<void> _leave(GroupEvent event) async {
@@ -395,17 +403,21 @@ class _PageHeader extends StatelessWidget {
   }
 }
 
-/// [EventInfoView] in a sheet over the event, which plays on under it.
+/// The recordings a room has on offer, and the one that is playing.
+typedef EventInfoReplays = ({List<EventReplay> all, EventReplay? selected});
+
+/// [EventInfoView] in a sheet over the event, which plays on under it, and
+/// whose recordings the sheet lists as [replays] has them at the time.
 /// Picking a recording, or leaving the event, closes the sheet first.
 Future<void> showEventInfoSheet(
   BuildContext context, {
   required String eventId,
   GroupEvent? event,
-  List<EventReplay> replays = const [],
-  EventReplay? selectedReplay,
+  ValueListenable<EventInfoReplays>? replays,
   ValueChanged<EventReplay>? onReplay,
   VoidCallback? onLeft,
 }) {
+  EventInfoReplays current() => replays?.value ?? (all: const [], selected: null);
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -432,23 +444,27 @@ Future<void> showEventInfoSheet(
                     children: [
                       const _DragHandle(),
                       Expanded(
-                        child: EventInfoView(
-                          eventId: eventId,
-                          event: event,
-                          replays: replays,
-                          selectedReplay: selectedReplay,
-                          scrollController: scrollController,
-                          onReplay:
-                              onReplay == null
-                                  ? null
-                                  : (replay) {
-                                    Navigator.of(sheetContext).pop();
-                                    onReplay(replay);
-                                  },
-                          onLeft: () {
-                            Navigator.of(sheetContext).pop();
-                            onLeft?.call();
-                          },
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([replays]),
+                          builder:
+                              (context, _) => EventInfoView(
+                                eventId: eventId,
+                                event: event,
+                                replays: current().all,
+                                selectedReplay: current().selected,
+                                scrollController: scrollController,
+                                onReplay:
+                                    onReplay == null
+                                        ? null
+                                        : (replay) {
+                                          Navigator.of(sheetContext).pop();
+                                          onReplay(replay);
+                                        },
+                                onLeft: () {
+                                  Navigator.of(sheetContext).pop();
+                                  onLeft?.call();
+                                },
+                              ),
                         ),
                       ),
                     ],

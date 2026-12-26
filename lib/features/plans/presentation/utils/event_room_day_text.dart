@@ -9,6 +9,7 @@ import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dar
 import 'package:flutter_pecha/features/plans/domain/subtask_navigation.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/live_tracked_plan_text.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/plan_group_collections.dart';
+import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -142,6 +143,70 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
         roomTextLoading = false;
       });
     });
+  }
+
+  bool _tookOverTask = false;
+
+  /// Call from build with the day picked in the Plan tab: null [day] while it
+  /// loads. A task left open there by the page this one took over from, as
+  /// joining the event or leaving it does, goes on in its place with what
+  /// this page's tasks carry: which of them count once read.
+  void takeOverOpenTask(
+    PlanEmbeddedController tasks,
+    EventRoomDayTasks? day, {
+    required int dayNumber,
+  }) {
+    if (_tookOverTask) return;
+    if (!tasks.isOpen) {
+      _tookOverTask = true;
+      return;
+    }
+    if (day == null) return;
+    _tookOverTask = true;
+    // Not while the tree builds: the open task listens to it.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final List<PlanTextItem> items;
+      try {
+        items = day.itemsOf(
+          await loadPlanGroupCollections(ref, day.collectionIds),
+        );
+      } catch (e, st) {
+        _logger.error('Could not go on with the open task', e, st);
+        return;
+      }
+      // Closed, or another one, meanwhile.
+      final open = tasks.navigationContext;
+      if (!mounted || open == null || open.dayNumber != dayNumber) return;
+      final index = _sameItemIn(items, open);
+      if (index < 0) return;
+      tasks.handOver(
+        items[index],
+        open.copyWith(planTextItems: items, currentTextIndex: index),
+      );
+    });
+  }
+
+  /// Where the item [open] is on is among [items], made from the same day:
+  /// the one in the same place of the same task, with the same text.
+  static int _sameItemIn(List<PlanTextItem> items, NavigationContext open) {
+    final before = open.planTextItems ?? const [];
+    final at = open.currentTextIndex ?? -1;
+    if (at < 0 || at >= before.length) return -1;
+    final item = before[at];
+    final place =
+        before.take(at).where((other) => other.taskId == item.taskId).length;
+    final index =
+        [
+          for (final (index, other) in items.indexed)
+            if (other.taskId == item.taskId) index,
+        ].elementAtOrNull(place) ??
+        -1;
+    if (index < 0) return -1;
+    final same = items[index];
+    return same.contentType == item.contentType && same.textId == item.textId
+        ? index
+        : -1;
   }
 
   Future<EventRoomText?> _textOf(

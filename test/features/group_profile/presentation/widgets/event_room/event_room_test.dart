@@ -219,6 +219,8 @@ Future<_Room> _pump(
   GroupEventMode? last,
   List<String> languages = const ['en'],
   List<EventReplay> replays = const [],
+  // Those of [replays] known by now, when not all from the start.
+  List<EventReplay> Function()? replaysNow,
   double width = 390,
   double textScale = 1,
   _Analytics? analytics,
@@ -264,7 +266,7 @@ Future<_Room> _pump(
               event: known,
               readOnly: readOnly,
               cover: const SizedBox.expand(),
-              replaysOf: (_, _) => replays,
+              replaysOf: (_, _) => replaysNow?.call() ?? replays,
               text: text ? _text(next: nextText) : null,
               textLoading: textLoading,
               day:
@@ -1410,6 +1412,34 @@ void main() {
       expect(_player(tester).videoId, 'aaaaaaaaaaa');
       expect(_player(tester).isReplay, isTrue);
       expect(analytics.events, contains('group_event_replay_opened'));
+    });
+
+    testWidgets('lists a recording that comes in while it is open', (
+      tester,
+    ) async {
+      var known = const <EventReplay>[];
+      final joinedNow = ValueNotifier(false);
+      addTearDown(joinedNow.dispose);
+      await _pump(
+        tester,
+        online: false,
+        event: onNow(),
+        joinedNow: joinedNow,
+        last: GroupEventMode.text,
+        replaysNow: () => known,
+      );
+      await openInfo(tester);
+      expect(find.text('Day 1 · Session 1'), findsNothing);
+
+      known = recordings;
+      joinedNow.value = true;
+      await _settle(tester);
+      await tester.tap(find.text('Videos'));
+      await _settle(tester);
+      await tester.tap(find.text('Day 1 · Session 1'));
+      await _settle(tester);
+      expect(sheet, findsNothing);
+      expect(_player(tester).videoId, 'aaaaaaaaaaa');
     });
 
     testWidgets('keeps the sound when a recording is picked in Audio', (

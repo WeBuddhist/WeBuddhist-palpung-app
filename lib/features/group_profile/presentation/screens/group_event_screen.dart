@@ -17,6 +17,7 @@ import 'package:flutter_pecha/features/auth/presentation/widgets/guest_name_shee
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_attendance_utils.dart';
 import 'package:flutter_pecha/features/group_chat/domain/prayer_room_scope.dart';
+import 'package:flutter_pecha/features/group_chat/presentation/widgets/prayer_requests_button.dart';
 import 'package:flutter_pecha/features/group_chat/presentation/widgets/prayer_requests_sheet.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_practice.dart';
@@ -32,8 +33,10 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_info/event_info_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_join_bar.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/series_provider.dart';
 import 'package:flutter_pecha/features/plans/domain/day_lock.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/plan_days_providers.dart';
+import 'package:flutter_pecha/features/plans/presentation/providers/plans_providers.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_preview/plan_preview_details.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_track/plan_details.dart';
@@ -101,6 +104,9 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
 
   /// Keeps the room as it is while [_showsOwnPlan] changes.
   late final _session = EventRoomSession(onLeft: _onLeftEvent);
+
+  /// A page of the info shown in the room's place is open over its About.
+  bool _infoPageOpen = false;
 
   /// The event's chants for the reader, made anew as the person joins.
   NavigationContext? _chants;
@@ -296,6 +302,15 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
     final joined = _isJoined;
     final tryId = ++_tries;
     _isFinding = true;
+    if (evenIfMissing) {
+      // Asked again: the answer they had is kept otherwise.
+      if (_seriesIdOf(event) case final id?) {
+        ref.invalidate(seriesByIdProvider(id));
+      }
+      if (_planIdOf(event) case final id?) {
+        ref.invalidate(planByIdFutureProvider(id));
+      }
+    }
     // The room reads it as it opens.
     if (joined) await ref.read(eventLastViewProvider).load(event.id);
     EventOpening opening;
@@ -328,6 +343,7 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
     setState(() {
       _isFinding = false;
       _opening = opening;
+      _infoPageOpen = false;
       _isPast = past;
       _openedJoined = joined;
       _showsOwnPlan = ownPlan;
@@ -372,6 +388,10 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
     final joined = _isJoined;
     if (event == null || opening == null || _isFinding) return;
     if (joined == _openedJoined) return;
+    if (joined && !_isPast && _lacksItsText(event, opening)) {
+      // Kept from them before they joined, as a private space's is.
+      return _open(evenIfMissing: true);
+    }
     final tryId = ++_tries;
     setState(() {
       _openedJoined = joined;
@@ -396,6 +416,19 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
       if (!mounted) release();
     }
   }
+
+  /// Whether [opening] is the stream alone of an [event] that has a plan or
+  /// chants as well.
+  static bool _lacksItsText(GroupEvent event, EventOpening opening) =>
+      opening is EventCollectionOpening &&
+      opening.collections.isEmpty &&
+      (_seriesIdOf(event) != null ||
+          _planIdOf(event) != null ||
+          event.practiceCollectionIds.isNotEmpty);
+
+  static String? _seriesIdOf(GroupEvent event) =>
+      event.series?.id ?? event.seriesId;
+  static String? _planIdOf(GroupEvent event) => event.plan?.id ?? event.planId;
 
   /// Loads the day the room's text is of, and holds it until `release`.
   Future<({bool loaded, VoidCallback release})> _loadDay(
@@ -576,6 +609,13 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
           ),
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        // Blocked by what is open in the page, which Back closes: a task in
+        // the Plan tab, or a page of the event's info.
+        if (ref.read(authProvider).hasSession ||
+            _session.tasks.isOpen ||
+            _opening is EventInfoOpening && _infoPageOpen) {
+          return;
+        }
         // Leaving the event says no to it: signing in from login afterwards
         // does not join it.
         ref.read(pendingSpaceEntryProvider.notifier).state = null;
@@ -646,6 +686,7 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
           eventId: event.id,
           event: event,
           onLeft: _onLeftEvent,
+          onPageChanged: (open) => _infoPageOpen = open,
           header:
               event.image == null || event.image!.isEmpty
                   ? null
@@ -706,16 +747,24 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
         children: [
           SizedBox(
             height: 44,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: SizedBox(
-                width: kToolbarHeight,
-                child: IconButton(
-                  icon: const Icon(AppAssets.arrowLeft),
-                  tooltip: context.l10n.back,
-                  onPressed: _leave,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: kToolbarHeight,
+                  child: IconButton(
+                    icon: const Icon(AppAssets.arrowLeft),
+                    tooltip: context.l10n.back,
+                    onPressed: _leave,
+                  ),
                 ),
-              ),
+                const Spacer(),
+                // In a room they have a tab.
+                if (Brand.featurePrayerRequests &&
+                    _opening is EventInfoOpening &&
+                    _isJoined)
+                  PrayerRequestsIconButton(eventId: widget.eventId),
+                const SizedBox(width: 4),
+              ],
             ),
           ),
           Expanded(child: child),

@@ -245,7 +245,7 @@ void main() {
     expect(find.text('Ongoing'), findsNWidgets(2));
   });
 
-  testWidgets('a tap goes straight into the event', (tester) async {
+  testWidgets('a tap opens the event', (tester) async {
     final opened = <String>[];
     await _pump(tester, events: mixed, canCreate: false, opened: opened);
     await tester.tap(find.text('Soon'));

@@ -201,6 +201,7 @@ class _Backend implements GroupProfileRepositoryInterface {
   Either<Failure, GroupRecitationCollection> Function(String id) collection =
       (_) => const Right(_collection);
   Either<Failure, Series> series = Right(_series);
+  Either<Failure, Plan?> plan = Right(_series.plans.first);
 
   /// Whether the person is in the event, as the API says from now on.
   void setJoined(bool joined) =>
@@ -300,6 +301,18 @@ class _Days implements PlanDaysRepositoryInterface {
         ],
       ),
       PlanTasksModel(
+        id: 'task-3',
+        title: 'Praise of the day',
+        subtasks: const [
+          PlanSubtasksModel(
+            id: 'sub-3',
+            contentType: 'SOURCE_REFERENCE',
+            content: '',
+            sourceTextId: 'praise',
+          ),
+        ],
+      ),
+      PlanTasksModel(
         id: 'task-2',
         title: 'Tara Sadhana',
         subtasks: const [
@@ -392,6 +405,22 @@ final _day = UserPlanDayDetailResponse(
         ),
       ],
     ),
+    UserTasksDto(
+      id: 'task-3',
+      title: 'Praise of the day',
+      estimatedTime: null,
+      displayOrder: 2,
+      isCompleted: false,
+      subTasks: [
+        UserSubtasksDto(
+          id: 'sub-3',
+          isCompleted: false,
+          contentType: 'SOURCE_REFERENCE',
+          content: '',
+          sourceTextId: 'praise',
+        ),
+      ],
+    ),
   ],
   isCompleted: false,
 );
@@ -427,8 +456,13 @@ GroupEvent _event(
   bool joined = false,
   bool video = false,
   bool chat = false,
+  bool accumulator = false,
   GroupEventParticipationType? participation,
 }) => GroupEvent(
+  accumulations: [
+    if (accumulator)
+      const GroupEventAccumulation(id: 'a1', groupAccumulatorId: 'acc-1'),
+  ],
   id: _eventId,
   groupId: 'group-1',
   title: 'Green Tara Puja',
@@ -591,7 +625,7 @@ Future<_Page> _pump(
           ),
         ),
         planByIdFutureProvider.overrideWith(
-          () => ScreenCacheFamilyNotifier.fixed(Right(_series.plans.first)),
+          () => ScreenCacheFamilyNotifier((ref, id, bind) async => backend.plan),
         ),
         groupRecitationCollectionDetailProvider.overrideWith(
           () => GroupRecitationCollectionDetailNotifier(
@@ -693,6 +727,12 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _tap(WidgetTester tester, String label) async {
   await tester.tap(find.text(label));
   await _settle(tester);
+}
+
+/// The day's text that is not the room's own opens in the Plan tab.
+Future<void> _openSecondText(WidgetTester tester) async {
+  await _tap(tester, 'Plan');
+  await _tap(tester, 'Praise of the day');
 }
 
 const _addToPractices = 'Add to routine';
@@ -918,10 +958,85 @@ void main() {
               .last,
         );
         await _settle(tester);
-        expect(find.byType(ReaderScreen).hitTestable(), findsNothing);
+        // On to the day's next text.
+        expect(tester.widget<ReaderScreen>(_dayText).textId, 'praise');
         expect(backend.completed, joins ? ['sub-1'] : isEmpty);
       });
     }
+
+    testWidgets('a task open in the Plan tab goes on, and counts from then '
+        'until they leave', (tester) async {
+      final backend = _Backend(_event('series'));
+      await _pump(tester, backend);
+      await _openSecondText(tester);
+      final tasks = _room(tester).day!.controller;
+      final generation = tasks.generation;
+      expect(tasks.item!.subtaskIds, isEmpty);
+
+      await _tap(tester, 'Join');
+      expect(find.byType(PlanDetails), findsOneWidget);
+      expect(tasks.item!.textId, 'praise');
+      expect(tasks.item!.subtaskIds, ['sub-3']);
+      expect(tasks.navigationContext!.currentItem, same(tasks.item));
+      expect(tasks.generation, generation);
+
+      backend.setJoined(false);
+      ProviderScope.containerOf(
+        tester.element(find.byType(GroupEventScreen)),
+        listen: false,
+      ).invalidate(groupEventDetailProvider(_eventId));
+      await _settle(tester);
+      expect(find.byType(PlanPreviewDetails), findsOneWidget);
+      expect(tasks.item!.textId, 'praise');
+      expect(tasks.item!.subtaskIds, isEmpty);
+      expect(tasks.generation, generation);
+    });
+
+    for (final has in ['series', 'plan']) {
+      testWidgets('brings the text of a $has kept from them before', (
+        tester,
+      ) async {
+        final backend =
+            _Backend(_event(has, video: true))
+              ..series = const Left(AuthorizationFailure('private'))
+              ..plan = const Left(AuthorizationFailure('private'));
+        await _pump(tester, backend);
+        expect(find.byType(GroupEventCollectionLiveScreen), findsOneWidget);
+        backend
+          ..series = Right(_series)
+          ..plan = Right(_series.plans.first);
+
+        await _tap(tester, 'Join');
+        expect(find.byType(GroupEventCollectionLiveScreen), findsNothing);
+        expect(
+          find.byType(has == 'series' ? PlanDetails : PlanPreviewDetails),
+          findsOneWidget,
+        );
+        expect(_joinBar, findsNothing);
+      });
+    }
+
+    testWidgets('a text still kept from them leaves the stream on', (
+      tester,
+    ) async {
+      final backend = _Backend(_event('series', video: true))
+        ..series = const Left(AuthorizationFailure('private'));
+      await _pump(tester, backend);
+      await _tap(tester, 'Join');
+      expect(find.byType(GroupEventCollectionLiveScreen), findsOneWidget);
+      expect(_joinBar, findsNothing);
+    });
+
+    testWidgets('an event with nothing to open brings its prayer requests', (
+      tester,
+    ) async {
+      await _pump(tester, _Backend(_event('nothing', chat: true)));
+      expect(_requestsTab, findsNothing);
+      await _tap(tester, 'Join');
+      await tester.tap(_requestsTab);
+      await _settle(tester);
+      expect(find.byType(PrayerRequestsSheet), findsOneWidget);
+    });
 
     testWidgets('keeps the video playing, and counts it as online', (
       tester,
@@ -1477,6 +1592,60 @@ void main() {
         await tester.tap(find.byIcon(AppAssets.arrowLeft).first);
         await _settle(tester);
         expect(find.text('Home'), findsOneWidget);
+      });
+    }
+  });
+
+  group('the phone\'s Back', () {
+    for (final auth in [_signedIn, _signedOut]) {
+      final who = auth == _signedIn ? 'signed in' : 'signed out';
+      testWidgets('closes a task open in the Plan tab, $who', (tester) async {
+        final page = await _pump(
+          tester,
+          _Backend(_event('series')),
+          auth: auth,
+        );
+        await _openSecondText(tester);
+        expect(_room(tester).day!.controller.isOpen, isTrue);
+
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.byType(GroupEventScreen), findsOneWidget);
+        expect(page.router.state.uri.path, '/event');
+        expect(_room(tester).day!.controller.isOpen, isFalse);
+
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.byType(GroupEventScreen), findsNothing);
+        expect(
+          page.router.state.uri.path,
+          auth == _signedIn ? '/home' : '/login',
+        );
+      });
+
+      testWidgets('closes a page of what the event is about, $who', (
+        tester,
+      ) async {
+        final page = await _pump(
+          tester,
+          _Backend(_event('nothing', accumulator: true)),
+          auth: auth,
+        );
+        await tester.ensureVisible(find.text('Accumulations'));
+        await _tap(tester, 'Accumulations');
+        expect(find.text('About'), findsNothing);
+
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.text('About'), findsOneWidget);
+        expect(page.router.state.uri.path, '/event');
+
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(
+          page.router.state.uri.path,
+          auth == _signedIn ? '/home' : '/login',
+        );
       });
     }
   });

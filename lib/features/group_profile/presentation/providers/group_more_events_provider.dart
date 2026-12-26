@@ -52,41 +52,49 @@ class GroupMoreEventsNotifier extends StateNotifier<GroupMoreEventsState> {
       state = GroupMoreEventsState(hasMore: page.hasMore);
       return;
     }
-    _load(
-      shown: loaded,
-      kept: const [],
-      limit: math.min(loaded.length, _maxPageSize),
-    );
+    _load(shown: loaded, kept: const [], count: loaded.length);
   }
 
   Future<void> loadMore() async {
     if (state.isLoading || state.hasFailed || !state.hasMore) return;
-    await _load(shown: state.events, kept: state.events, limit: _pageSize);
+    await _load(shown: state.events, kept: state.events, count: _pageSize);
   }
 
   Future<void> retry() async {
     if (!state.hasFailed) return;
-    await _load(shown: state.events, kept: state.events, limit: _pageSize);
+    await _load(shown: state.events, kept: state.events, count: _pageSize);
   }
 
-  /// Reads the page after [kept] and adds it to them. [shown] stays on screen
-  /// until then.
+  /// Reads the [count] events after [kept] and adds them, over several
+  /// requests when they are more than the backend's page. [shown] stays on
+  /// screen until then.
   Future<void> _load({
     required List<GroupEvent> shown,
     required List<GroupEvent> kept,
-    required int limit,
+    required int count,
   }) async {
     final generation = _generation;
     state = GroupMoreEventsState(events: shown, isLoading: true, hasMore: true);
-    final result = await _fetch(_firstPageLength + kept.length, limit);
-    if (!mounted || generation != _generation) return;
-    state = result.fold(
-      (_) => GroupMoreEventsState(events: kept, hasMore: true, hasFailed: true),
-      (page) => GroupMoreEventsState(
-        events: [...kept, ...page.events],
+    final events = [...kept];
+    final wanted = kept.length + count;
+    var hasMore = true;
+    var hasFailed = false;
+    while (hasMore && !hasFailed && events.length < wanted) {
+      final result = await _fetch(
+        _firstPageLength + events.length,
+        math.min(wanted - events.length, _maxPageSize),
+      );
+      if (!mounted || generation != _generation) return;
+      result.fold((_) => hasFailed = true, (page) {
+        events.addAll(page.events);
         // An empty page ends the list, whatever the total says.
-        hasMore: page.hasMore && page.events.isNotEmpty,
-      ),
+        hasMore = page.hasMore && page.events.isNotEmpty;
+      });
+    }
+    state = GroupMoreEventsState(
+      events: events,
+      hasMore: hasMore,
+      hasFailed: hasFailed,
     );
   }
 }

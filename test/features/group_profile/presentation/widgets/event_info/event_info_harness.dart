@@ -175,8 +175,10 @@ Future<void> pumpEventInfo(
                               context,
                               eventId: event.id,
                               event: known ? event : null,
-                              replays: replays,
-                              selectedReplay: selectedReplay,
+                              replays: ValueNotifier((
+                                all: replays,
+                                selected: selectedReplay,
+                              )),
                               onReplay: onReplay,
                               onLeft: onLeft,
                             ),
