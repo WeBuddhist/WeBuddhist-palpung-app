@@ -998,6 +998,9 @@ class AppLocalizationsMn extends AppLocalizations {
   String get connect_online => 'Онлайн';
 
   @override
+  String get connect_in_person_and_online => 'In person and online';
+
+  @override
   String get connect_ended => 'Дууссан';
 
   @override

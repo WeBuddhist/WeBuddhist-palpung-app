@@ -11,8 +11,8 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/group_ev
 import 'package:flutter_pecha/features/reader/presentation/style/reader_fonts.dart';
 
 /// The live top bar, used as an AppBar title with no leading or actions:
-/// [start] (back, Replays) at the start, [toggle] centered on the screen and
-/// [end] (the language pill) at the end. The toggle stays put when the
+/// [start] (back) at the start, [toggle] centered on the screen and [end] (the
+/// language pill and the event's info) at the end. The toggle stays put when the
 /// language name changes width, or when the pill comes and goes.
 /// It moves aside only when the pill would otherwise run into it, and the
 /// pill's name is cut short only when even that leaves too little room.
@@ -70,8 +70,8 @@ class _LiveBarLayout extends MultiChildLayoutDelegate {
 
   static const double _gap = 8;
 
-  /// Space after the pill.
-  static const double endInset = 12;
+  /// Space after the last button, which has room of its own.
+  static const double endInset = 4;
 
   @override
   void performLayout(Size size) {
@@ -178,8 +178,7 @@ class GroupEventModeSwitch extends StatelessWidget {
   }
 }
 
-/// Stream language pill for the live top bar: the current language and a
-/// caret. Tapping it opens a menu of [languages] 4px below, right-aligned,
+/// Stream language pill for the live top bar: the current language's code. Tapping it opens a menu of [languages] 4px below, right-aligned,
 /// over a scrim that leaves the bar itself clear. The screens hide it when
 /// the event streams in one language only.
 class GroupEventLanguageDropdown extends StatefulWidget {
@@ -282,42 +281,42 @@ class _GroupEventLanguageDropdownState
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _openMenu,
-          // The pill is drawn 32px tall inside a 44px hit area, as wide as
+          // The pill is drawn 28px tall inside a 44px hit area, as wide as
           // its content.
           child: SizedBox(
             height: 44,
             child: Center(
               widthFactor: 1,
               child: Container(
-                height: 32,
-                padding: const EdgeInsetsDirectional.only(start: 10, end: 10),
+                constraints: const BoxConstraints(minWidth: 40),
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: isDark
                       ? AppColors.surfaceVariantDark
-                      : AppColors.grey100,
+                      : AppColors.surfaceWhite,
+                  border: Border.all(
+                    color: isDark ? AppColors.grey800 : AppColors.grey300,
+                  ),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Marks the pill as the language picker.
-                    Icon(AppAssets.globe, size: 18, color: textColor),
-                    const SizedBox(width: 6),
-                    // Cut short with an ellipsis on a bar too narrow for it.
-                    Flexible(
-                      child: _LanguageLabel(
-                        code: widget.language,
-                        text: GroupEventLiveUtils.menuLabel(widget.language),
-                        color: textColor,
-                      ),
+                child: Center(
+                  widthFactor: 1,
+                  // Cut short with an ellipsis on a bar too narrow for it.
+                  child: Text(
+                    GroupEventLiveUtils.pillLabel(
+                      widget.language,
+                      widget.languages,
                     ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      _menu != null ? AppAssets.caretUp : AppAssets.caretDown,
-                      size: 16,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
                       color: textColor,
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

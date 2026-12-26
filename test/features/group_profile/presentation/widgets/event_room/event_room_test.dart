@@ -19,6 +19,7 @@ import 'package:flutter_pecha/features/group_profile/domain/repositories/group_p
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/event_last_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_watch_store.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_info/event_info_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
@@ -44,8 +45,11 @@ import '../../../../reader/fakes/fake_local_storage.dart';
 import '../fake_in_app_webview_platform.dart';
 
 class _Analytics implements AnalyticsService {
+  final events = <String>[];
+
   @override
-  Future<void> track(String event, {Map<String, Object?>? properties}) async {}
+  Future<void> track(String event, {Map<String, Object?>? properties}) async =>
+      events.add(event);
 
   @override
   Future<void> setSuperProperties(Map<String, Object?> properties) async {}
@@ -72,6 +76,26 @@ class _WatchStore implements AppOpenStore {
 }
 
 class _Repository extends Fake implements GroupProfileRepositoryInterface {
+  final left = <String>[];
+
+  @override
+  GroupEventParticipantsPage? readStoredGroupEventParticipants(
+    String eventId,
+  ) => null;
+
+  @override
+  Future<Either<Failure, GroupEventParticipantsPage>> getGroupEventParticipants(
+    String eventId, {
+    required int skip,
+    required int limit,
+  }) async => const Right(GroupEventParticipantsPage(participants: []));
+
+  @override
+  Future<Either<Failure, void>> leaveGroupEvent(String eventId) async {
+    left.add(eventId);
+    return const Right(null);
+  }
+
   final joined = <GroupEventParticipationType?>[];
 
   @override
@@ -157,7 +181,7 @@ EventRoomText _text({PlanTextItem? next}) => EventRoomText(
 );
 
 class _Room {
-  _Room(this.live, this.day, this.lastView, this.joined);
+  _Room(this.live, this.day, this.lastView, this.joined, this.left);
 
   final _Live live;
 
@@ -167,6 +191,9 @@ class _Room {
   /// How they were made to attend while in the room.
   final List<GroupEventParticipationType?> joined;
   final PlanEmbeddedController day;
+
+  /// The events they left.
+  final List<String> left;
 }
 
 Future<_Room> _pump(
@@ -186,6 +213,8 @@ Future<_Room> _pump(
   List<String> languages = const ['en'],
   List<EventReplay> replays = const [],
   double width = 390,
+  double textScale = 1,
+  _Analytics? analytics,
   Future<Either<Failure, GroupEvent>> Function()? fetch,
   // The other editions of the text the operator is on.
   Future<List<ReaderVersionDetail>>? versions,
@@ -243,7 +272,7 @@ Future<_Room> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        analyticsServiceProvider.overrideWithValue(_Analytics()),
+        analyticsServiceProvider.overrideWithValue(analytics ?? _Analytics()),
         authProvider.overrideWith((ref) => _SignedOut()),
         groupEventLiveWatchStoreProvider.overrideWithValue(
           GroupEventLiveWatchStore(_WatchStore()),
@@ -252,6 +281,16 @@ Future<_Room> _pump(
         eventLastViewProvider.overrideWithValue(lastView),
         groupProfileRepositoryProvider.overrideWithValue(repository),
         recitationLiveProvider.overrideWith((ref, id) => live),
+        groupEventDetailProvider.overrideWith(
+          () => GroupEventDetailNotifier(
+            (ref, id, bind) => Future.value(Right(event)),
+          ),
+        ),
+        groupProfileProvider.overrideWith(
+          () => GroupProfileNotifier(
+            (ref, id, bind) => Future.value(const Left(NetworkFailure('test'))),
+          ),
+        ),
         if (versions != null)
           readerVersionsProvider.overrideWith(
             () => AutoDisposeScreenCacheFamilyNotifier(
@@ -271,13 +310,20 @@ Future<_Room> _pump(
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder:
+            (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
         routerConfig: router,
       ),
     ),
   );
   await tester.tap(find.text('Event page'));
   await _settle(tester);
-  return _Room(live, day, lastView, repository.joined);
+  return _Room(live, day, lastView, repository.joined, repository.left);
 }
 
 // The player's shimmer never settles.
@@ -296,6 +342,8 @@ final _requestsTab = find.descendant(
   of: find.byType(EventRoomTabPill),
   matching: find.byIcon(AppAssets.handsPraying),
 );
+
+final _info = find.byIcon(AppAssets.about);
 
 final _chantText = find.textContaining('Om tare', findRichText: true);
 
@@ -376,13 +424,14 @@ void main() {
               expect(tester.takeException(), isNull);
 
               // Only an event with more than one way to follow it has the
-              // switch; the others say what they are.
+              // switch. What it is called is in its info, everywhere.
               final switches = streams && (begun || chant || day);
               expect(
                 find.byType(GroupEventModeSwitch),
                 switches ? findsOneWidget : findsNothing,
               );
-              if (!switches) expect(find.text('Tara Puja'), findsOneWidget);
+              expect(find.text('Tara Puja'), findsNothing);
+              expect(_info, findsOneWidget);
               // The Plan tab, whenever there is a plan and more than it.
               if (day && (chant || requests)) {
                 expect(_tab('Plan'), findsOneWidget);
@@ -423,6 +472,7 @@ void main() {
                   ),
                 );
                 await _settle(tester);
+                expect(_info, findsOneWidget);
                 expect(tester.takeException(), isNull);
               }
               await tester.pumpWidget(const SizedBox());
@@ -867,7 +917,7 @@ void main() {
     expect(tester.element(_chantText), same(before));
   });
 
-  testWidgets('an event only in person has no switch, just its title', (
+  testWidgets('an event only in person has no switch, just its info', (
     tester,
   ) async {
     await _pump(
@@ -876,7 +926,8 @@ void main() {
       event: _event(format: 'offline', stream: false),
     );
     expect(find.byType(GroupEventModeSwitch), findsNothing);
-    expect(find.text('Tara Puja'), findsOneWidget);
+    expect(find.text('Tara Puja'), findsNothing);
+    expect(_info, findsOneWidget);
     expect(_chantText, findsOneWidget);
   });
 
@@ -1091,5 +1142,159 @@ void main() {
     await _settle(tester);
     expect(find.byType(EventRoom), findsNothing);
     expect(find.text('Event page'), findsOneWidget);
+  });
+
+  group('the info', () {
+    final now = DateTime.now();
+    final recordings = EventReplays.of([
+      PlanVideoModel(
+        id: 'v1',
+        url: 'https://youtu.be/aaaaaaaaaaa',
+        videoId: 'aaaaaaaaaaa',
+        displayOrder: 1,
+      ),
+    ], dayNumber: 1);
+    GroupEvent onNow({bool joined = true}) => _event(
+      joined: joined,
+      start: now.subtract(const Duration(hours: 1)),
+      end: now.add(const Duration(hours: 1)),
+    );
+    final sheet = find.byType(EventInfoView);
+
+    Future<void> openInfo(WidgetTester tester) async {
+      await tester.tap(_info);
+      await _settle(tester);
+    }
+
+    for (final mode in [GroupEventMode.video, GroupEventMode.audio]) {
+      testWidgets('opens over the ${mode.name}, which plays on', (
+        tester,
+      ) async {
+        await _pump(tester, online: true, event: onNow(), last: mode);
+        final player = find.byType(GroupEventLivePlayer);
+        final before = tester.state(player);
+        await openInfo(tester);
+
+        expect(sheet, findsOneWidget);
+        expect(find.text('Tara Puja'), findsOneWidget);
+        // The same player, under the sheet and not hidden or paused by it.
+        expect(tester.state(player), same(before));
+        expect(TickerMode.valuesOf(tester.element(player)).enabled, isTrue);
+
+        await tester.tapAt(const Offset(200, 20));
+        await _settle(tester);
+        expect(sheet, findsNothing);
+        expect(tester.state(player), same(before));
+      });
+    }
+
+    testWidgets('plays a recording picked in it, from the text too', (
+      tester,
+    ) async {
+      final analytics = _Analytics();
+      await _pump(
+        tester,
+        online: false,
+        event: onNow(),
+        last: GroupEventMode.text,
+        replays: recordings,
+        analytics: analytics,
+      );
+      expect(find.byType(GroupEventLivePlayer), findsNothing);
+      await openInfo(tester);
+      await tester.tap(find.text('Videos'));
+      await _settle(tester);
+      // Nothing plays yet, so none is marked as playing.
+      expect(
+        find.descendant(of: sheet, matching: find.byIcon(AppAssets.check)),
+        findsNothing,
+      );
+      await tester.tap(find.text('Day 1 · Session 1'));
+      await _settle(tester);
+
+      expect(sheet, findsNothing);
+      expect(_switch(tester).mode, GroupEventMode.video);
+      expect(_player(tester).videoId, 'aaaaaaaaaaa');
+      expect(_player(tester).isReplay, isTrue);
+      expect(analytics.events, contains('group_event_replay_opened'));
+    });
+
+    testWidgets('keeps the sound when a recording is picked in Audio', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        online: true,
+        event: onNow(),
+        last: GroupEventMode.audio,
+        replays: recordings,
+      );
+      await openInfo(tester);
+      await tester.tap(find.text('Videos'));
+      await _settle(tester);
+      await tester.tap(find.text('Day 1 · Session 1'));
+      await _settle(tester);
+      expect(_switch(tester).mode, GroupEventMode.audio);
+      expect(_player(tester).isReplay, isTrue);
+    });
+
+    testWidgets('leaving the event in it leaves the room', (tester) async {
+      final room = await _pump(
+        tester,
+        online: false,
+        event: onNow(),
+        last: GroupEventMode.text,
+      );
+      await openInfo(tester);
+      await tester.ensureVisible(find.text('Leave event'));
+      await tester.pump();
+      await tester.tap(find.text('Leave event'));
+      await _settle(tester);
+      await tester.tap(find.text('Leave event').last);
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(room.left, ['e1']);
+      expect(room.lastView.of('e1'), isNull);
+      expect(find.byType(EventRoom), findsNothing);
+      expect(find.text('Event page'), findsOneWidget);
+    });
+
+    testWidgets('its button, the switch and the pill fit 320 px and large '
+        'text', (tester) async {
+      await _pump(
+        tester,
+        online: true,
+        event: onNow(),
+        languages: const ['en', 'zh', 'zh-hans'],
+        width: 320,
+        textScale: 2,
+      );
+      final info = tester.getRect(
+        find.ancestor(of: _info, matching: find.byType(IconButton)),
+      );
+      final pill = tester.getRect(find.byType(GroupEventLanguageDropdown));
+      final modes = tester.getRect(find.byType(GroupEventModeSwitch));
+      expect(info.right, lessThanOrEqualTo(320));
+      expect(pill.right, lessThanOrEqualTo(info.left));
+      expect(modes.right, lessThanOrEqualTo(pill.left));
+      expect(info.width, greaterThanOrEqualTo(44));
+    });
+
+    testWidgets('the switch is in the middle whatever is beside it', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        online: true,
+        event: onNow(),
+        languages: const ['en', 'zh'],
+      );
+      expect(tester.getCenter(find.byType(GroupEventModeSwitch)).dx, 195);
+      await tester.tap(find.byIcon(AppAssets.bookOpenText));
+      await _settle(tester);
+      expect(find.byType(GroupEventLanguageDropdown), findsNothing);
+      expect(tester.getCenter(find.byType(GroupEventModeSwitch)).dx, 195);
+    });
   });
 }

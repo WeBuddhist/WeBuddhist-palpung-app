@@ -987,6 +987,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get connect_online => 'ออนไลน์';
 
   @override
+  String get connect_in_person_and_online => 'In person and online';
+
+  @override
   String get connect_ended => 'สิ้นสุดแล้ว';
 
   @override

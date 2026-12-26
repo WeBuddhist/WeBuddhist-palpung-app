@@ -21,12 +21,13 @@ import 'package:flutter_pecha/features/group_profile/presentation/providers/grou
 import 'package:flutter_pecha/features/group_profile/presentation/utils/event_last_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_info/event_info_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_back_to_live_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_player.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_prayer_requests_tab.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_replays_menu.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_stream_refresher.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/event_replays.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/live_tracked_plan_text.dart';
@@ -169,11 +170,11 @@ class _EventRoomState extends ConsumerState<EventRoom>
   List<String>? _streamLanguages;
 
   /// YouTube ids of the streams seen live, by language. They keep the page
-  /// live and stay out of the Replays menu until their own language says
+  /// live and stay out of the recordings until their own language says
   /// the link is gone.
   final Map<String, String> _liveStreams = {};
 
-  /// Recording picked from the Replays menu; null plays the live stream.
+  /// Recording picked from the event's info; null plays the live stream.
   /// It keeps playing across day changes until another is picked.
   EventReplay? _replay;
 
@@ -559,7 +560,28 @@ class _EventRoomState extends ConsumerState<EventRoom>
     ref.invalidate(groupEventAllLanguagesProvider(widget.eventId));
   }
 
+  /// What the event is and who takes part, over the page: the stream plays on.
+  /// The recordings are on offer once the live one can be told from them.
+  void _openInfo(
+    GroupEvent? event, {
+    required List<EventReplay> replays,
+    required EventReplay? replay,
+  }) {
+    showEventInfoSheet(
+      context,
+      eventId: widget.eventId,
+      event: event,
+      replays: replays,
+      selectedReplay: replay,
+      onReplay: _openReplay,
+      onLeft: _leave,
+    );
+  }
+
   void _openReplay(EventReplay replay) {
+    if (!mounted) return;
+    // Picked while reading: on to the video.
+    if (_shownMode == GroupEventMode.text) _selectMode(GroupEventMode.video);
     setState(() => _replay = replay);
     ref
         .read(groupEventAnalyticsProvider)
@@ -950,42 +972,6 @@ class _EventRoomState extends ConsumerState<EventRoom>
         onPressed: onBack,
       ),
     );
-    if (modes.length < 2) {
-      // Nothing to switch between: the bar says where one is instead, once
-      // it is known that there is no stream.
-      final known = _knowsStream(live) || live == _LiveStatus.failed;
-      final title = event?.title.trim() ?? '';
-      return AppBar(
-        primary: false,
-        toolbarHeight: _barHeight,
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        titleSpacing: 0,
-        elevation: 0,
-        title: Row(
-          children: [
-            backButton,
-            Expanded(
-              child: Text(
-                !known
-                    ? ''
-                    : title.isNotEmpty
-                    ? title
-                    : widget.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                strutStyle: context.tibetanStrutStyle(16, compact: true),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-          ],
-        ),
-      );
-    }
     final streaming = mode != GroupEventMode.text;
     final languages = _languages(live);
     return AppBar(
@@ -996,30 +982,43 @@ class _EventRoomState extends ConsumerState<EventRoom>
       elevation: 0,
       title: GroupEventLiveBar(
         height: _barHeight,
-        start: [
-          backButton,
-          if (streaming && _knowsStream(live))
-            GroupEventReplaysMenu(
-              replays: replays,
-              selected: replay,
-              onSelected: _openReplay,
-            ),
-        ],
-        toggle: GroupEventModeSwitch(
-          modes: modes,
-          mode: mode,
-          live: _isLive(mode, live: live, event: event, replay: replay),
-          onChanged: _selectMode,
-        ),
-        end:
-            streaming && languages != null && languages.available.length > 1
-                ? GroupEventLanguageDropdown(
+        start: [backButton],
+        toggle:
+            // Nothing to switch between.
+            modes.length < 2
+                ? const SizedBox.shrink()
+                : GroupEventModeSwitch(
+                  modes: modes,
+                  mode: mode,
+                  live: _isLive(mode, live: live, event: event, replay: replay),
+                  onChanged: _selectMode,
+                ),
+        end: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (streaming && languages != null && languages.available.length > 1)
+              Flexible(
+                child: GroupEventLanguageDropdown(
                   language: languages.selected,
                   languages: languages.available,
                   liveLanguages: _liveLanguages(),
                   onChanged: languages.onChanged,
-                )
-                : null,
+                ),
+              ),
+            IconButton(
+              icon: const Icon(AppAssets.about),
+              tooltip: context.l10n.event_info_button,
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+              padding: EdgeInsets.zero,
+              onPressed:
+                  () => _openInfo(
+                    event,
+                    replays: replays,
+                    replay: streaming ? replay : null,
+                  ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1799,6 +1799,12 @@ abstract class AppLocalizations {
   /// **'Online'**
   String get connect_online;
 
+  /// Under an event's place: people can come, or follow it online
+  ///
+  /// In en, this message translates to:
+  /// **'In person and online'**
+  String get connect_in_person_and_online;
+
   /// No description provided for @connect_ended.
   ///
   /// In en, this message translates to:
