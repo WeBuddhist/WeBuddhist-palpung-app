@@ -714,8 +714,8 @@ class GroupProfileRepositoryImpl implements GroupProfileRepositoryInterface {
   }) async {
     final at = now ?? DateTime.now();
     try {
-      // The backend matches the day only, so a page can hold no event inside
-      // its daily window while a later one does: read every page, up to
+      // The backend matches the day only, so a page can hold no event that
+      // is live while a later one does: read every page, up to
       // [_liveEventsMaxPages], before filtering.
       final today = <GroupEvent>[];
       for (var page = 0; page < _liveEventsMaxPages; page++) {
@@ -728,9 +728,11 @@ class GroupProfileRepositoryImpl implements GroupProfileRepositoryInterface {
         today.addAll(fetched.events);
         if (fetched.events.isEmpty || !fetched.hasMore) break;
       }
-      final live = today.where((event) => event.isLiveAt(at)).toList();
+      final live = today.where((event) => event.isOnAirAt(at)).toList();
       // Today's items carry no space, image, place or participants: read
-      // each live event's detail, which also has its space's tradition.
+      // each live event's detail, which also has its space's tradition. The
+      // detail carries `live_now` as well, read a moment later, so it is the
+      // one that counts.
       final detailed = await Future.wait(
         live.map((event) => _liveEventDetail(event, language: language)),
       );

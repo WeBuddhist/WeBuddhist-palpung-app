@@ -516,10 +516,10 @@ class GroupProfileRemoteDatasource {
   /// events from public spaces plus every event from the user's joined
   /// spaces. "Today" is the day in the `X-Timezone` header.
   ///
-  /// The backend matches the day only, not the daily time window, so callers
-  /// filter with [GroupEvent.isLiveAt]. This is the intended design: the
-  /// backend has no live endpoint and leaves "live" to the client
-  /// (WeBuddhist-app#1264). The items are thin (no space, image, place or
+  /// The backend matches the day only, so callers filter with
+  /// [GroupEvent.isOnAirAt]: each item says whether it is on air
+  /// (`live_now`), or leaves it to the daily time window when the backend
+  /// cannot tell. The items are thin (no space, image, place or
   /// participants): read [fetchGroupEventDetail] for those.
   Future<GroupEventsPageModel> fetchLiveEvents({
     required String language,

@@ -10,11 +10,11 @@ class OnboardingEvents {
   const OnboardingEvents({required this.live, required this.upcoming});
 
   /// Splits [events] by what they are at [now], leaving out those over. An
-  /// event inside its dates but outside its daily hours is still to come.
+  /// event inside its dates but not on air is still to come.
   factory OnboardingEvents.at(List<GroupEvent> events, DateTime now) {
     final upcoming = [
       for (final event in events)
-        if (!event.isLiveAt(now) && !event.isOverAt(now)) event,
+        if (!event.isOnAirAt(now) && !event.isOverAt(now)) event,
     ];
     // The backend's order is kept between events that start together.
     final order = {for (final (index, event) in upcoming.indexed) event: index};
