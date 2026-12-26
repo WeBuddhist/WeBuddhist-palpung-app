@@ -81,29 +81,43 @@ void main() {
     Navigator.of(tester.element(find.byType(ReaderLanguagesSheet))).pop();
     await wait(tester, 3);
     await shot('crawl-reader-both');
-    await tapIt(tester, find.byType(ReaderSectionsPill), settle: 2);
-    await shot('crawl-reader-sections-both');
+    final sections = find.byType(ReaderSectionsSheet);
     final titles = find.descendant(
-      of: find.byType(ReaderSectionsSheet),
+      of: sections,
       matching: find.byType(InkWell),
     );
-    final both = [
-      for (final row in titles.evaluate())
+    List<List<String>> titledInBoth() =>
         [
-          for (final text
-              in find
-                  .descendant(
-                    of: find.byElementPredicate((e) => e == row),
-                    matching: find.byType(Text),
-                  )
-                  .evaluate())
-            (text.widget as Text).data ?? '',
-        ],
-    ].where((texts) {
-      final original = texts.indexWhere(RegExp('[\u0F40-\u0FBC]{2}').hasMatch);
-      final translated = texts.indexWhere(RegExp('[A-Za-z]{3}').hasMatch);
-      return original >= 0 && translated > original;
-    });
+          for (final row in titles.evaluate())
+            [
+              for (final text
+                  in find
+                      .descendant(
+                        of: find.byElementPredicate((e) => e == row),
+                        matching: find.byType(Text),
+                      )
+                      .evaluate())
+                (text.widget as Text).data ?? '',
+            ],
+        ].where((texts) {
+          final original = texts.indexWhere(
+            RegExp('[\u0F40-\u0FBC]{2}').hasMatch,
+          );
+          final translated = texts.indexWhere(RegExp('[A-Za-z]{3}').hasMatch);
+          return original >= 0 && translated > original;
+        }).toList();
+    // The translation can take a slow server many seconds to send, so the
+    // sections are opened again until it is there.
+    final end = DateTime.now().add(const Duration(seconds: 60));
+    var both = <List<String>>[];
+    while (true) {
+      await tapIt(tester, find.byType(ReaderSectionsPill), settle: 2);
+      both = titledInBoth();
+      if (both.isNotEmpty || DateTime.now().isAfter(end)) break;
+      Navigator.of(tester.element(sections)).pop();
+      await wait(tester, 3);
+    }
+    await shot('crawl-reader-sections-both');
     expect(both, isNotEmpty, reason: 'a section titled in both languages');
     router.go(AppRoutes.home);
     await wait(tester, 1);
