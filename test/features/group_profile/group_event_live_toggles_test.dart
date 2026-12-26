@@ -5,8 +5,7 @@ import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // The pill and the menu both show the native name, so a name is looked up
-  // in one or the other.
+  // The pill shows the language's code, the menu its native name.
   final pill = find.byType(GroupEventLanguageDropdown);
   final menu = find.byType(SingleChildScrollView);
   Finder inPill(String text) =>
@@ -43,7 +42,7 @@ void main() {
   testWidgets('the pill opens a menu of the stream languages', (tester) async {
     await pump(tester, onChanged: (_) {});
 
-    expect(inPill('English'), findsOneWidget);
+    expect(inPill('EN'), findsOneWidget);
     expect(menu, findsNothing);
 
     await tester.tap(pill);
@@ -54,22 +53,25 @@ void main() {
     expect(inMenu('中文'), findsOneWidget);
   });
 
-  testWidgets('the pill shows a globe and the language in its own script', (
+  testWidgets('the pill is short, and still says which one of two scripts', (
     tester,
   ) async {
     await pump(
       tester,
       onChanged: (_) {},
-      language: 'hi',
-      languages: const ['en', 'hi'],
+      language: 'zh-hans',
+      languages: const ['en', 'zh-hans'],
     );
+    expect(inPill('ZH'), findsOneWidget);
+    expect(tester.getSize(pill).width, lessThan(72));
 
-    expect(
-      find.descendant(of: pill, matching: find.byIcon(AppAssets.globe)),
-      findsOneWidget,
+    await pump(
+      tester,
+      onChanged: (_) {},
+      language: 'zh-hans',
+      languages: const ['zh', 'zh-hans'],
     );
-    expect(inPill('हिन्दी'), findsOneWidget);
-    expect(inPill('Hi'), findsNothing);
+    expect(inPill('ZH-HANS'), findsOneWidget);
   });
 
   testWidgets('picking a language reports its code and closes the menu', (

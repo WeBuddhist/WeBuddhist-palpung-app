@@ -55,8 +55,16 @@ abstract final class GroupEventLiveUtils {
 
   static String _baseOf(String code) => code.split('-').first;
 
-  /// The language's name in its own script, else the code: the same in the
-  /// pill and the menu, so Hindi reads हिन्दी in both.
+  /// What the pill on the bar shows: the language's code, short ("ZH") unless
+  /// another of [available] would read the same.
+  static String pillLabel(String code, List<String> available) {
+    final base = _baseOf(code);
+    final others = available.where((other) => _baseOf(other) == base);
+    return (others.length > 1 ? code : base).toUpperCase();
+  }
+
+  /// The language's name in its own script, else the code: Hindi reads हिन्दी
+  /// in the menu.
   static String menuLabel(String code) =>
       getNativeLanguageName(code) ?? code.toUpperCase();
 
