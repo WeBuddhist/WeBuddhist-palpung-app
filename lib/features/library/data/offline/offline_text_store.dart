@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_pecha/core/utils/app_logger.dart';
+import 'package:flutter_pecha/features/library/data/models/library_edition.dart';
 import 'package:flutter_pecha/features/library/data/models/library_segment.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -23,6 +24,7 @@ class OfflineText {
     this.yigchungs = const [],
     this.tableOfContents = const [],
     this.alignments = const {},
+    this.transliterations,
   });
 
   final String editionId;
@@ -49,7 +51,17 @@ class OfflineText {
   /// that the library has none that way round.
   final Map<String, List<Map<String, dynamic>>> alignments;
 
+  /// `GET /v2/editions/{id}/transliterations`, for an edition that names any.
+  /// Null when it was not asked for: the edition names none, or an older app
+  /// kept this copy.
+  final List<Map<String, dynamic>>? transliterations;
+
   String get textId => edition['text_id'] as String? ?? '';
+
+  /// Whether this is a stored transliteration of another edition, not a text
+  /// to open on its own.
+  bool get isTransliteration =>
+      LibraryEdition.fromJson(edition).isTransliteration;
 
   /// Parsed once, for the pages cut from it.
   late final List<LibrarySegment> parsedSegments = segments
@@ -86,6 +98,7 @@ class OfflineText {
     yigchungs: yigchungs,
     tableOfContents: tableOfContents,
     alignments: alignments,
+    transliterations: transliterations,
   );
 
   static const int formatVersion = 1;
@@ -101,6 +114,8 @@ class OfflineText {
     'yigchungs': yigchungs,
     'table_of_contents': tableOfContents,
     'alignments': alignments,
+    // Left out when null, so a text without any reads as it did before.
+    if (transliterations != null) 'transliterations': transliterations,
   };
 
   /// Null for a file written in another format.
@@ -123,6 +138,10 @@ class OfflineText {
                 .entries)
           entry.key: maps(entry.value),
       },
+      transliterations:
+          json['transliterations'] == null
+              ? null
+              : maps(json['transliterations']),
     );
   }
 }
@@ -136,6 +155,7 @@ class OfflineTextEntry {
     required this.lastOpened,
     required this.lastChecked,
     DateTime? linesChecked,
+    this.isTransliteration = false,
   }) : linesChecked = linesChecked ?? lastChecked;
 
   final String editionId;
@@ -153,6 +173,9 @@ class OfflineTextEntry {
   /// When its verses' ids and places were last compared with the library's.
   final DateTime linesChecked;
 
+  /// [OfflineText.isTransliteration].
+  final bool isTransliteration;
+
   OfflineTextEntry copyWith({
     int? bytes,
     DateTime? lastOpened,
@@ -165,6 +188,7 @@ class OfflineTextEntry {
     lastOpened: lastOpened ?? this.lastOpened,
     lastChecked: lastChecked ?? this.lastChecked,
     linesChecked: linesChecked ?? this.linesChecked,
+    isTransliteration: isTransliteration,
   );
 
   Map<String, dynamic> toJson() => {
@@ -174,6 +198,7 @@ class OfflineTextEntry {
     'last_opened': lastOpened.millisecondsSinceEpoch,
     'last_checked': lastChecked.millisecondsSinceEpoch,
     'lines_checked': linesChecked.millisecondsSinceEpoch,
+    if (isTransliteration) 'transliteration': true,
   };
 
   static OfflineTextEntry fromJson(Map<String, dynamic> json) =>
@@ -191,6 +216,7 @@ class OfflineTextEntry {
         linesChecked: DateTime.fromMillisecondsSinceEpoch(
           json['lines_checked'] as int? ?? 0,
         ),
+        isTransliteration: json['transliteration'] == true,
       );
 }
 
@@ -209,7 +235,8 @@ enum OfflineWrite {
   skipped,
 }
 
-/// Texts opened in the reader, kept whole on the phone: one gzip file per
+/// Texts opened in the reader or fetched ahead for an event, and the
+/// transliterations they are shown in, kept whole on the phone: one gzip file per
 /// edition and a small index. Files live in app support storage, so the
 /// system does not clear them as it may a cache, and the store removes the
 /// least recently opened once they pass [maxBytes]. The editions on screen
@@ -298,11 +325,12 @@ class OfflineTextStore {
 
   int get totalBytes => _entries.values.fold(0, (sum, e) => sum + e.bytes);
 
-  /// A kept edition of [textId], the most recently opened when several.
+  /// A kept edition of [textId], the most recently opened when several. Never
+  /// a transliteration, which belongs to the same text but does not open.
   String? editionOfText(String textId) {
     OfflineTextEntry? best;
     for (final entry in _entries.values) {
-      if (entry.textId != textId) continue;
+      if (entry.textId != textId || entry.isTransliteration) continue;
       if (best == null || entry.lastOpened.isAfter(best.lastOpened)) {
         best = entry;
       }
@@ -392,6 +420,7 @@ class OfflineTextStore {
         bytes: bytes.length,
         lastOpened: now,
         lastChecked: now,
+        isTransliteration: text.isTransliteration,
       );
       _remember(text);
       await _removeIdle();

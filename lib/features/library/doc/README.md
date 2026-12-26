@@ -40,6 +40,11 @@ library/
   was read of the old one, and the open page swaps it in place
   (`ReaderNotifier`, `SecondaryReaderNotifier`). A text sent to the library again
   gets new verse ids, so an old copy cannot follow a live recitation.
+- **What is kept on the phone** (`OfflineTextStore`): every openly licensed text
+  the reader opens, an event's texts fetched ahead before they are opened
+  (`ReaderWholeTextDownloads.prefetchCollection`), and a stored transliteration
+  once it is shown. A text without an open licence (`LibraryLicense.allowed`) is
+  not kept, and is read from the network again after a restart.
 - **Transliterations are editions too, and are kept out of the list.** A
   stored transliteration (a publisher's phonetics) is an edition of the same
   text with `type: transliteration`, `script`, `phonetics_for` and
