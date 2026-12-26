@@ -7,10 +7,16 @@ import 'package:flutter_pecha/features/connect/presentation/providers/connect_si
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_event_card.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_paginated_list_view.dart';
+import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:flutter_pecha/features/home/domain/utils/home_event_groups.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// Every event behind Home's "See all": the ongoing ones, then the upcoming
+/// ones, by format. Ended ones are left out, as on Home; live ones are in,
+/// as here is no live carousel.
 class GroupEventsScreen extends ConsumerStatefulWidget {
   const GroupEventsScreen({super.key});
 
@@ -83,7 +89,7 @@ class _GroupEventsScreenState extends ConsumerState<GroupEventsScreen>
     return Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
-        title: Text(l10n.home_group_events),
+        title: Text(l10n.connect_tab_events),
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(AppAssets.arrowLeft),
@@ -120,6 +126,9 @@ class _GroupEventsTabContent extends ConsumerWidget {
   final ConnectEventFormatFilter filter;
   final ScrollController scrollController;
 
+  /// More cards than the tallest phone shows at once.
+  static const _screenful = 8;
+
   String? _emptyMessage(BuildContext context) {
     final l10n = context.l10n;
     return switch (filter) {
@@ -138,19 +147,34 @@ class _GroupEventsTabContent extends ConsumerWidget {
     final provider = myConnectEventsProvider(filter);
     final state = ref.watch(provider);
 
+    final groups = HomeEventGroups.at(
+      state.events,
+      ref.watch(homeClockProvider),
+    );
+    final events = [...groups.ongoing, ...groups.upcoming];
+    final l10n = context.l10n;
+    // Events that are over are left out here, so a page can hold too few to
+    // fill the screen, or none: there is nothing to scroll for the next one.
+    final needsMore =
+        state.hasLoaded &&
+        state.hasMore &&
+        state.error == null &&
+        events.length < _screenful;
+
     // Each tab fetches its own `event_format` listing the first time it builds.
     // The tab can be disposed before the frame ends, e.g. when the user swipes
     // past it or leaves the screen, and `ref` is unusable after that.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
-      ref.read(provider.notifier).ensureLoaded();
+      final notifier = ref.read(provider.notifier)..ensureLoaded();
+      if (needsMore) notifier.loadMore();
     });
 
     return RefreshIndicator(
       onRefresh: () => ref.read(provider.notifier).refresh(),
       child: ConnectPaginatedListView<GroupEvent>(
-        items: state.events,
-        isLoading: state.isLoading,
+        items: events,
+        isLoading: state.isLoading || needsMore,
         isLoadingMore: state.isLoadingMore,
         error: state.error,
         hasMore: state.hasMore,
@@ -160,11 +184,22 @@ class _GroupEventsTabContent extends ConsumerWidget {
         emptyDiscoverMessage: _emptyMessage(context),
         myEmptyState:
             filter == ConnectEventFormatFilter.all
-                ? _GroupEventsEmptyState()
+                ? const _GroupEventsEmptyState()
                 : null,
-        itemBuilder:
-            (context, index) =>
-                ConnectEventCard(event: state.events[index], source: 'home'),
+        itemBuilder: (context, index) {
+          final card = ConnectEventCard(event: events[index], source: 'home');
+          final heading =
+              index == groups.ongoing.length
+                  ? l10n.events_section_upcoming
+                  : index == 0
+                  ? l10n.events_section_ongoing
+                  : null;
+          if (heading == null) return card;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [_GroupEventsHeading(heading), card],
+          );
+        },
       ),
     );
   }
@@ -216,9 +251,40 @@ class _GroupEventsTabBar extends StatelessWidget {
   }
 }
 
-class _GroupEventsEmptyState extends StatelessWidget {
+/// "Ongoing" or "Upcoming", over the first event of each.
+class _GroupEventsHeading extends StatelessWidget {
+  const _GroupEventsHeading(this.title);
+
+  final String title;
+
   @override
   Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          strutStyle: context.tibetanStrutStyle(16, compact: true),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GroupEventsEmptyState extends ConsumerWidget {
+  const _GroupEventsEmptyState();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The second line speaks of the user's spaces.
+    final hasSession = ref.watch(
+      authProvider.select((auth) => auth.hasSession),
+    );
     final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleColor =
@@ -242,12 +308,14 @@ class _GroupEventsEmptyState extends StatelessWidget {
               height: 1.3,
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.connect_my_empty_events_subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: subtitleColor, height: 1.5),
-          ),
+          if (hasSession) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.connect_my_empty_events_subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, color: subtitleColor, height: 1.5),
+            ),
+          ],
         ],
       ),
     );

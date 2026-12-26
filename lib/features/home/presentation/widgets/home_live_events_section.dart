@@ -23,8 +23,8 @@ import 'package:go_router/go_router.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
-/// "Live Events" at the top of Home: the sessions live now in the spaces the
-/// user is a member of, one card each. Nothing shows when none is live.
+/// "Live Events" on Home: the events live now, one card each, those the user
+/// is part of first. Nothing shows when none is live.
 /// The card in view plays its stream, muted until the user turns sound on;
 /// a tap opens the event, straight at the user's last view of it (text,
 /// video or audio) when they have joined it. Under each stream,
@@ -45,6 +45,14 @@ class HomeLiveEventsSection extends ConsumerStatefulWidget {
 class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
   final _controller = PageController();
   int _page = 0;
+
+  /// The event in view. The cards change places as sessions start and end or
+  /// the user joins one: the carousel stays with this one, so its stream
+  /// plays on.
+  String? _shownId;
+
+  /// Whether one of the events was the user's own at the last build.
+  bool? _hadOwn;
 
   /// Sound stays as the user left it from one card to the next.
   bool _muted = true;
@@ -67,6 +75,11 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
   }
 
   void _openSpace(GroupEvent event) {
+    // Its detail could not be read, so its space is not known.
+    if (event.groupId.isEmpty) {
+      enterGroupEvent(context, event.id, source: 'home_banner');
+      return;
+    }
     context.push(
       AppRoutes.groupProfilePath(
         event.groupId,
@@ -75,12 +88,40 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
     );
   }
 
+  /// The page of the event in view, now that [events] may have changed
+  /// places; the page view follows after the frame.
+  int _pageFor(List<GroupEvent> events) {
+    final shownId = _shownId;
+    var page = 0;
+    if (shownId != null) {
+      page = events.indexWhere((event) => event.id == shownId);
+      // It is over: the one that took its place.
+      if (page < 0) page = _page.clamp(0, events.length - 1);
+    }
+    _shownId = events[page].id;
+    if (page != _page) {
+      _page = page;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _controller.hasClients) _controller.jumpToPage(_page);
+      });
+    }
+    return page;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Looked at again every minute: a session that ends goes at once.
     final events = ref.watch(homeLiveNowProvider);
-    if (events.isEmpty) return const SizedBox.shrink();
-    final page = _page.clamp(0, events.length - 1);
+    final hasOwn = ref.watch(homeOwnLiveNowProvider);
+    // An event the user is part of went live: it is first, so go to it.
+    if (hasOwn && _hadOwn == false) _shownId = null;
+    _hadOwn = hasOwn;
+    if (events.isEmpty) {
+      _page = 0;
+      _shownId = null;
+      return const SizedBox.shrink();
+    }
+    final page = _pageFor(events);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: HomeScreenConstants.cardSpacing),
@@ -126,17 +167,27 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
                   child: PageView.builder(
                     controller: _controller,
                     itemCount: events.length,
-                    onPageChanged: (page) => setState(() => _page = page),
+                    onPageChanged:
+                        (page) => setState(() {
+                          _page = page;
+                          _shownId = events[page].id;
+                        }),
+                    findChildIndexCallback: (key) {
+                      final index = events.indexWhere(
+                        (event) => ValueKey(event.id) == key,
+                      );
+                      return index < 0 ? null : index;
+                    },
                     itemBuilder:
                         (context, index) => Padding(
+                          // A card stays with its event: when a session
+                          // ends and the others move up, none keeps
+                          // another's player.
+                          key: ValueKey(events[index].id),
                           padding: const EdgeInsets.symmetric(
                             horizontal: HomeLiveEventsSection._sidePadding,
                           ),
                           child: HomeLiveEventCard(
-                            // A card stays with its event: when a session
-                            // ends and the others move up, none keeps
-                            // another's player.
-                            key: ValueKey(events[index].id),
                             event: events[index],
                             playing: index == page,
                             muted: _muted,
@@ -192,7 +243,8 @@ class HomeLiveEventCard extends StatefulWidget {
   State<HomeLiveEventCard> createState() => _HomeLiveEventCardState();
 }
 
-class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
+class _HomeLiveEventCardState extends State<HomeLiveEventCard>
+    with AutomaticKeepAliveClientMixin {
   static const _radius = 12.0;
   static const _playSize = 52.0;
 
@@ -210,6 +262,11 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
   String? get _videoId => GroupEventLiveUtils.videoIdOf(widget.event);
 
   bool get _plays => widget.playing && _videoId != null;
+
+  /// The player outlives the moment its card has changed places and the
+  /// carousel has not followed yet.
+  @override
+  bool get wantKeepAlive => _plays;
 
   @override
   void initState() {
@@ -229,6 +286,7 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
   @override
   void didUpdateWidget(HomeLiveEventCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    updateKeepAlive();
     if (!_plays) {
       // Its player is gone with it; a later turn starts from the picture.
       _player = null;
@@ -300,6 +358,7 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final videoId = _videoId;
     final plays = _plays;

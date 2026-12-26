@@ -16,6 +16,7 @@ GroupEvent _event(
   String title = '',
   String? mainLanguage,
   Map<String, String> titles = const {},
+  bool? liveNow,
 }) => GroupEvent(
   id: id,
   groupId: 'g',
@@ -27,6 +28,7 @@ GroupEvent _event(
   endTime: endTime,
   mainLanguage: mainLanguage,
   titles: titles,
+  liveNow: liveNow,
 );
 
 void main() {
@@ -65,6 +67,25 @@ void main() {
     );
     expect(events.isEmpty, isFalse);
     expect(OnboardingEvents.at(const [], now).isEmpty, isTrue);
+  });
+
+  test('each event is listed once when the server says it is on air or not', () {
+    final start = DateTime.utc(2026, 12, 21);
+    final end = DateTime.utc(2026, 12, 30);
+    final events = OnboardingEvents.at([
+      _event('not-begun', start: start, end: end, liveNow: false),
+      _event(
+        'early',
+        start: start,
+        end: end,
+        startTime: '11:00',
+        endTime: '12:00',
+        liveNow: true,
+      ),
+    ], now);
+
+    expect([for (final e in events.live) e.id], ['early']);
+    expect([for (final e in events.upcoming) e.id], ['not-begun']);
   });
 
   test('reads backend codes as the app spells them', () {

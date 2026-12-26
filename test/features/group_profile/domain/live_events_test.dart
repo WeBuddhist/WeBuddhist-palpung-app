@@ -15,6 +15,7 @@ void main() {
     int participants = 0,
     String? startTime,
     String? endTime,
+    bool? liveNow,
   }) => GroupEvent(
     id: id,
     groupId: 'g-$id',
@@ -23,6 +24,7 @@ void main() {
     timezone: 'UTC',
     startTime: startTime,
     endTime: endTime,
+    liveNow: liveNow,
   );
 
   test('drops events outside their daily window', () {
@@ -33,6 +35,17 @@ void main() {
     ], now);
 
     expect(live.map((e) => e.id), ['on', 'all-day']);
+  });
+
+  test('what the server says wins over the schedule', () {
+    final live = liveEventsAt([
+      event('early', startTime: '11:00', endTime: '12:00', liveNow: true),
+      event('late', startTime: '08:00', endTime: '09:00', liveNow: true),
+      event('not-yet', startTime: '09:00', endTime: '11:00', liveNow: false),
+      event('unknown', startTime: '09:00', endTime: '11:00'),
+    ], now);
+
+    expect(live.map((e) => e.id), ['early', 'late', 'unknown']);
   });
 
   test('featured first, then most participants, then backend order', () {

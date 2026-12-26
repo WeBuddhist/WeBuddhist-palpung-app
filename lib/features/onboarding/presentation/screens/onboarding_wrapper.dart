@@ -359,7 +359,7 @@ class _OnboardingWrapperState extends ConsumerState<OnboardingWrapper> {
       context,
       event: event,
       title: eventTitleIn(event, ref.read(contentLanguageProvider)),
-      isLive: event.isLiveAt(now),
+      isLive: event.isOnAirAt(now),
     );
     // A newer link's sheet took this one's place.
     if (!mounted || _openInvite != number) return;
