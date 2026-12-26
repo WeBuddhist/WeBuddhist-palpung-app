@@ -3783,6 +3783,18 @@
       }
     }
   },
+  "event_plays": "{count, plural,\n=1 {1 play}\nother {{formatted} plays}\n}",
+  "@event_plays": {
+    "description": "On the card of an event that ended, and under its recording: how many times YouTube says it was played. {formatted} is the number, shortened, such as 1.2K",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
   "event_status_ended_just_now": "Ended just now",
   "@event_status_ended_just_now": {
     "description": "On the card of an event that ended less than an hour ago"

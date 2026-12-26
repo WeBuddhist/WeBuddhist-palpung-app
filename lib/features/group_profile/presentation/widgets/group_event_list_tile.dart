@@ -14,6 +14,7 @@ import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_feed_card_header.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_analytics.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_status.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_time_format.dart';
 import 'package:flutter_pecha/shared/utils/helper_functions.dart';
@@ -78,12 +79,25 @@ class GroupEventListTile extends StatelessWidget {
             ? ''
             : event.location?.name.trim() ?? '';
 
+    // Those of the recording it leads to; a multi-day event has one a session.
+    final plays =
+        hasEnded ? GroupEventLiveUtils.streamLinkOf(event)?.viewCount : null;
+    final playsLabel =
+        plays == null
+            ? null
+            : groupEventPlaysLabel(
+              context.l10n,
+              plays,
+              intlFormatLocaleOf(context),
+            );
+
     return Semantics(
       container: true,
       button: true,
       label: [
         title,
         if (status != null) status,
+        if (playsLabel != null) playsLabel,
         if (date != null) date,
         if (place.isNotEmpty) place,
       ].join(', '),
@@ -124,6 +138,31 @@ class GroupEventListTile extends StatelessWidget {
                           color: hasEnded ? secondaryColor : primaryColor,
                           height: _lineHeight(context, status),
                         ),
+                      ),
+                    ],
+                    if (playsLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            AppAssets.playOutline,
+                            size: 14,
+                            color: secondaryColor,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              playsLabel,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: secondaryColor,
+                                height: _lineHeight(context, playsLabel),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                     if (date != null) ...[
