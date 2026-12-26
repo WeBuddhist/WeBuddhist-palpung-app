@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_pecha/core/utils/app_logger.dart';
+import 'package:flutter_pecha/features/library/data/models/library_edition.dart';
+import 'package:flutter_pecha/features/library/data/offline/offline_text_saver.dart';
+import 'package:flutter_pecha/features/library/data/offline/offline_text_store.dart';
 import 'package:flutter_pecha/features/library/presentation/providers/library_providers.dart';
 import 'package:flutter_pecha/features/library/presentation/providers/saved_text_revision_provider.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
@@ -110,17 +113,29 @@ void Function() _keeper(Ref ref, ReaderStoredLinesKey key) {
     final saver = ref.read(offlineTextSaverProvider);
     final store = ref.read(offlineTextStoreProvider)..hold(transliterationId);
     ref.onDispose(() => store.release(transliterationId));
-    return () {
-      final compared = store.entry(transliterationId)?.linesChecked;
-      final textFetched = store.entry(key.editionId)?.lastChecked;
-      final isBehind =
-          compared != null &&
-          textFetched != null &&
-          compared.isBefore(textFetched);
-      unawaited(saver.keep(transliterationId, recheckNow: isBehind));
-    };
+    return () => unawaited(_keep(saver, store, key));
   } catch (e) {
     _logger.warning('$transliterationId not kept for offline reading', e);
     return () {};
   }
+}
+
+Future<void> _keep(
+  OfflineTextSaver saver,
+  OfflineTextStore store,
+  ReaderStoredLinesKey key,
+) async {
+  final kept = await store.read(key.transliterationId);
+  // An older link names the text, which is kept under its edition's id.
+  final editionId =
+      kept == null
+          ? null
+          : LibraryEdition.fromJson(kept.edition).transliterationOf?.editionId;
+  final textFetched = store.entry(editionId ?? key.editionId)?.lastChecked;
+  final compared = store.entry(key.transliterationId)?.linesChecked;
+  final isBehind =
+      compared != null &&
+      textFetched != null &&
+      compared.isBefore(textFetched);
+  await saver.keep(key.transliterationId, recheckNow: isBehind);
 }

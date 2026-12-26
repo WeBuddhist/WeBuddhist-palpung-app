@@ -176,7 +176,7 @@ void main() {
   ];
   final originals = [for (final text in listed) text.textId];
 
-  ReaderParams live(String textId, {String language = 'bo'}) => ReaderParams(
+  ReaderParams live(String textId, {String? language = 'bo'}) => ReaderParams(
     textId: textId,
     sourceLanguage: language,
     navigationContext: NavigationContext(
@@ -358,11 +358,7 @@ void main() {
     Future<void> showOnce() async {
       final before = run();
       await open(before, live('e0'));
-      expect(await show(before), {
-        's0-1': 'ABC',
-        's0-2': 'DEF',
-        's0-3': 'GHI',
-      });
+      expect(await show(before), {'s0-1': 'ABC', 's0-2': 'DEF', 's0-3': 'GHI'});
       await untilKept(before, ['e0', 'r0']);
       await close(before);
     }
@@ -374,10 +370,7 @@ void main() {
       expect(await show(after), containsPair('s0-2', 'DEF'));
       await idle();
       expect(downloads(), isEmpty);
-      expect(
-        library.server.count('/v2/editions/e0/transliterations'),
-        0,
-      );
+      expect(library.server.count('/v2/editions/e0/transliterations'), 0);
     });
 
     test('shows with no connection', () async {
@@ -424,45 +417,59 @@ void main() {
       );
     });
 
-    test('is checked at once when its text is replaced', () async {
-      await showOnce();
-      final after = run();
-      await open(after, live('e0'));
-      await show(after);
-      await idle();
+    // Older links name the text (t0), not its edition, and no language.
+    for (final id in ['e0', 't0']) {
+      test(
+        'is checked at once when its text is replaced, opened as $id',
+        () async {
+          final page = live(id, language: id == 'e0' ? 'bo' : null);
+          final lines = (editionId: id, transliterationId: 'r0');
+          await showOnce();
+          final after = run();
+          await open(after, page);
+          after.listen(
+            readerStoredTransliterationLinesProvider(lines),
+            (_, __) {},
+          );
+          await after.read(
+            readerStoredTransliterationLinesProvider(lines).future,
+          );
+          await idle();
 
-      // Kept minutes ago: neither is due for a check on its own.
-      now = now.add(const Duration(minutes: 5));
-      library
-        ..ids = 'new'
-        ..transliterationIds = 'q'
-        ..transliterated = 'JKLMNOPQR';
-      await after
-          .read(readerNotifierProvider(live('e0')).notifier)
-          .checkForNewText();
-      await until(
-        () =>
-            after
-                .read(readerStoredTransliterationLinesProvider(lines))
-                .valueOrNull?['new0-1'] ==
-            'JKL',
-        'the lines of the new text show',
+          // Kept minutes ago: neither is due for a check on its own.
+          now = now.add(const Duration(minutes: 5));
+          library
+            ..ids = 'new'
+            ..transliterationIds = 'q'
+            ..transliterated = 'JKLMNOPQR';
+          await after
+              .read(readerNotifierProvider(page).notifier)
+              .checkForNewText();
+          await until(
+            () =>
+                after
+                    .read(readerStoredTransliterationLinesProvider(lines))
+                    .valueOrNull?['new0-1'] ==
+                'JKL',
+            'the lines of the new text show',
+          );
+          await idle();
+
+          // Once compared with the new text's, it waits its hour again, however
+          // often the text is reopened.
+          const segments = '/v2/editions/r0/segmentation/segments';
+          final asked = library.server.count(segments);
+          for (var i = 0; i < 3; i++) {
+            now = now.add(const Duration(minutes: 1));
+            after.invalidate(readerStoredTransliterationLinesProvider(lines));
+            await after.read(
+              readerStoredTransliterationLinesProvider(lines).future,
+            );
+            await idle();
+          }
+          expect(library.server.count(segments), asked);
+        },
       );
-      await idle();
-
-      // Once compared with the new text's, it waits its hour again, however
-      // often the text is reopened.
-      const segments = '/v2/editions/r0/segmentation/segments';
-      final asked = library.server.count(segments);
-      for (var i = 0; i < 3; i++) {
-        now = now.add(const Duration(minutes: 1));
-        after.invalidate(readerStoredTransliterationLinesProvider(lines));
-        await after.read(
-          readerStoredTransliterationLinesProvider(lines).future,
-        );
-        await idle();
-      }
-      expect(library.server.count(segments), asked);
-    });
+    }
   });
 }
