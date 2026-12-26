@@ -18,15 +18,20 @@ String formatGroupEventTime(DateTime value, String locale) {
 }
 
 /// Multi-day event dates. A range in one year keeps the year on the end only
-/// (`12 Mar - 15 Mar 2026`). A range that crosses a year labels both ends.
+/// (`12 Mar - 15 Mar 2026`). A range that crosses a year labels both ends,
+/// unless it starts in [currentYear], which goes without saying
+/// (`25 Dec - 3 Jan 2027`).
 String formatGroupEventDayRange(
   DateTime start,
   DateTime end,
   String locale, {
   String separator = ' - ',
+  int? currentYear,
 }) {
   final startLabel = DateFormat(
-    start.year == end.year ? 'd MMM' : 'd MMM y',
+    start.year == end.year || start.year == currentYear
+        ? 'd MMM'
+        : 'd MMM y',
     locale,
   ).format(start);
   final endLabel = DateFormat('d MMM y', locale).format(end);

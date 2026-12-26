@@ -27,11 +27,6 @@ bool canEnterGroupEvent(GroupEvent event) =>
 GroupEventParticipationType? groupEventJoinParticipation(GroupEvent event) =>
     isGroupEventHybrid(event) ? GroupEventParticipationType.offline : null;
 
-/// Whether an event's row offers Continue: joined, on now, and with
-/// something to open.
-bool canContinueGroupEvent(GroupEvent event, DateTime now) =>
-    event.isJoined && event.isLiveAt(now) && canEnterGroupEvent(event);
-
 /// The event page's buttons, in display order. Before joining there is one
 /// Join, which goes straight in; once joined, Continue opens the event
 /// again. How to follow it is picked inside. After the event, everyone gets

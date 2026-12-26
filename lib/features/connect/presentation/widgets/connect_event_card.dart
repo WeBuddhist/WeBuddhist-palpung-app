@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
-import 'package:flutter_pecha/shared/utils/helper_functions.dart';
-import 'package:flutter_pecha/core/config/router/app_routes.dart';
-import 'package:go_router/go_router.dart';
 
+/// An event in a list, with its space on top. Tapping it goes straight into an
+/// event the person has joined.
 class ConnectEventCard extends StatelessWidget {
   const ConnectEventCard({
     super.key,
@@ -24,19 +23,10 @@ class ConnectEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final locale = Localizations.localeOf(context);
-
     return GroupEventListTile(
       event: event,
       showGroup: true,
-      isDark: isDark,
-      lineHeight: getLineHeight(locale.languageCode),
       onTap: () {
-        onOpened?.call();
-        context.push(AppRoutes.groupEventPath(event.id, source: source));
-      },
-      onContinue: () {
         onOpened?.call();
         enterGroupEvent(context, event.id, source: source);
       },

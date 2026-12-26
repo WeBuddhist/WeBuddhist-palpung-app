@@ -76,6 +76,7 @@ void main() {
       'my_groups',
       'feed',
       'event_page',
+      'event_card',
       'series_info',
       'home_live_events',
       'learn',
