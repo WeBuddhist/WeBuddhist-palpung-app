@@ -186,16 +186,21 @@ class OfflineTextSaver {
     final tableOfContents = await _emptyIfNotFound(
       () => remote.fetchTableOfContentsJson(editionId),
     );
-    final hasTransliterations =
-        LibraryEdition.fromJson(edition).transliterations.isNotEmpty;
-    final transliterations =
-        hasTransliterations
-            ? await _emptyIfNotFound(
-              () => remote.fetchTransliterationsJson(editionId),
-            )
-            : null;
     // Pairs read before stay; the one on screen now is fetched afresh.
     final previous = await _store.read(editionId);
+    List<Map<String, dynamic>>? transliterations;
+    if (LibraryEdition.fromJson(edition).transliterations.isNotEmpty) {
+      try {
+        transliterations = await _emptyIfNotFound(
+          () => remote.fetchTransliterationsJson(editionId),
+        );
+      } catch (e) {
+        // The text is worth keeping without it: the reader then asks the
+        // library for the list, and the next check brings it in.
+        _logger.warning('Transliterations of $editionId not listed', e);
+        transliterations = previous?.transliterations;
+      }
+    }
     final alignments = {
       // Pairs read for other verses match nothing in these.
       if (previous != null && _sameJson(previous.segments, segments))

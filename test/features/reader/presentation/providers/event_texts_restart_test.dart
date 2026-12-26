@@ -139,13 +139,17 @@ void main() {
   });
 
   /// One run of the app: its memory goes when it is closed, its files stay.
-  ProviderContainer run({Future<Directory> Function()? directory}) {
+  ProviderContainer run({
+    Future<Directory> Function()? directory,
+    int maxBytes = 1 << 20,
+  }) {
     final container = ProviderContainer(
       overrides: [
         libraryDioProvider.overrideWithValue(library.dio()),
         offlineTextStoreProvider.overrideWithValue(
           OfflineTextStore(
             directory: directory ?? () async => files,
+            maxBytes: maxBytes,
             clock: () => now,
           ),
         ),
@@ -382,6 +386,24 @@ void main() {
       final after = run();
       await open(after, live('e0'));
       expect(await show(after), containsPair('s0-2', 'DEF'));
+    });
+
+    test('stays on the phone while shown, however full it gets', () async {
+      await showOnce();
+      final sizes = OfflineTextStore(directory: () async => files);
+      await sizes.init();
+      final after = run(maxBytes: sizes.totalBytes + 10);
+      await open(after, live('e0'));
+      await show(after);
+      await idle();
+      now = now.add(const Duration(minutes: 1));
+      await fetchAhead(after);
+      await until(
+        () => library.server.count('/v2/editions/e3/yigchungs') > 1,
+        'the others are saved',
+      );
+      await idle();
+      expect(after.read(offlineTextStoreProvider).entry('r0'), isNotNull);
     });
 
     test('gives way to a newer one', () async {

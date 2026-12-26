@@ -99,7 +99,8 @@ final readerStoredTransliterationLinesProvider = FutureProvider.autoDispose
     });
 
 /// Keeps [transliterationId] on the phone, in the background, as the text it
-/// renders is: it then shows at once after a restart, and offline. Its verses
+/// renders is, and holds it there while the provider behind [ref] lives: it
+/// then shows at once after a restart, and offline. Its verses
 /// are compared with the library's at once with [checkNow], for one whose
 /// text was just replaced, since the two change together.
 void Function() _keeper(
@@ -110,6 +111,8 @@ void Function() _keeper(
   try {
     // Read now: the provider may be gone once its lines are in.
     final saver = ref.read(offlineTextSaverProvider);
+    final store = ref.read(offlineTextStoreProvider)..hold(transliterationId);
+    ref.onDispose(() => store.release(transliterationId));
     return () =>
         unawaited(saver.keep(transliterationId, recheckNow: checkNow));
   } catch (e) {

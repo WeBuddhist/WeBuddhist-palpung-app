@@ -421,6 +421,27 @@ void main() {
       expect(server.count('/v2/editions/e1/transliterations'), 1);
     });
 
+    test('a list that fails does not stop the text being kept', () async {
+      final down = LibraryTestServer({
+        ...routes(),
+        '/v2/editions/e1/transliterations':
+            (_) => jsonBody({'detail': 'down'}, statusCode: 500),
+      });
+      final kept = store();
+      await saver(down, kept).keep('e1');
+      expect((await kept.read('e1'))!.content, 'abcdefghi');
+      expect((await kept.read('e1'))!.transliterations, isNull);
+
+      // Brought in by the next check, and not lost when a later one fails.
+      now = now.add(const Duration(days: 1));
+      await saver(LibraryTestServer(routes()), kept).keep('e1');
+      expect((await kept.read('e1'))!.transliterations, hasLength(1));
+      now = now.add(const Duration(days: 1));
+      await saver(down, kept).keep('e1');
+      expect(kept.entry('e1')!.lastChecked, now);
+      expect((await kept.read('e1'))!.transliterations, hasLength(1));
+    });
+
     test('a text that has none is kept exactly as before', () async {
       final server = LibraryTestServer(_routes());
       final kept = store();
