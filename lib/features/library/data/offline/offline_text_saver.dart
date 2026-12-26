@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_pecha/core/error/not_found.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/features/library/data/datasource/library_remote_datasource.dart';
+import 'package:flutter_pecha/features/library/data/models/library_edition.dart';
 import 'package:flutter_pecha/features/library/data/models/library_license.dart';
 import 'package:flutter_pecha/features/library/data/offline/offline_text_store.dart';
 
@@ -14,6 +15,10 @@ import 'package:flutter_pecha/features/library/data/offline/offline_text_store.d
 /// time. Opened again online after [recheckLinesAfter], its verses are compared
 /// with the library's, and after [recheckAfter] the whole of it: a newer
 /// version is fetched whole, and only then replaces the one kept.
+///
+/// An event's texts fetched ahead are kept the same way before they are
+/// opened, and so is a stored transliteration once it is shown, so neither
+/// is downloaded again when the app restarts.
 ///
 /// Only texts the app may show are kept ([LibraryLicense.allowed]).
 class OfflineTextSaver {
@@ -181,6 +186,14 @@ class OfflineTextSaver {
     final tableOfContents = await _emptyIfNotFound(
       () => remote.fetchTableOfContentsJson(editionId),
     );
+    final hasTransliterations =
+        LibraryEdition.fromJson(edition).transliterations.isNotEmpty;
+    final transliterations =
+        hasTransliterations
+            ? await _emptyIfNotFound(
+              () => remote.fetchTransliterationsJson(editionId),
+            )
+            : null;
     // Pairs read before stay; the one on screen now is fetched afresh.
     final previous = await _store.read(editionId);
     final alignments = {
@@ -200,6 +213,7 @@ class OfflineTextSaver {
         yigchungs: yigchungs,
         tableOfContents: tableOfContents,
         alignments: alignments,
+        transliterations: transliterations,
       ),
     );
     _logger.debug('$editionId kept for offline reading: ${result.name}');

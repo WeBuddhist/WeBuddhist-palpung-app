@@ -3,6 +3,8 @@ import 'dart:collection';
 
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
+import 'package:flutter_pecha/features/library/data/offline/offline_text_saver.dart';
+import 'package:flutter_pecha/features/library/presentation/providers/library_providers.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_settings_scope.dart';
 import 'package:flutter_pecha/features/reader/domain/layout/reader_layout_context.dart';
@@ -206,6 +208,9 @@ class ReaderWholeTextDownloads {
   /// and the translation it is shown with when one is set already. Opened
   /// before the event's page is entered, the page then opens from memory.
   /// Best effort: a text asked for differently is fetched when opened.
+  ///
+  /// Each is also kept on the phone once it is in ([OfflineTextSaver]), as an
+  /// opened one is, so the app does not download it again after a restart.
   Future<void> prefetchCollection(
     List<({String textId, String? language})> texts,
   ) async {
@@ -268,15 +273,26 @@ class ReaderWholeTextDownloads {
     if (dual.secondaryEnabled && dual.secondary.versionId != null) {
       translationId = dual.secondary.versionId;
     }
+    // Each kept as soon as it is in, while the short HTTP cache still has
+    // what was read of it, and whether or not the other one fails.
+    Future<void> fetchAndKeep(
+      TextDetailsParams params, {
+      String? pairedWith,
+    }) async {
+      final response = await fetch(params, urgent: false);
+      unawaited(
+        _ref
+            .read(offlineTextSaverProvider)
+            .keep(response.content.id, pairedWith: pairedWith),
+      );
+    }
+
     await Future.wait([
-      fetch(
-        wholeTextParams(textId: primaryId, language: listLanguage),
-        urgent: false,
-      ),
+      fetchAndKeep(wholeTextParams(textId: primaryId, language: listLanguage)),
       if (translationId != null && translationId != primaryId)
-        fetch(
+        fetchAndKeep(
           wholeTextParams(textId: primaryId, versionId: translationId),
-          urgent: false,
+          pairedWith: primaryId,
         ),
     ]);
   }

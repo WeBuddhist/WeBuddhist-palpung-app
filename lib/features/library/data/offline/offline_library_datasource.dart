@@ -16,7 +16,7 @@ import 'package:flutter_pecha/features/library/data/offline/offline_text_store.d
 
 /// The library API, answered from the phone for the editions kept there
 /// ([OfflineTextStore]): their edition, text, verses, content, marks, table
-/// of contents and alignments. A kept edition is read from the phone first,
+/// of contents, transliterations and alignments. A kept edition is read from the phone first,
 /// online too, so it opens without waiting on the network; the reader
 /// checks it against the library in the background ([OfflineTextSaver]).
 /// Anything not kept goes to the network as before.
@@ -121,6 +121,13 @@ class OfflineLibraryDatasource extends LibraryRemoteDatasource {
     return kept.tableOfContents
         .map(LibraryTableOfContents.fromJson)
         .toList(growable: false);
+  }
+
+  @override
+  Future<List<LibraryEdition>> fetchTransliterations(String editionId) async {
+    final kept = (await _store.read(editionId))?.transliterations;
+    if (kept == null) return super.fetchTransliterations(editionId);
+    return kept.map(LibraryEdition.fromJson).toList(growable: false);
   }
 
   /// From either edition's file: the translation keeps the pair it was read

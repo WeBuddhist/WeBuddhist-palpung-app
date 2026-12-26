@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_pecha/core/utils/app_logger.dart';
+import 'package:flutter_pecha/features/library/presentation/providers/library_providers.dart';
 import 'package:flutter_pecha/features/library/presentation/providers/saved_text_revision_provider.dart';
 import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final _logger = AppLogger('StoredTransliteration');
 
 /// How long after a failed request for a text's stored transliterations the
 /// reader asks again; doubled after each failure in a row, up to
@@ -75,14 +79,41 @@ typedef ReaderStoredLinesKey = ({String editionId, String transliterationId});
 final readerStoredTransliterationLinesProvider = FutureProvider.autoDispose
     .family<Map<String, String>, ReaderStoredLinesKey>((ref, key) {
       // The lines are found by verse id: a newer version has others.
-      ref.watch(savedTextRevisionProvider(key.editionId));
+      final textReplaced =
+          ref.watch(savedTextRevisionProvider(key.editionId)) > 0;
+      ref.watch(savedTextRevisionProvider(key.transliterationId));
+      final keep = _keeper(ref, key.transliterationId, checkNow: textReplaced);
       final datasource = ref.watch(readerSettingsRemoteDatasourceProvider);
       return _retrying(
         ref,
         'lines:${key.editionId}>${key.transliterationId}',
-        () => datasource.fetchTransliterationLines(
-          textId: key.editionId,
-          transliterationId: key.transliterationId,
-        ),
+        () async {
+          final lines = await datasource.fetchTransliterationLines(
+            textId: key.editionId,
+            transliterationId: key.transliterationId,
+          );
+          keep();
+          return lines;
+        },
       );
     });
+
+/// Keeps [transliterationId] on the phone, in the background, as the text it
+/// renders is: it then shows at once after a restart, and offline. Its verses
+/// are compared with the library's at once with [checkNow], for one whose
+/// text was just replaced, since the two change together.
+void Function() _keeper(
+  Ref ref,
+  String transliterationId, {
+  required bool checkNow,
+}) {
+  try {
+    // Read now: the provider may be gone once its lines are in.
+    final saver = ref.read(offlineTextSaverProvider);
+    return () =>
+        unawaited(saver.keep(transliterationId, recheckNow: checkNow));
+  } catch (e) {
+    _logger.warning('$transliterationId not kept for offline reading', e);
+    return () {};
+  }
+}
