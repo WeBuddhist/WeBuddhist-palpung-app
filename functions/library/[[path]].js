@@ -1,18 +1,35 @@
-// Cloudflare Pages Function for the web app (preview.webuddhist.com).
+// Cloudflare Pages Function for the two web apps: preview.webuddhist.com
+// (testing server) and prod-preview.webuddhist.com (prod server).
 //
-// Proxies /library/v2/... to the TESTING library and adds its API key, so the
+// Proxies /library/v2/... to the site's library and adds its API key, so the
 // key stays a Cloudflare secret and never reaches the browser. The web build's
 // LIBRARY_API_URL is "/library" (see .github/workflows/web-preview.yml); the
 // mobile apps call the library directly and don't use this.
 //
-// Secret: LIBRARY_API_KEY on the Pages project webuddhist-preview (Settings →
-// Variables and secrets, Production). Set it with
-//   npx wrangler pages secret put LIBRARY_API_KEY --project-name=webuddhist-preview
+// Secret: LIBRARY_API_KEY on each Pages project (Settings → Variables and
+// secrets, Production): the testing library key on webuddhist-preview, the prod
+// one on webuddhist-prod-preview. Set it with
+//   npx wrangler pages secret put LIBRARY_API_KEY --project-name=<project>
 //
 // `wrangler pages deploy` picks this folder up from the repository root.
 
-// Fixed to the testing library: the web app never talks to prod.
-const UPSTREAM = 'https://testing.library.webuddhist.com/api';
+// Each site's library, picked by the host the request came to. Only these
+// hosts are served, so the testing site can't reach the prod library or the
+// other way round. A *.pages.dev name also covers its deploy URLs
+// (<hash>.webuddhist-preview.pages.dev).
+const TESTING_LIBRARY = 'https://testing.library.webuddhist.com/api';
+// The prod library has no /api prefix (ci/scripts/create_env_files.sh).
+const PROD_LIBRARY = 'https://library-prod.webuddhist.com';
+const SITES = [
+  {
+    hosts: ['preview.webuddhist.com', 'webuddhist-preview.pages.dev'],
+    library: TESTING_LIBRARY,
+  },
+  {
+    hosts: ['prod-preview.webuddhist.com', 'webuddhist-prod-preview.pages.dev'],
+    library: PROD_LIBRARY,
+  },
+];
 
 // The app only reads from the library (GET /v2/...). Anything else is refused,
 // so the proxy can't be used to write with the key.
@@ -43,11 +60,16 @@ export async function onRequest({ request, env }) {
     return new Response('Not found', { status: 404 });
   }
 
+  const library = libraryFor(request.url);
+  if (!library) {
+    return new Response('Not found', { status: 404 });
+  }
+
   if (!env.LIBRARY_API_KEY) {
     return new Response('Library key is not configured', { status: 500 });
   }
 
-  let target = new URL(`${UPSTREAM}/${segments.map(encodeURIComponent).join('/')}`);
+  let target = new URL(`${library}/${segments.map(encodeURIComponent).join('/')}`);
   target.search = new URL(request.url).search;
 
   const headers = new Headers();
@@ -59,7 +81,7 @@ export async function onRequest({ request, env }) {
 
   // Redirects are followed by hand. fetch's own 'follow' would resend the
   // X-API-Key header to wherever a Location points, even another host or
-  // plain http. Only a redirect that stays inside the library's /api/v2 is
+  // plain http. Only a redirect that stays inside the library's /v2 is
   // followed, always over https; anything else answers 502.
   let upstream;
   for (let hop = 0; ; hop++) {
@@ -70,7 +92,7 @@ export async function onRequest({ request, env }) {
     });
     if (!REDIRECT_STATUSES.has(upstream.status)) break;
 
-    const next = hop < MAX_REDIRECTS ? sameLibraryUrl(upstream, target) : null;
+    const next = hop < MAX_REDIRECTS ? sameLibraryUrl(upstream, target, library) : null;
     if (!next) return new Response('Bad gateway', { status: 502 });
     target = next;
   }
@@ -78,6 +100,20 @@ export async function onRequest({ request, env }) {
   const response = new Response(upstream.body, upstream);
   response.headers.delete('set-cookie');
   return response;
+}
+
+// The library of the site the request came to, or null for any other host.
+function libraryFor(url) {
+  const host = new URL(url).hostname;
+  for (const site of SITES) {
+    for (const name of site.hosts) {
+      if (host === name) return site.library;
+      if (name.endsWith('.pages.dev') && host.endsWith(`.${name}`)) {
+        return site.library;
+      }
+    }
+  }
+  return null;
 }
 
 // The path after /library/, as decoded segments, or null when it isn't a
@@ -109,8 +145,8 @@ function pathSegments(url) {
 }
 
 // Where a redirect from the library points, forced to https, when it stays on
-// the library host under /api/v2; otherwise null.
-function sameLibraryUrl(response, from) {
+// the library host under its /v2 (/api/v2 on testing); otherwise null.
+function sameLibraryUrl(response, from, library) {
   const location = response.headers.get('location');
   if (!location) return null;
   let next;
@@ -119,12 +155,14 @@ function sameLibraryUrl(response, from) {
   } catch {
     return null;
   }
-  const upstream = new URL(UPSTREAM);
+  const upstream = new URL(library);
   if (next.hostname !== upstream.hostname) return null;
   if (next.protocol !== 'https:' && next.protocol !== 'http:') return null;
   if (next.username || next.password) return null;
   next.protocol = 'https:';
   next.port = '';
-  if (!next.pathname.startsWith(`${upstream.pathname}/v2/`)) return null;
+  // "/api" on testing, "" on prod, whose pathname is "/".
+  const base = upstream.pathname.replace(/\/$/, '');
+  if (!next.pathname.startsWith(`${base}/v2/`)) return null;
   return next;
 }

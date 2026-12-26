@@ -43,8 +43,8 @@ class DefaultFirebaseOptions {
     }
   }
 
-  // The web preview (preview.webuddhist.com) shares the "webuddhist-web" web
-  // app. It uses Firebase for sign-in only.
+  // The web previews (preview.webuddhist.com and prod-preview.webuddhist.com)
+  // share the "webuddhist-web" web app. They use Firebase for sign-in only.
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyDemylNHSI_DJ1b9Xp9r55MINNKx54rt4M',
     appId: '1:551646315172:web:698e19d7819ef5bb7adc31',

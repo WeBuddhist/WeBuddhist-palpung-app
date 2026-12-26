@@ -4,6 +4,7 @@ name: 🚀 Release
 #
 #   push to main      -> TESTING server -> TestFlight + Play internal track
 #                                          + web app (preview.webuddhist.com)
+#                     -> PROD server    -> web app (prod-preview.webuddhist.com)
 #   push tag vX.Y.Z   -> PROD server    -> App Store review (released
 #                                          automatically once approved)
 #                                          + Play production (100%)
@@ -219,14 +220,20 @@ jobs:
       upload_to_store: true
     secrets: inherit
 
-  # Testing builds only: the web app on preview.webuddhist.com, on the testing
-  # server. Never on a release tag, so the web app never talks to prod.
+  # Testing builds only: the two web apps, from the same commit. staging puts
+  # it on preview.webuddhist.com, prod on prod-preview.webuddhist.com. Not on a
+  # release tag. One failing doesn't stop the other.
   web:
     needs: prepare
     if: ${{ needs.prepare.outputs.mode == 'testing' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [ staging, prod ]
     uses: ./.github/workflows/web-preview.yml
     with:
-      ref: ${{ needs.prepare.outputs.ref }}
+      ref:    ${{ needs.prepare.outputs.ref }}
+      server: ${{ matrix.server }}
     secrets: inherit
 
   # Testing builds only: hand the uploaded build to the TestFlight testers.
