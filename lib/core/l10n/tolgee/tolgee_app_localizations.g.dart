@@ -12455,6 +12455,14 @@ class TolgeeAppLocalizations extends AppLocalizations {
   );
 
   @override
+  String event_plays(int count, String formatted) => TolgeeBridge.format(
+    localeName,
+    'event_plays',
+    <String, Object>{'count': count, 'formatted': formatted},
+    () => _fallback.event_plays(count, formatted),
+  );
+
+  @override
   String get event_status_ended_just_now => TolgeeBridge.get(
     localeName,
     'event_status_ended_just_now',
