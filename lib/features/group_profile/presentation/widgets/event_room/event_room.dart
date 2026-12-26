@@ -8,6 +8,7 @@ import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
+import 'package:flutter_pecha/core/l10n/intl_format_locale.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/core/utils/screen_wakelock.dart';
 import 'package:flutter_pecha/core/widgets/hide_on_scroll_down.dart';
@@ -566,17 +567,36 @@ class _EventRoomState extends ConsumerState<EventRoom>
     return status;
   }
 
+  /// The event with its videos in every language, once it has loaded.
+  GroupEvent? _eventInAllLanguages() => ref
+      .watch(groupEventAllLanguagesProvider(widget.eventId))
+      .valueOrNull
+      ?.fold((_) => null, (event) => event);
+
   /// Languages streaming now, for the dots in the language menu.
-  Set<String> _liveLanguages() {
-    final event = ref
-        .watch(groupEventAllLanguagesProvider(widget.eventId))
-        .valueOrNull
-        ?.fold((_) => null, (event) => event);
-    return GroupEventLiveUtils.menuLiveLanguages(
-      event,
-      DateTime.now(),
-      _liveStreams.keys,
-    );
+  Set<String> _liveLanguages() => GroupEventLiveUtils.menuLiveLanguages(
+    _eventInAllLanguages(),
+    DateTime.now(),
+    _liveStreams.keys,
+  );
+
+  /// Under the video of an event that is over: "Ended 7 weeks ago · 340
+  /// plays", the plays being those of the video on screen.
+  String _endedLabel(GroupEvent event, EventReplay? replay) {
+    final videoId = replay?.videoId ?? _liveStreams[_liveLanguage];
+    final inAllLanguages = _eventInAllLanguages();
+    final plays =
+        videoId == null
+            ? null
+            : GroupEventLiveUtils.viewCountOf(event, videoId) ??
+                (inAllLanguages == null
+                    ? null
+                    : GroupEventLiveUtils.viewCountOf(inAllLanguages, videoId));
+    return [
+      groupEventStatusLabel(context.l10n, event, DateTime.now()) ?? '',
+      if (plays != null)
+        groupEventPlaysLabel(context.l10n, plays, intlFormatLocaleOf(context)),
+    ].join(' · ');
   }
 
   /// Whether the event's languages are being asked for, as opposed to having
@@ -1137,7 +1157,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             child: Text(
-              groupEventStatusLabel(context.l10n, event, DateTime.now()) ?? '',
+              _endedLabel(event, replay),
               strutStyle: context.tibetanStrutStyle(13, compact: true),
               style: TextStyle(
                 fontSize: 13,

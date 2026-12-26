@@ -144,6 +144,7 @@ GroupEvent _event({
   bool joined = false,
   DateTime? start,
   DateTime? end,
+  List<GroupEventLink> recordings = const [],
 }) => GroupEvent(
   id: 'e1',
   groupId: 'g1',
@@ -161,6 +162,7 @@ GroupEvent _event({
         url: 'https://youtu.be/BNDTusn8TO8',
         label: 'live',
       ),
+    ...recordings,
   ],
 );
 
@@ -221,6 +223,8 @@ Future<_Room> _pump(
   double textScale = 1,
   _Analytics? analytics,
   Future<Either<Failure, GroupEvent>> Function()? fetch,
+  // The event with its videos in every language.
+  GroupEvent? inAllLanguages,
   // The other editions of the text the operator is on.
   Future<List<ReaderVersionDetail>>? versions,
 }) async {
@@ -313,6 +317,12 @@ Future<_Room> _pump(
             (ref, key, bind) => fetch?.call() ?? Future.value(Right(event)),
           ),
         ),
+        if (inAllLanguages != null)
+          groupEventAllLanguagesProvider.overrideWith(
+            () => GroupEventDetailNotifier(
+              (ref, id, bind) => Future.value(Right(inAllLanguages)),
+            ),
+          ),
         groupEventStreamLanguagesProvider.overrideWith(
           (ref, eventId) => AsyncData(languages),
         ),
@@ -1101,6 +1111,62 @@ void main() {
         displayOrder: 1,
       ),
     ], dayNumber: 1);
+
+    GroupEventLink link(String videoId, int? plays) => GroupEventLink(
+      id: videoId,
+      type: 'youtube',
+      url: 'https://youtu.be/$videoId',
+      viewCount: plays,
+    );
+    GroupEvent overWith(List<GroupEventLink> recordings) => _event(
+      joined: true,
+      stream: false,
+      start: DateTime.now().subtract(const Duration(days: 3)),
+      end: DateTime.now().subtract(const Duration(days: 1, hours: 1)),
+      recordings: recordings,
+    );
+
+    testWidgets('says under the video how often that video was played', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        online: true,
+        event: overWith([link('aaaaaaaaaaa', 1240), link('bbbbbbbbbbb', 7)]),
+        readOnly: true,
+        replays: recording,
+      );
+      expect(_player(tester).videoId, 'aaaaaaaaaaa');
+      expect(find.text('Ended 1 day ago · 1.2K plays'), findsOneWidget);
+    });
+
+    testWidgets('takes the plays of a video in another language from the event '
+        'in every language', (tester) async {
+      await _pump(
+        tester,
+        online: true,
+        event: overWith([link('bbbbbbbbbbb', 7)]),
+        inAllLanguages: overWith([
+          link('bbbbbbbbbbb', 7),
+          link('aaaaaaaaaaa', 340),
+        ]),
+        readOnly: true,
+        replays: recording,
+      );
+      expect(find.text('Ended 1 day ago · 340 plays'), findsOneWidget);
+    });
+
+    testWidgets('leaves the plays out when they are not known', (tester) async {
+      await _pump(
+        tester,
+        online: true,
+        event: overWith([link('aaaaaaaaaaa', null), link('bbbbbbbbbbb', 7)]),
+        readOnly: true,
+        replays: recording,
+      );
+      expect(find.text('Ended 1 day ago'), findsOneWidget);
+      expect(find.textContaining('plays'), findsNothing);
+    });
 
     testWidgets('plays its recording over the text, with the plan and the '
         'prayer requests beside it', (tester) async {
