@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
+import 'package:flutter_pecha/core/utils/screen_wakelock.dart';
 import 'package:flutter_pecha/core/utils/tibetan_numerals.dart';
 import 'package:flutter_pecha/core/widgets/cached_network_image_widget.dart';
 import 'package:flutter_pecha/features/learn/domain/entities/reel.dart';
 import 'package:flutter_pecha/features/learn/presentation/providers/reel_events.dart';
-import 'package:flutter_pecha/features/learn/presentation/utils/reel_wakelock.dart';
 import 'package:flutter_pecha/features/learn/presentation/widgets/learn_style.dart';
 import 'package:flutter_pecha/features/learn/presentation/widgets/reel_chrome.dart';
 import 'package:flutter_pecha/features/learn/presentation/widgets/reel_media_fit.dart';
@@ -123,7 +123,7 @@ class _ReelCarouselPageState extends State<ReelCarouselPage>
   void _cancelAdvance() {
     _advance?.cancel();
     _advance = null;
-    ReelWakelock.release(this);
+    ScreenWakelock.release(this);
   }
 
   void _onSlide(int index) {
@@ -147,7 +147,7 @@ class _ReelCarouselPageState extends State<ReelCarouselPage>
         _index != _images.length - 1) {
       return;
     }
-    ReelWakelock.hold(this);
+    ScreenWakelock.hold(this);
     _advance = Timer(ReelCarouselPage.lastSlideHold, () {
       // On the last reel there's nowhere to go; let the screen sleep.
       _cancelAdvance();
