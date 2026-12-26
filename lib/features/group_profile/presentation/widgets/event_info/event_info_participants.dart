@@ -195,15 +195,22 @@ class EventInfoParticipantTile extends StatelessWidget {
           ),
           if (attends != null) ...[
             const SizedBox(width: 12),
-            Text(
-              attends,
-              strutStyle: context.tibetanStrutStyle(13, compact: true),
-              style: TextStyle(
-                fontSize: 13,
-                color:
-                    isDark
-                        ? AppColors.textTertiaryDark
-                        : AppColors.textSecondary,
+            // In large text it must not take the row from the name.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.36,
+              ),
+              child: Text(
+                attends,
+                textAlign: TextAlign.end,
+                strutStyle: context.tibetanStrutStyle(13, compact: true),
+                style: TextStyle(
+                  fontSize: 13,
+                  color:
+                      isDark
+                          ? AppColors.textTertiaryDark
+                          : AppColors.textSecondary,
+                ),
               ),
             ),
           ],
