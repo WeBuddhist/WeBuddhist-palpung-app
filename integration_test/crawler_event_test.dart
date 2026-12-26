@@ -3,8 +3,8 @@
 // support/crawler.dart for what counts as a failure.
 //
 // Besides tapping every button it checks the way in: one Join, which goes
-// straight in; then Continue, on the page and on the event's row in Group
-// events, back to what was last picked; and Join again after leaving.
+// straight in; then Continue on the page, and the event's row in Group events,
+// back to what was last picked; and Join again after leaving.
 //
 // Inside the event the phone does not lock its screen by itself; outside it
 // does, as always.
@@ -402,11 +402,11 @@ void main() {
     await wait(tester, 3);
     expect(modeShown(), last, reason: 'Continue opens what was last picked');
 
-    // While it is on, its row in Group events has Continue too, which goes
-    // straight in, and Back returns to the list.
+    // While it is on, its row in Group events goes straight in, and Back
+    // returns to the list.
     final joined = await _readEvent(container, event.id);
     expect(joined?.isJoined, isTrue, reason: 'the server has us joined');
-    if (canContinueGroupEvent(joined!, DateTime.now())) {
+    if (joined!.isLiveAt(DateTime.now()) && canEnterGroupEvent(joined)) {
       router.go(AppRoutes.home);
       await wait(tester, 1);
       unawaited(router.push('/home/group-events'));
@@ -418,10 +418,7 @@ void main() {
       await shot('crawl-event-row');
       await tapIt(
         tester,
-        find.descendant(
-          of: row.first,
-          matching: find.text(l10n.group_event_continue),
-        ),
+        find.descendant(of: row.first, matching: find.text(event.title.trim())),
         settle: 3,
       );
       await waitFor(
