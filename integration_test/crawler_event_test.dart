@@ -1,16 +1,17 @@
-// Crawler for a space's event, as a guest: the event page, joining it, and
-// the page inside it with its text, its video and its sound (#1377). See
+// Crawler for a space's event, as a guest: looking around, joining it, and
+// following it with its text, its video and its sound (#1377). See
 // support/crawler.dart for what counts as a failure.
 //
-// Besides tapping every button it checks the way in: one Join, which goes
-// straight in; then Continue on the page, also from the event's row in Group
-// events, back to what was last picked; and Join again after leaving.
+// Besides tapping every button it checks the way in: a tap opens the event
+// itself, with Join at the bottom, and joins no one; Join leaves the person
+// where they are; opened again, from a link or its row in Group events, it is
+// back on what was last picked; and Join is there again after leaving.
 //
 // Inside the event the phone does not lock its screen by itself; outside it
 // does, as always.
 //
-// Then an event with chant collections, whose chants fail to load once: the
-// page says so and stays, and Retry opens the event.
+// Then an event with chant collections, whose chants fail to load once: what
+// it is about shows instead, and Retry opens the event.
 //
 // The event is whichever the test server has: one that is on and has a
 // video, else any that can be opened. Pass E2E_EVENT to pick one:
@@ -28,19 +29,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_providers.dart';
 import 'package:flutter_pecha/core/config/router/app_router.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
-import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/di/core_providers.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_attendance_utils.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_actions.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_live_toggles.dart';
+import 'package:flutter_pecha/features/home/presentation/screens/group_events_screen.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_actions/reader_verse_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -189,55 +190,55 @@ void main() {
     addTearDown(leave);
 
     final path = AppRoutes.groupEventPath(event.id);
-    final page = find.byType(GroupEventDetailScreen);
+    final page = find.byType(GroupEventScreen);
     final room = find.byType(EventRoom);
-    final join = find.widgetWithText(ElevatedButton, l10n.join);
-    final resume = find.widgetWithText(
-      ElevatedButton,
-      l10n.group_event_continue,
-    );
+    final join = find.widgetWithText(FilledButton, l10n.join);
     final modeSwitch = find.byType(GroupEventModeSwitch);
     final pill = find.byType(EventRoomTabPill);
 
     String topLocation() =>
         router.routerDelegate.currentConfiguration.last.matchedLocation;
 
-    // The event's page, opened over Home as from a list.
+    // The event, opened over Home as from a list.
     Future<void> openPage() async {
-      if (topLocation() == path) return;
+      if (topLocation() == path && room.hitTestable().evaluate().isNotEmpty) {
+        return;
+      }
       router.go(AppRoutes.home);
       await wait(tester, 1);
       unawaited(router.push(path));
-      await waitFor(tester, page, reason: 'the event page');
-      await waitFor(
-        tester,
-        find.byWidgetPredicate(
-          (w) =>
-              w is ElevatedButton &&
-              w.child is Text &&
-              {
-                l10n.join,
-                l10n.group_event_continue,
-              }.contains((w.child! as Text).data),
-        ),
-        timeout: 20,
-        reason: 'Join or Continue on the event page',
-      );
+      await waitFor(tester, page, reason: 'the event');
+      await waitFor(tester, room, timeout: 40, reason: 'the event, open');
+      await wait(tester, 2);
     }
 
-    // Before joining: one way in.
+    // Before joining: the event itself, with Join under it.
     await openPage();
-    await shot('crawl-event-page');
+    await shot('crawl-event-not-joined');
     expect(join, findsOneWidget);
-    expect(resume, findsNothing);
-    expect(find.text(l10n.chant_book_view), findsNothing);
-    await crawlScreen(tester, 'Event page', restore: openPage, maxTaps: 25);
+    await _expectScreenStaysOn(true, 'looking around');
+    await crawlScreen(
+      tester,
+      'Event, not joined',
+      skip: {l10n.join, l10n.player_fullscreen},
+      restore: openPage,
+      maxTaps: 25,
+    );
+    expect(
+      (await _readEvent(container, event.id))?.isJoined,
+      isFalse,
+      reason: 'looking around joins no one',
+    );
 
-    // Join goes straight in.
+    // Join leaves the person where they are.
     await openPage();
-    await _expectScreenStaysOn(false, 'before joining');
     await tapIt(tester, join, settle: 3);
-    await waitFor(tester, room, timeout: 40, reason: 'the event, once joined');
+    final joinedBy = DateTime.now().add(const Duration(seconds: 20));
+    while (join.evaluate().isNotEmpty && DateTime.now().isBefore(joinedBy)) {
+      await wait(tester, 0.5);
+    }
+    expect(join, findsNothing, reason: 'no Join once joined');
+    expect(room, findsOneWidget);
     await wait(tester, 4);
     await shot('crawl-event-joined');
     await _expectScreenStaysOn(true, 'once joined');
@@ -290,9 +291,6 @@ void main() {
     Future<void> openRoom({GroupEventMode? mode, String? tab}) async {
       if (room.hitTestable().evaluate().isEmpty) {
         await openPage();
-        await tapIt(tester, resume, settle: 3);
-        await waitFor(tester, room, timeout: 40, reason: 'the event again');
-        await wait(tester, 2);
       }
       final sheet = find.byType(ReaderVerseSheet);
       if (sheet.evaluate().isNotEmpty) {
@@ -384,31 +382,27 @@ void main() {
       }
     }
 
-    // Back on the page there is Continue in Join's place, to what was last
-    // picked.
+    // Opened again, it is on what was last picked, without Join.
     final last = modes.last;
     await openRoom(mode: last);
     router.go(AppRoutes.home);
     await wait(tester, 1);
+    await _expectScreenStaysOn(false, 'outside the event');
     await openPage();
     await wait(tester, 1);
-    await shot('crawl-event-page-joined');
-    await _expectScreenStaysOn(false, 'back on the event page');
-    expect(resume, findsOneWidget);
+    await shot('crawl-event-again');
     expect(join, findsNothing);
-    await tapIt(tester, resume, settle: 3);
-    await waitFor(tester, room, timeout: 40, reason: 'the event, continued');
-    await wait(tester, 3);
-    expect(modeShown(), last, reason: 'Continue opens what was last picked');
+    expect(modeShown(), last, reason: 'it opens on what was last picked');
 
-    // While it is on, its row in Group events opens the page, whose
-    // Continue goes in.
+    // While it is on, its row in Group events goes straight in, and Back
+    // returns to the list.
     final joined = await _readEvent(container, event.id);
     expect(joined?.isJoined, isTrue, reason: 'the server has us joined');
     if (joined!.isLiveAt(DateTime.now()) && canEnterGroupEvent(joined)) {
       router.go(AppRoutes.home);
       await wait(tester, 1);
       unawaited(router.push('/home/group-events'));
+      final list = find.byType(GroupEventsScreen);
       final row = find.byWidgetPredicate(
         (w) => w is GroupEventListTile && w.event.id == event.id,
       );
@@ -419,8 +413,6 @@ void main() {
         find.descendant(of: row.first, matching: find.text(event.title.trim())),
         settle: 3,
       );
-      await waitFor(tester, resume, timeout: 20, reason: 'Continue');
-      await tapIt(tester, resume, settle: 3);
       await waitFor(
         tester,
         room,
@@ -428,22 +420,25 @@ void main() {
         reason: 'the event from its row',
       );
       expect(modeShown(), last);
+      await tapIt(
+        tester,
+        find.descendant(of: room, matching: find.byTooltip(l10n.back)),
+        settle: 2,
+      );
+      expect(list.hitTestable(), findsOneWidget);
     }
 
-    // Leaving, from the page's menu, brings Join back.
+    // Leaving, from its info, brings Join back.
     await openPage();
-    await tapIt(
-      tester,
-      find.widgetWithIcon(IconButton, AppAssets.dotsThreeVertical),
-      settle: 1,
-    );
+    await tapIt(tester, find.byTooltip(l10n.event_info_button), settle: 2);
+    await shot('crawl-event-info');
     await tapIt(tester, find.text(l10n.connect_event_leave), settle: 1);
     await shot('crawl-event-leave');
     await tapIt(tester, find.text(l10n.connect_event_leave).last, settle: 3);
     await waitFor(tester, join, reason: 'Join after leaving');
-    expect(resume, findsNothing);
+    expect(room, findsOneWidget);
 
-    // Chants that do not load: the page says so and offers Retry.
+    // Chants that do not load: it says so and offers Retry.
     final chants = await _pickChantsEvent(container);
     if (chants == null) {
       debugPrint('REPORT:Missing chants SKIPPED: no event with chants');
@@ -466,9 +461,8 @@ void main() {
           .read(screenCacheStoreProvider)
           .removeWhere((key) => key.contains('group_recitation_collection'));
       unawaited(router.push(AppRoutes.groupEventPath(chants.id)));
-      await waitFor(tester, page, reason: 'the page of the event with chants');
-      await tapIt(tester, join, settle: 0);
-      final retry = find.widgetWithText(SnackBarAction, l10n.retry);
+      await waitFor(tester, page, reason: 'the event with chants');
+      final retry = find.widgetWithText(FilledButton, l10n.retry);
       await waitFor(tester, retry, timeout: 20, reason: 'Retry');
       expect(find.text(l10n.event_room_chants_missing), findsOneWidget);
       expect(room, findsNothing, reason: 'no event without its chants');

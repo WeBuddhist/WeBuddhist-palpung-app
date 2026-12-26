@@ -42,6 +42,28 @@ class EventRoomText {
   }
 }
 
+/// What stays when one page of an event's room takes over from another, as
+/// joining an event with a series turns the preview of its plan into the
+/// person's own plan: the room itself, with its video and its open text, the
+/// task open in its Plan tab, and the day picked there. Whoever makes it
+/// disposes it.
+class EventRoomSession {
+  EventRoomSession({this.onLeft});
+
+  /// See [EventRoom.onLeft].
+  final VoidCallback? onLeft;
+
+  final roomKey = GlobalKey();
+
+  /// Hosts a task opened from the day list.
+  final tasks = PlanEmbeddedController();
+
+  /// The day last picked in the Plan tab; null before that.
+  int? pickedDay;
+
+  void dispose() => tasks.dispose();
+}
+
 /// The languages a finished event's recordings can be watched in.
 class EventRoomLanguages {
   const EventRoomLanguages({

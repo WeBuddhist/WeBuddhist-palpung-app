@@ -57,18 +57,22 @@ final eventLastViewProvider = Provider<EventLastView>(
 ///
 /// Until it has begun there is nothing to follow yet: the countdown shows in
 /// the video's place over the prayer requests, or the text where the event
-/// has no video or no requests.
+/// has no video or no requests. Someone who has not [joined] has no requests,
+/// and gets the countdown over the text.
 GroupEventMode eventStartMode({
   required GroupEvent? event,
   required bool online,
   required GroupEventMode? last,
   required DateTime now,
+  bool joined = true,
 }) {
   if (last != null) return last;
   final start = event?.startDate;
   if (event != null && start != null && now.isBefore(start)) {
     final streams = isGroupEventHybrid(event) || isGroupEventOnline(event);
-    return streams && event.chatEnabled && Brand.featurePrayerRequests
+    // Someone who has not joined sees first when it starts.
+    return streams &&
+            (!joined || event.chatEnabled && Brand.featurePrayerRequests)
         ? GroupEventMode.video
         : GroupEventMode.text;
   }

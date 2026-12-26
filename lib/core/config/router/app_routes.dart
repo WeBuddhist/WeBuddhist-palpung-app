@@ -46,11 +46,11 @@ class AppRoutes {
     return '$path?$chatMessageQuery=${Uri.encodeQueryComponent(messageId)}';
   }
 
-  /// The event page's route pattern, as the route guard sees it.
+  /// The event's route pattern, as the route guard sees it.
   static const String groupEvent = '/home/events/:eventId';
 
-  /// Query on `/home/events/:eventId`. When `1`, the event screen opens the
-  /// prayer-request sheet after it is showing.
+  /// Query on `/home/events/:eventId`. When `1`, the event opens on
+  /// its prayer requests, or shows them over it.
   static const String eventPrayersQuery = 'prayers';
 
   /// Query on `/home/events/:eventId` naming where the event was opened from,
@@ -70,12 +70,6 @@ class AppRoutes {
     final path = '/home/events/$eventId';
     return query.isEmpty ? path : '$path?${query.join('&')}';
   }
-
-  /// Online view of an event whose practice is a recitation collection: the
-  /// stream on top, the reader below. Needs a [GroupEventCollectionLiveArgs]
-  /// as `extra`; without one it falls back to the event page.
-  static String groupEventCollectionPath(String eventId) =>
-      '/home/events/$eventId/collection';
 
   /// Query on `/home/group/:groupId`. When `1`, the space page opens its
   /// prayer-request sheet after it is showing.

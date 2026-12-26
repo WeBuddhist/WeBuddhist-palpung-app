@@ -2,22 +2,7 @@ import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 
-/// A button in the event page's action row.
-enum GroupEventAction {
-  /// Opens a finished event read-only, to watch and read what it had.
-  view,
-
-  /// Joins an event with nothing to open yet; the person stays on the page.
-  join,
-
-  /// Joins and goes straight in.
-  joinAndEnter,
-
-  /// Opens a joined event again, at the person's last view.
-  enter,
-}
-
-/// Whether the event has anything to open once joined: a plan, a series or a
+/// Whether the event has anything to open: a plan, a series or a
 /// recitation collection to read, or a stream to watch.
 bool canEnterGroupEvent(GroupEvent event) =>
     event.hasPuja || GroupEventLiveUtils.videoIdOf(event) != null;
@@ -26,30 +11,3 @@ bool canEnterGroupEvent(GroupEvent event) =>
 /// opens its video or sound. The server fills in a single format.
 GroupEventParticipationType? groupEventJoinParticipation(GroupEvent event) =>
     isGroupEventHybrid(event) ? GroupEventParticipationType.offline : null;
-
-/// The event page's buttons, in display order. Before joining there is one
-/// Join, which goes straight in; once joined, Continue opens the event
-/// again. How to follow it is picked inside. After the event, everyone gets
-/// one View, which opens it read-only. Leaving lives in the ⋮ menu.
-List<GroupEventAction> groupEventActionsFor(
-  GroupEvent event, {
-  required bool isAttending,
-  required bool isPast,
-}) {
-  if (isPast) return [if (event.hasPuja) GroupEventAction.view];
-
-  if (!canEnterGroupEvent(event)) {
-    return isAttending ? const [] : const [GroupEventAction.join];
-  }
-  return [
-    if (isAttending)
-      GroupEventAction.enter
-    else
-      GroupEventAction.joinAndEnter,
-  ];
-}
-
-/// The ⋮ menu only holds "Leave event", which the page allows while the
-/// event is still on.
-bool showsGroupEventMenu({required bool isAttending, required bool isPast}) =>
-    isAttending && !isPast;
