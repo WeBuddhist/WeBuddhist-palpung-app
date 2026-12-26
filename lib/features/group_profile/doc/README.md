@@ -120,4 +120,7 @@ group_profile/
 - Test optimistic follow rollback on failure
 - Test stale pagination ignored via generation counter
 - Test auth-gated enrollment fields
-- An event's sound goes on in the background: on iOS by itself, on Android through the audio service, with a notification (`group_event_background_playback.dart`)
+
+### Background sound
+
+An event's sound goes on in the background: on iOS by itself, on Android through the audio service, with a notification (`group_event_background_playback.dart`)
