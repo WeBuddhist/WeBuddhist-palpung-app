@@ -280,10 +280,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               tradition: ref.read(verseOfDayTraditionProvider),
             );
       }(),
-      ref.refresh(todayLiveEventsProvider.future),
-      ref
-          .read(myConnectEventsProvider(ConnectEventFormatFilter.all).notifier)
-          .refresh(),
+      if (Brand.featureSpaces) ...[
+        ref.refresh(todayLiveEventsProvider.future),
+        ref
+            .read(
+              myConnectEventsProvider(ConnectEventFormatFilter.all).notifier,
+            )
+            .refresh(),
+      ],
       ref.read(routineInfoDomainRepositoryProvider).refreshRoutineInfo(),
       ref.read(streakDomainRepositoryProvider).refreshStreak(),
     ]);
@@ -415,8 +419,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
-                // Live Events or Verse of the day first, as sessions come
-                // and go.
+                // Live Events first or further down, as sessions come and go.
                 child: HomeLeadSections(
                   verseOfDay: _buildVerseOfDaySection(),
                   shortcuts:

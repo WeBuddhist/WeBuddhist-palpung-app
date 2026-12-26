@@ -267,6 +267,9 @@ class ConnectEventsNotifier extends StateNotifier<ConnectEventsState> {
   }
 }
 
+/// The events for the user, by format. With a session the backend lists the
+/// public spaces' events and those of the user's own spaces; without one it
+/// is asked for the public ones.
 final myConnectEventsProvider = StateNotifierProvider.autoDispose.family<
   ConnectEventsNotifier,
   ConnectEventsState,
@@ -278,20 +281,17 @@ final myConnectEventsProvider = StateNotifierProvider.autoDispose.family<
   );
   return ConnectEventsNotifier(
     ref: ref,
-    includeUnfollowed: false,
+    includeUnfollowed: !signedIn,
     language: language,
     eventFormat: filter.apiValue,
-    source:
-        signedIn
-            ? ref
-                .watch(connectRepositoryProvider)
-                .connectEventsFirstPage(
-                  includeUnfollowed: false,
-                  language: language,
-                  limit: ConnectEventsNotifier._limit,
-                  eventFormat: filter.apiValue,
-                )
-            : null,
+    source: ref
+        .watch(connectRepositoryProvider)
+        .connectEventsFirstPage(
+          includeUnfollowed: !signedIn,
+          language: language,
+          limit: ConnectEventsNotifier._limit,
+          eventFormat: filter.apiValue,
+        ),
   );
 });
 
