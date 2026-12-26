@@ -8,6 +8,7 @@ import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
+import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/core/utils/screen_wakelock.dart';
 import 'package:flutter_pecha/core/widgets/hide_on_scroll_down.dart';
 import 'package:flutter_pecha/core/widgets/live_indicators.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/event_la
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_info/event_info_view.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_status.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_parts.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_room/event_room_tab_pill.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_back_to_live_pill.dart';
@@ -1130,6 +1132,22 @@ class _EventRoomState extends ConsumerState<EventRoom>
                   ),
           notStartedBackground: widget.cover,
         ),
+        if (event != null &&
+            event.phaseAt(DateTime.now()) == GroupEventPhase.ended)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Text(
+              groupEventStatusLabel(context.l10n, event, DateTime.now()) ?? '',
+              strutStyle: context.tibetanStrutStyle(13, compact: true),
+              style: TextStyle(
+                fontSize: 13,
+                color:
+                    Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.textTertiaryDark
+                        : AppColors.textSecondary,
+              ),
+            ),
+          ),
         // Only a picked recording can go back; with no stream the day's
         // own session plays and there is no "live".
         if (_replay != null && live == _LiveStatus.live)

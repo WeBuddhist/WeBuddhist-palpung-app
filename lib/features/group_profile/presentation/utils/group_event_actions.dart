@@ -11,8 +11,3 @@ bool canEnterGroupEvent(GroupEvent event) =>
 /// opens its video or sound. The server fills in a single format.
 GroupEventParticipationType? groupEventJoinParticipation(GroupEvent event) =>
     isGroupEventHybrid(event) ? GroupEventParticipationType.offline : null;
-
-/// Whether an event's row offers Continue: joined, on now, and with
-/// something to open.
-bool canContinueGroupEvent(GroupEvent event, DateTime now) =>
-    event.isJoined && event.isLiveAt(now) && canEnterGroupEvent(event);

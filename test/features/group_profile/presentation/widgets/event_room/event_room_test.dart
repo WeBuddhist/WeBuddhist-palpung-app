@@ -1114,6 +1114,10 @@ void main() {
       expect(_switch(tester).mode, GroupEventMode.video);
       expect(_player(tester).videoId, 'aaaaaaaaaaa');
       expect(_player(tester).isLive, isFalse);
+      expect(
+        find.textContaining(RegExp(r'^Ended (.* ago|just now)$')),
+        findsOneWidget,
+      );
       expect(_chantText, findsOneWidget);
       expect(_tab('Plan'), findsOneWidget);
 
