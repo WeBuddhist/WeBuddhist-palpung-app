@@ -104,7 +104,7 @@ class ReaderParams {
 /// Notifier for managing reader state
 class ReaderNotifier extends StateNotifier<ReaderState> {
   final Ref _ref;
-  final ReaderParams _params;
+  ReaderParams _params;
   final SectionFlattenerService _flattener;
   final SectionMergerService _merger;
   final _logger = AppLogger('ReaderNotifier');
@@ -182,6 +182,22 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     _newTextRequest++;
     _swapping = false;
     _reloadForVersionChange();
+  }
+
+  /// Reads on in [context]: the same text at the same place, opened anew for
+  /// what else the context carries.
+  void handOverContext(NavigationContext context) {
+    if (_isDisposed) return;
+    _params = ReaderParams(
+      textId: _params.textId,
+      segmentId: _params.segmentId,
+      segmentIds: _params.segmentIds,
+      navigationContext: context,
+      sourceLanguage: _params.sourceLanguage,
+    );
+    if (state.navigationContext != null) {
+      state = state.copyWith(navigationContext: context);
+    }
   }
 
   /// Fresh fetch driven by a primary version switch. We drop any

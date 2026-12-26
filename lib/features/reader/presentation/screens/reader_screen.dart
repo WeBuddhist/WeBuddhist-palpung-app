@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/media_analytics.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
@@ -310,6 +311,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         openLanguages: () => unawaited(_openLanguagesSheet(context)),
       );
     }
+  }
+
+  /// An event's room gives the open text a context that counts what is read,
+  /// or no longer does, as the person joins or leaves: same text, same place.
+  @override
+  void didUpdateWidget(ReaderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final context = widget.navigationContext;
+    if (context == null || identical(oldWidget.navigationContext, context)) {
+      return;
+    }
+    final sources = _sourceParams();
+    // Another text gets a reader of its own, under another key.
+    if (!listEquals(sources, _sources)) return;
+    final active = _sources.indexOf(_activeParams);
+    _sources = sources;
+    _params = sources.first;
+    _activeParams = sources[active < 0 ? 0 : active];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final source in sources) {
+        ref
+            .read(readerNotifierProvider(source).notifier)
+            .handOverContext(context);
+      }
+    });
   }
 
   /// The page around this reader when it shows the font size and languages

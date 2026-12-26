@@ -347,7 +347,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     }
     if (_isLiveRecitation &&
         liveEventId != null &&
-        ref.read(recitationLiveProvider(liveEventId)).isFollowing) {
+        ref.read(recitationLiveProvider(liveEventId)).isFollowing &&
+        // Refused, as without an account: no verse is coming.
+        ref.read(recitationLiveProvider(liveEventId)).connection !=
+            RecitationLiveConnection.unavailable) {
       _liveHold = true;
       // The wait for the live verse runs once the collection is in.
       if (!_preparing) _startLiveHoldTimers();
@@ -2159,7 +2162,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
   ) {
     if (!mounted) return;
     final lostSync = next.outOfSync && previous?.outOfSync != true;
-    if (!next.isFollowing || lostSync) {
+    final refused =
+        next.connection == RecitationLiveConnection.unavailable &&
+        previous?.connection != RecitationLiveConnection.unavailable;
+    if (!next.isFollowing || lostSync || refused) {
       // Nothing to wait for: the page shows as it is, its bars back.
       if (_liveHold) {
         setState(() => _liveHold = false);
