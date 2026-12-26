@@ -194,6 +194,9 @@ class _Backend implements GroupProfileRepositoryInterface {
   final completed = <String>[];
   Failure? joinFails;
   bool enrolFails = false;
+
+  /// The days of a plan that is not the person's own do not load.
+  bool previewFails = false;
   Future<void>? joinGate;
   Future<void>? enrolGate;
 
@@ -674,13 +677,16 @@ Future<_Page> _pump(
         ),
         planDayContentFutureProvider.overrideWith(
           () => AutoDisposeScreenCacheFamilyNotifier(
-            (ref, day, bind) async => Right(
-              _Days(
-                recorded,
-                recordedInChinese,
-                null,
-              )._dayOf(day.planId, day.dayNumber),
-            ),
+            (ref, day, bind) async =>
+                backend.previewFails
+                    ? const Left(NetworkFailure('offline'))
+                    : Right(
+                      _Days(
+                        recorded,
+                        recordedInChinese,
+                        null,
+                      )._dayOf(day.planId, day.dayNumber),
+                    ),
           ),
         ),
         seriesPlansByLanguageProvider.overrideWith(
@@ -1240,6 +1246,66 @@ void main() {
       await _tap(tester, 'Join');
       expect(_joinBar, findsNothing);
       expect(find.byType(PlanDetails), findsOneWidget);
+    });
+  });
+
+  group('leaving when the preview of the plan does not load', () {
+    Future<void> leave(WidgetTester tester, _Backend backend) async {
+      backend.setJoined(false);
+      ProviderScope.containerOf(
+        tester.element(find.byType(GroupEventScreen)),
+        listen: false,
+      ).invalidate(groupEventDetailProvider(_eventId));
+      await _settle(tester);
+      expect(_joinBar, findsOneWidget);
+      expect(find.byType(PlanDetails), findsOneWidget);
+    }
+
+    for (final rejoins in [false, true]) {
+      testWidgets('the open text '
+          '${rejoins ? 'counts again once joined again' : 'stops counting'}', (
+        tester,
+      ) async {
+        final backend = _Backend(_event('series', joined: true))
+          ..previewFails = true;
+        await _pump(tester, backend);
+        final text = tester.state(_dayText);
+        await leave(tester, backend);
+        if (rejoins) await _tap(tester, 'Join');
+        expect(tester.state(_dayText), same(text));
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(PlanNavigationBottomBar),
+                matching: find.byType(IconButton),
+              )
+              .last,
+        );
+        await _settle(tester);
+        expect(tester.widget<ReaderScreen>(_dayText).textId, 'praise');
+        expect(backend.completed, rejoins ? ['sub-1'] : isEmpty);
+      });
+    }
+
+    testWidgets('a task open in the Plan tab does the same', (tester) async {
+      final backend = _Backend(_event('series', joined: true))
+        ..previewFails = true;
+      await _pump(tester, backend);
+      await _openSecondText(tester);
+      final tasks = _room(tester).day!.controller;
+      final generation = tasks.generation;
+      expect(tasks.item!.subtaskIds, ['sub-3']);
+
+      await leave(tester, backend);
+      expect(tasks.item!.textId, 'praise');
+      expect(
+        tasks.navigationContext!.planTextItems!.expand((i) => i.subtaskIds),
+        isEmpty,
+      );
+
+      await _tap(tester, 'Join');
+      expect(tasks.item!.subtaskIds, ['sub-3']);
+      expect(tasks.generation, generation);
     });
   });
 

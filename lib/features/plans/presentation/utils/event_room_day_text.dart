@@ -187,6 +187,24 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     });
   }
 
+  /// For someone who leaves the event, or joins it again, while this page
+  /// stays: what is open in [tasks] completes nothing from now on, or is
+  /// taken over again by [takeOverOpenTask].
+  void changeOpenTask(PlanEmbeddedController tasks, {required bool counts}) {
+    if (counts) {
+      _tookOverTask = false;
+      return;
+    }
+    // Not while the tree builds: the open task listens to it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final item = tasks.item;
+      final open = tasks.navigationContext;
+      if (!mounted || item == null || open == null) return;
+      final next = open.withoutCompletion();
+      tasks.handOver(next.currentItem ?? item.withoutCompletion(), next);
+    });
+  }
+
   /// Where the item [open] is on is among [items], made from the same day:
   /// the one in the same place of the same task, with the same text.
   static int _sameItemIn(List<PlanTextItem> items, NavigationContext open) {

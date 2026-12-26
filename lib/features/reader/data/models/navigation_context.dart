@@ -105,6 +105,12 @@ class PlanInlineBlock {
     this.isVertical = false,
   });
 
+  PlanInlineBlock withoutCompletion() => PlanInlineBlock(
+    contentType: contentType,
+    content: content,
+    isVertical: isVertical,
+  );
+
   bool get isText => contentType == PlanItemContentType.inlineText;
   bool get isImage => contentType == PlanItemContentType.inlineImage;
   bool get isVideo => contentType == PlanItemContentType.inlineVideo;
@@ -167,6 +173,18 @@ class PlanSourceRef {
     this.collectionId,
     this.collectionName,
   });
+
+  PlanSourceRef withoutCompletion() => PlanSourceRef(
+    textId: textId,
+    segmentIds: segmentIds,
+    audioUrl: audioUrl,
+    startMs: startMs,
+    endMs: endMs,
+    audioTracks: audioTracks,
+    language: language,
+    collectionId: collectionId,
+    collectionName: collectionName,
+  );
 
   String? get firstSegmentId =>
       segmentIds?.isNotEmpty == true ? segmentIds!.first : null;
@@ -571,6 +589,29 @@ class PlanTextItem {
   String? get firstSegmentId =>
       segmentIds?.isNotEmpty == true ? segmentIds!.first : null;
 
+  /// The same item, completing nothing once read.
+  PlanTextItem withoutCompletion() => PlanTextItem._(
+    contentType: contentType,
+    textId: textId,
+    segmentIds: segmentIds,
+    inlineContent: inlineContent,
+    imageUrl: imageUrl,
+    blocks: [for (final block in blocks) block.withoutCompletion()],
+    sources: [for (final source in sources) source.withoutCompletion()],
+    title: title,
+    language: language,
+    taskId: taskId,
+    audioUrl: audioUrl,
+    startMs: startMs,
+    endMs: endMs,
+    audioTracks: audioTracks,
+    autoOpenCommentary: autoOpenCommentary,
+    commentaryTextId: commentaryTextId,
+    autoOpenTranslation: autoOpenTranslation,
+    translationTextId: translationTextId,
+    isLive: isLive,
+  );
+
   PlanTextItem copyWith({
     PlanItemContentType? contentType,
     String? textId,
@@ -943,6 +984,14 @@ class NavigationContext {
     final item = currentItem;
     return item == null ? null : effectiveAudioUrlFor(item);
   }
+
+  /// The same place, with nothing completed once read.
+  NavigationContext withoutCompletion() => copyWith(
+    planTextItems: [
+      for (final item in planTextItems ?? const <PlanTextItem>[])
+        item.withoutCompletion(),
+    ],
+  );
 
   NavigationContext copyWith({
     NavigationSource? source,

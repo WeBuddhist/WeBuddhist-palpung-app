@@ -19,6 +19,13 @@ class EventRoomText {
   /// none of the items is that very edition.
   final List<String> languages;
 
+  /// The same text, completing nothing once read.
+  EventRoomText withoutCompletion() => EventRoomText(
+    item: item.withoutCompletion(),
+    context: context.withoutCompletion(),
+    languages: languages,
+  );
+
   /// The same day opened on another of its texts, or null when [index] is
   /// not one of them. [segmentId] defaults to the text's first verse.
   EventRoomText? at(int index, {String? segmentId}) {
