@@ -147,6 +147,10 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
 
   bool _tookOverTask = false;
 
+  /// Counts the takeovers, so one that joining or leaving came after is
+  /// dropped.
+  int _takeovers = 0;
+
   /// Call from build with the day picked in the Plan tab: null [day] while it
   /// loads. A task left open there by the page this one took over from, as
   /// joining the event or leaving it does, goes on in its place with what
@@ -163,6 +167,7 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     }
     if (day == null) return;
     _tookOverTask = true;
+    final takeover = ++_takeovers;
     // Not while the tree builds: the open task listens to it.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -177,6 +182,7 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       }
       // Closed, or another one, meanwhile.
       final open = tasks.navigationContext;
+      if (takeover != _takeovers) return;
       if (!mounted || open == null || open.dayNumber != dayNumber) return;
       final index = _sameItemIn(items, open);
       if (index < 0) return;
@@ -191,6 +197,7 @@ mixin EventRoomDayText<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   /// stays: what is open in [tasks] completes nothing from now on, or is
   /// taken over again by [takeOverOpenTask].
   void changeOpenTask(PlanEmbeddedController tasks, {required bool counts}) {
+    _takeovers++;
     if (counts) {
       _tookOverTask = false;
       return;
