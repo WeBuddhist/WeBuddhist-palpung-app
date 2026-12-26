@@ -14,6 +14,7 @@ import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/core/widgets/cached_network_image_widget.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/services/group_event_background_playback.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_watch_store.dart';
@@ -92,6 +93,7 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
   /// the old stream keeps playing, so this is not always the selected one.
   String? _streamLanguage;
   String _groupId = '';
+  String? _spaceName;
   DateTime? _startsAt;
 
   GroupEventLanguageKey get _key =>
@@ -106,6 +108,7 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
       _stream = _resolve(event);
       _streamLanguage = widget.language;
       _groupId = event.groupId;
+      _spaceName = event.groupName;
       _startsAt = event.startDate;
     });
 
@@ -130,6 +133,7 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
         isLive: false,
         isReplay: true,
         subtitle: replay.title,
+        spaceName: _spaceName,
         audioOnly: widget.audioOnly,
         muted: widget.muted,
         onUnmute: widget.onUnmute,
@@ -141,6 +145,7 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
         groupId: _groupId,
         isLive: stream.isLive,
         subtitle: stream.subtitle,
+        spaceName: _spaceName,
         audioOnly: widget.audioOnly,
         muted: widget.muted,
         onUnmute: widget.onUnmute,
@@ -348,6 +353,9 @@ class GroupEventLivePlayer extends StatefulWidget {
   final bool isLive;
   final String subtitle;
 
+  /// Shown under [subtitle] on the phone's own player controls.
+  final String? spaceName;
+
   /// True while the next language's stream is being fetched.
   final bool isSwitching;
 
@@ -370,6 +378,7 @@ class GroupEventLivePlayer extends StatefulWidget {
     required this.audioOnly,
     required this.isLive,
     required this.subtitle,
+    this.spaceName,
     this.isSwitching = false,
     this.isReplay = false,
     this.language,
@@ -418,6 +427,8 @@ JSON.stringify((function () {
   bool _fullscreen = false;
   Route<void>? _fullscreenRoute;
   late GroupEventLivePlaybackTracker _tracker;
+  late final GroupEventBackgroundPlayback _background;
+  late final ProviderSubscription<Object?> _playbackHandler;
 
   bool get _isLiveStream => _probedIsLive ?? widget.isLive;
 
@@ -431,6 +442,17 @@ JSON.stringify((function () {
   void initState() {
     super.initState();
     _tracker = _newTracker();
+    final container = ProviderScope.containerOf(context, listen: false);
+    _background = GroupEventBackgroundPlayback(
+      handler: () => container.read(groupEventPlaybackHandlerProvider),
+      onPlay: () => _controller.play(),
+      onPause: () => _controller.pause(),
+    );
+    // The video can start before the audio service is up.
+    _playbackHandler = container.listen(
+      groupEventPlaybackHandlerProvider,
+      (_, __) => _syncBackground(),
+    );
     _controller = _createController(widget.videoId);
     _switchTimeout = Timer(_switchTimeoutDuration, _endSwitch);
     unawaited(_setAudioSessionActive(true));
@@ -501,6 +523,16 @@ JSON.stringify((function () {
     return controller;
   }
 
+  void _syncBackground() {
+    _background.update(
+      videoId: widget.videoId,
+      title: widget.subtitle,
+      spaceName: widget.spaceName,
+      state: _playerState,
+      muted: widget.muted,
+    );
+  }
+
   void _onControllerChanged() {
     if (!mounted) return;
     final value = _controller.value;
@@ -528,12 +560,14 @@ JSON.stringify((function () {
       _playerState = value.playerState;
     });
     _syncLivePolling();
+    _syncBackground();
     if (!widget.isReplay) _tracker.onPlayerState(value.playerState);
   }
 
   @override
   void didUpdateWidget(GroupEventLivePlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncBackground();
     if (widget.isReplay != oldWidget.isReplay) {
       // Live time stops at the replay; the stream counts anew on return.
       _tracker.end();
@@ -611,6 +645,8 @@ JSON.stringify((function () {
   @override
   void dispose() {
     _tracker.end();
+    _playbackHandler.close();
+    _background.dispose();
     _livePoll?.cancel();
     _switchTimeout?.cancel();
     final route = _fullscreenRoute;

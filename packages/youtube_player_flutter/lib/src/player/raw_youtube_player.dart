@@ -4,6 +4,7 @@
 
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
@@ -52,8 +53,16 @@ class _RawYoutubePlayerState extends State<RawYoutubePlayer>
       _cachedPlayerState == PlayerState.playing ||
       _cachedPlayerState == PlayerState.buffering;
 
+  // Android's WebView plays on by itself (allowBackgroundAudioPlaying). A nudge
+  // there would undo a pause from the notification, or play over a phone call.
+  bool get _playsOnByItself =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      (controller?.flags.playInBackground ?? false);
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_playsOnByItself) return;
     // Any lifecycle change invalidates pending background resume retries.
     _resumeAttempt++;
     switch (state) {
@@ -149,6 +158,7 @@ class _RawYoutubePlayerState extends State<RawYoutubePlayer>
           allowsAirPlayForMediaPlayback: true,
           allowsPictureInPictureMediaPlayback: true,
           useWideViewPort: false,
+          allowBackgroundAudioPlaying: controller!.flags.playInBackground,
           useHybridComposition: controller!.flags.useHybridComposition,
         ),
         onWebViewCreated: (webController) {
