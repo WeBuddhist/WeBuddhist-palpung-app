@@ -184,7 +184,9 @@ class ConnectEventsNotifier extends StateNotifier<ConnectEventsState> {
         state = state.copyWith(
           events: [...state.events, ...page.events],
           isLoadingMore: false,
-          hasMore: page.hasMore,
+          // An empty page is the end, whatever the total says: asking again
+          // would give the same.
+          hasMore: page.hasMore && page.events.isNotEmpty,
           skip: state.skip + page.events.length,
           clearError: true,
         );

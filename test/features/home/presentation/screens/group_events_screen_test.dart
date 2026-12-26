@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
+import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
+import 'package:flutter_pecha/core/widgets/error_state_widget.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
@@ -10,9 +12,14 @@ import 'package:flutter_pecha/features/connect/data/repositories/connect_reposit
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_signal_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_event_card.dart';
+import 'package:flutter_pecha/features/group_profile/data/models/group_event_model.dart';
+import 'package:flutter_pecha/features/group_profile/domain/entities/group_events_page.dart';
+import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/home/presentation/screens/group_events_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart' hide State;
 
 import '../../../../helpers/fake_screen_cache_store.dart';
 
@@ -47,11 +54,40 @@ class _Remote extends ConnectRemoteDatasource {
   }) async {
     asked.add((public: includeUnfollowed, format: eventFormat));
     return {
-      'events': events,
+      'events': events.skip(skip).take(limit).toList(),
       'skip': skip,
       'limit': limit,
       'total': events.length,
     };
+  }
+}
+
+/// The pages after the first come through the space repository.
+class _NextPages extends Fake implements GroupProfileRepositoryInterface {
+  _NextPages(this.remote);
+
+  final _Remote remote;
+  Failure? failure;
+
+  @override
+  Future<Either<Failure, GroupEventsPage>> getConnectEvents({
+    required bool includeUnfollowed,
+    required String language,
+    int skip = 0,
+    int limit = 20,
+    String? eventFormat,
+  }) async {
+    final json = await remote.fetchConnectEventsJson(
+      includeUnfollowed: includeUnfollowed,
+      language: language,
+      skip: skip,
+      limit: limit,
+      eventFormat: eventFormat,
+    );
+    if (failure case final failure?) return Left(failure);
+    return Right(
+      GroupEventsPageModel.fromJson(json, language: language).toEntity(),
+    );
   }
 }
 
@@ -65,6 +101,9 @@ Map<String, dynamic> _event(String id, int from, int to) => {
 
 void main() {
   late _Remote remote;
+  Failure? nextPageFails;
+
+  setUp(() => nextPageFails = null);
 
   Future<void> pump(WidgetTester tester, AuthState auth) async {
     tester.view.physicalSize = const Size(390, 1600);
@@ -80,6 +119,9 @@ void main() {
               remote: remote,
               store: FakeScreenCacheStore(),
             ),
+          ),
+          groupProfileRepositoryProvider.overrideWithValue(
+            _NextPages(remote)..failure = nextPageFails,
           ),
           myFeedSignalsProvider.overrideWith((ref) {}),
           featuredEventsSignalProvider.overrideWith((ref) {}),
@@ -129,6 +171,36 @@ void main() {
       upcoming,
       lessThan(tester.getTopLeft(find.byType(ConnectEventCard).at(2)).dy),
     );
+  });
+
+  testWidgets('pages past ended events that leave the list short', (
+    tester,
+  ) async {
+    remote = _Remote([
+      for (var i = 0; i < 45; i++) _event('ended$i', -5, -1),
+      _event('soon', 2, 3),
+    ]);
+    await pump(tester, const AuthState(isLoggedIn: true));
+    expect(find.text('No upcoming events'), findsNothing);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+    }
+    expect(remote.asked, hasLength(3));
+    expect(find.byType(ConnectEventCard), findsOneWidget);
+    expect(find.text('Upcoming'), findsOneWidget);
+  });
+
+  testWidgets('a next page that fails is not asked for without end', (
+    tester,
+  ) async {
+    nextPageFails = const NetworkFailure('offline');
+    remote = _Remote([for (var i = 0; i < 45; i++) _event('ended$i', -5, -1)]);
+    await pump(tester, const AuthState(isLoggedIn: true));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+    }
+    expect(remote.asked, hasLength(2));
+    expect(find.byType(ErrorStateWidget), findsOneWidget);
   });
 
   testWidgets('only upcoming events have the one heading', (tester) async {

@@ -126,6 +126,9 @@ class _GroupEventsTabContent extends ConsumerWidget {
   final ConnectEventFormatFilter filter;
   final ScrollController scrollController;
 
+  /// More cards than the tallest phone shows at once.
+  static const _screenful = 8;
+
   String? _emptyMessage(BuildContext context) {
     final l10n = context.l10n;
     return switch (filter) {
@@ -150,20 +153,28 @@ class _GroupEventsTabContent extends ConsumerWidget {
     );
     final events = [...groups.ongoing, ...groups.upcoming];
     final l10n = context.l10n;
+    // Events that are over are left out here, so a page can hold too few to
+    // fill the screen, or none: there is nothing to scroll for the next one.
+    final needsMore =
+        state.hasLoaded &&
+        state.hasMore &&
+        state.error == null &&
+        events.length < _screenful;
 
     // Each tab fetches its own `event_format` listing the first time it builds.
     // The tab can be disposed before the frame ends, e.g. when the user swipes
     // past it or leaves the screen, and `ref` is unusable after that.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
-      ref.read(provider.notifier).ensureLoaded();
+      final notifier = ref.read(provider.notifier)..ensureLoaded();
+      if (needsMore) notifier.loadMore();
     });
 
     return RefreshIndicator(
       onRefresh: () => ref.read(provider.notifier).refresh(),
       child: ConnectPaginatedListView<GroupEvent>(
         items: events,
-        isLoading: state.isLoading,
+        isLoading: state.isLoading || needsMore,
         isLoadingMore: state.isLoadingMore,
         error: state.error,
         hasMore: state.hasMore,
