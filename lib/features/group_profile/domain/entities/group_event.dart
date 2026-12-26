@@ -165,6 +165,9 @@ class GroupEventRecurrence {
   });
 }
 
+/// Where an event is in its dates. See [GroupEvent.phaseAt].
+enum GroupEventPhase { upcoming, ongoing, ended }
+
 class GroupEvent {
   final String id;
   final String groupId;
@@ -230,6 +233,10 @@ class GroupEvent {
   /// Live prayer requests in the event's room; 0 until the room exists.
   final int prayerRequestCount;
 
+  /// Whether the event is on air right now, as the server knows it when it
+  /// answers; null when it cannot tell. See [isOnAirAt].
+  final bool? liveNow;
+
   /// The tradition code (`pali`, `tibetan`, `chinese`) of the space that
   /// runs the event, or null when it has none. Sent by the v2 event list and
   /// detail.
@@ -289,6 +296,7 @@ class GroupEvent {
     this.chatEnabled = false,
     this.chatRoomId,
     this.prayerRequestCount = 0,
+    this.liveNow,
     this.traditionCode,
     this.mainLanguage,
     this.titles = const {},
@@ -303,6 +311,33 @@ class GroupEvent {
     startTime: startTime,
     endTime: endTime,
   );
+
+  /// Whether the event is really live at [now]: what the server says, as a
+  /// stream can start late or run over, else its schedule. Only for an event
+  /// just read, as [liveNow] does not age.
+  bool isOnAirAt(DateTime now) => liveNow ?? isLiveAt(now);
+
+  /// When the event starts: the next session of a repeating one.
+  DateTime? get nextStart =>
+      isRecurring ? occurrenceDate ?? startDate : startDate;
+
+  /// Where the event is in its dates at [now], whatever the hour of the day:
+  /// a ten-day event is ongoing between two sessions too. A repeating event
+  /// whose known session is over is upcoming, as another follows.
+  GroupEventPhase phaseAt(DateTime now) {
+    final start = nextStart;
+    if (start == null || now.isBefore(start)) return GroupEventPhase.upcoming;
+    if (!isRecurring) {
+      return isOverAt(now) ? GroupEventPhase.ended : GroupEventPhase.ongoing;
+    }
+    final first = startDate;
+    final firstEnd = endDate;
+    if (first == null || firstEnd == null) return GroupEventPhase.upcoming;
+    final end = start.add(firstEnd.difference(first));
+    return now.isAfter(end)
+        ? GroupEventPhase.upcoming
+        : GroupEventPhase.ongoing;
+  }
 
   /// True once the event's last day is over at [now]. Never for one without
   /// dates, or a repeating one: its dates are its first session's.

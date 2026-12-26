@@ -3710,5 +3710,141 @@
   "event_room_day_empty": "Nothing on this day",
   "@event_room_day_empty": {
     "description": "Inside a joined event, in place of the task list on a day that has no tasks"
+  },
+  "home_ongoing_events": "Ongoing Events",
+  "@home_ongoing_events": {
+    "description": "Heading on Home above events that have started and are not over"
+  },
+  "home_upcoming_events": "Upcoming Events",
+  "@home_upcoming_events": {
+    "description": "Heading on Home above events that have not started"
+  },
+  "events_section_ongoing": "Ongoing",
+  "@events_section_ongoing": {
+    "description": "Heading above ongoing events in a space's Events tab"
+  },
+  "events_section_upcoming": "Upcoming",
+  "@events_section_upcoming": {
+    "description": "Heading above upcoming events in a space's Events tab"
+  },
+  "event_status_day_of": "Day {day} of {total}",
+  "@event_status_day_of": {
+    "description": "On an event card: which day of a multi-day event today is",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_ongoing": "Ongoing",
+  "@event_status_ongoing": {
+    "description": "On the card of an event that is on, when it lasts one day"
+  },
+  "event_status_in_days": "{count, plural,\n=1 {In 1 day}\nother {In {count} days}\n}",
+  "@event_status_in_days": {
+    "description": "On an event card: how many days until it starts, 2 or more",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_tomorrow": "Tomorrow",
+  "@event_status_tomorrow": {
+    "description": "On the card of an event that starts tomorrow"
+  },
+  "event_status_in_hours": "{count, plural,\n=1 {Starts in 1 hour}\nother {Starts in {count} hours}\n}",
+  "@event_status_in_hours": {
+    "description": "On the card of an event that starts today",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_in_minutes": "{count, plural,\n=1 {Starts in 1 minute}\nother {Starts in {count} minutes}\n}",
+  "@event_status_in_minutes": {
+    "description": "On the card of an event that starts within the hour",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_ended_hours": "{count, plural,\n=1 {Ended 1 hour ago}\nother {Ended {count} hours ago}\n}",
+  "@event_status_ended_hours": {
+    "description": "On the card of an event that ended today",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_ended_just_now": "Ended just now",
+  "@event_status_ended_just_now": {
+    "description": "On the card of an event that ended less than an hour ago"
+  },
+  "event_status_ended_days": "{count, plural,\n=1 {Ended 1 day ago}\nother {Ended {count} days ago}\n}",
+  "@event_status_ended_days": {
+    "description": "On the card of an event that ended days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_ended_weeks": "{count, plural,\n=1 {Ended 1 week ago}\nother {Ended {count} weeks ago}\n}",
+  "@event_status_ended_weeks": {
+    "description": "On the card of an event that ended weeks ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_ended_months": "{count, plural,\n=1 {Ended 1 month ago}\nother {Ended {count} months ago}\n}",
+  "@event_status_ended_months": {
+    "description": "On the card of an event that ended months ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_status_ended_years": "{count, plural,\n=1 {Ended 1 year ago}\nother {Ended {count} years ago}\n}",
+  "@event_status_ended_years": {
+    "description": "On the card of an event that ended years ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "event_info_button": "About this event",
+  "@event_info_button": {
+    "description": "Tooltip and screen-reader label of the (i) button inside an event"
+  },
+  "event_info_when": "When",
+  "@event_info_when": {
+    "description": "Row label in an event's About: its dates and hours"
+  },
+  "event_info_where": "Where",
+  "@event_info_where": {
+    "description": "Row label in an event's About: its place"
+  },
+  "event_info_your_time": "your time",
+  "@event_info_your_time": {
+    "description": "After an event's hours, when they are shown in the reader's own time zone"
+  },
+  "event_info_share": "Share event",
+  "@event_info_share": {
+    "description": "Row in an event's About"
+  },
+  "event_join_hint": "Join to keep this event on your Home and be counted as a participant.",
+  "@event_join_hint": {
+    "description": "Above the Join button at the bottom of an event the person has not joined"
   }
 }
