@@ -428,6 +428,7 @@ JSON.stringify((function () {
   Route<void>? _fullscreenRoute;
   late GroupEventLivePlaybackTracker _tracker;
   late final GroupEventBackgroundPlayback _background;
+  late final ProviderSubscription<Object?> _playbackHandler;
 
   bool get _isLiveStream => _probedIsLive ?? widget.isLive;
 
@@ -446,6 +447,11 @@ JSON.stringify((function () {
       handler: () => container.read(groupEventPlaybackHandlerProvider),
       onPlay: () => _controller.play(),
       onPause: () => _controller.pause(),
+    );
+    // The video can start before the audio service is up.
+    _playbackHandler = container.listen(
+      groupEventPlaybackHandlerProvider,
+      (_, __) => _syncBackground(),
     );
     _controller = _createController(widget.videoId);
     _switchTimeout = Timer(_switchTimeoutDuration, _endSwitch);
@@ -639,6 +645,7 @@ JSON.stringify((function () {
   @override
   void dispose() {
     _tracker.end();
+    _playbackHandler.close();
     _background.dispose();
     _livePoll?.cancel();
     _switchTimeout?.cancel();

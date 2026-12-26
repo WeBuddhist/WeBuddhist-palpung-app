@@ -146,6 +146,16 @@ void main() {
     expect(shown().playing, isFalse);
   });
 
+  test('paused in the app, it stays so in the background', (tester) {
+    update(PlayerState.playing);
+    update(PlayerState.paused);
+    lifecycle(tester, toBackground);
+    // The page refreshes the event every so often.
+    update(PlayerState.paused);
+    expect(shown().playing, isFalse);
+    expect(shown().controls, [MediaControl.play, MediaControl.stop]);
+  });
+
   test('the listener can pause during an interruption', (tester) async {
     update(PlayerState.playing);
     lifecycle(tester, toBackground);

@@ -47,6 +47,7 @@ class _Page extends Fake implements InAppWebViewController {
 }
 
 void main() {
+  final serviceReady = StateProvider((ref) => true);
   late AppAudioHandler handler;
   late _Page page;
 
@@ -64,7 +65,9 @@ void main() {
             groupEventLiveWatchStoreProvider.overrideWithValue(
               GroupEventLiveWatchStore(_WatchStore()),
             ),
-            groupEventPlaybackHandlerProvider.overrideWithValue(handler),
+            groupEventPlaybackHandlerProvider.overrideWith(
+              (ref) => ref.watch(serviceReady) ? handler : null,
+            ),
           ],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -159,6 +162,23 @@ void main() {
       handler.playbackState.value.processingState,
       AudioProcessingState.idle,
     );
+  });
+
+  testWidgets('a video that starts before the service gets its controls', (
+    tester,
+  ) async {
+    await pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(GroupEventLivePlayer)),
+    );
+    container.read(serviceReady.notifier).state = false;
+    await start(tester);
+    expect(handler.playbackState.value.playing, isFalse);
+
+    container.read(serviceReady.notifier).state = true;
+    await tester.pump();
+    expect(handler.playbackState.value.playing, isTrue);
+    await pump(tester, shown: false);
   });
 
   testWidgets(

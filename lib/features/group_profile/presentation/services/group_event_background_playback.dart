@@ -77,6 +77,9 @@ class GroupEventBackgroundPlayback with WidgetsBindingObserver {
   /// The listener paused it, rather than a phone call or another app.
   bool _pauseAsked = false;
 
+  /// It fell silent in the background without being asked to: a phone call.
+  bool _interrupted = false;
+
   /// Stopped from the controls, and the player has yet to say so.
   bool _stopped = false;
 
@@ -104,7 +107,10 @@ class GroupEventBackgroundPlayback with WidgetsBindingObserver {
       artist: spaceName,
       artUri: Uri.https('img.youtube.com', '/vi/$videoId/hqdefault.jpg'),
     );
-    if (changed && playing) _pauseAsked = false;
+    if (changed) {
+      if (playing) _pauseAsked = false;
+      _interrupted = state == PlayerState.paused && _inBackground;
+    }
     _show();
   }
 
@@ -119,7 +125,7 @@ class GroupEventBackgroundPlayback with WidgetsBindingObserver {
     final paused = _state == PlayerState.paused || _pauseAsked;
     // Paused by a phone call: hold the service, as Android would not let the
     // app start it again from the background when the call ends.
-    final interrupted = paused && !_pauseAsked && _inBackground;
+    final interrupted = paused && !_pauseAsked && _interrupted;
     handler.showExternal(
       _source,
       item: item,
@@ -176,7 +182,10 @@ class GroupEventBackgroundPlayback with WidgetsBindingObserver {
     // The screen is gone, and the player with it.
     if (state == AppLifecycleState.detached) _hide();
     // Back in the app, an interrupted player shows as what it is: paused.
-    if (state == AppLifecycleState.resumed && _shownOn != null) _show();
+    if (state == AppLifecycleState.resumed) {
+      _interrupted = false;
+      if (_shownOn != null) _show();
+    }
   }
 
   void dispose() {
