@@ -302,6 +302,22 @@ void main() {
       expect(find.text('Online'), findsOneWidget);
     });
 
+    testWidgets('keep room for the name in large text', (tester) async {
+      await pumpEventInfo(
+        tester,
+        event: _event(participants: 1),
+        repository: FakeEventRepository(
+          people: [person(1, GroupEventParticipationType.offline)],
+        ),
+        width: 320,
+        textScale: 3,
+      );
+      await tester.ensureVisible(find.text('1 participants'));
+      await openTab(tester, '1 participants');
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.text('Person 1')).width, greaterThan(70));
+    });
+
     testWidgets('load page by page', (tester) async {
       final repository = FakeEventRepository(
         people: [for (var i = 0; i < 45; i++) person(i)],
