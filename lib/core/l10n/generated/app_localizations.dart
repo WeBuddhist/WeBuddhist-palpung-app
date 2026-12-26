@@ -1940,7 +1940,7 @@ abstract class AppLocalizations {
   /// No description provided for @connect_event_participants_attending.
   ///
   /// In en, this message translates to:
-  /// **'{count} participants'**
+  /// **'{count, plural,\n=1 {1 participant}\nother {{count} participants}\n}'**
   String connect_event_participants_attending(int count);
 
   /// No description provided for @connect_event_participants_attended.
@@ -3476,7 +3476,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_best_streak.
   ///
   /// In en, this message translates to:
-  /// **'Longest streak: {count} days'**
+  /// **'{count, plural,\n=1 {Longest streak: 1 day}\nother {Longest streak: {count} days}\n}'**
   String me_best_streak(int count);
 
   /// No description provided for @accumulations.
@@ -3542,7 +3542,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_streak_days_count.
   ///
   /// In en, this message translates to:
-  /// **'{count} days'**
+  /// **'{count, plural,\n=1 {1 day}\nother {{count} days}\n}'**
   String me_streak_days_count(int count);
 
   /// No description provided for @share_this_streak.
@@ -4754,7 +4754,7 @@ abstract class AppLocalizations {
   /// No description provided for @group_accumulator_participants.
   ///
   /// In en, this message translates to:
-  /// **'{count} participants'**
+  /// **'{count, plural,\n=1 {1 participant}\nother {{count} participants}\n}'**
   String group_accumulator_participants(int count);
 
   /// No description provided for @group_accumulator_leaderboard.

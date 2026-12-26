@@ -694,7 +694,7 @@
       }
     }
   },
-  "connect_event_participants_attending": "{count} participants",
+  "connect_event_participants_attending": "{count, plural,\n=1 {1 participant}\nother {{count} participants}\n}",
   "@connect_event_participants_attending": {
     "placeholders": {
       "count": {
@@ -1126,7 +1126,7 @@
       }
     }
   },
-  "me_best_streak": "Longest streak: {count} days",
+  "me_best_streak": "{count, plural,\n=1 {Longest streak: 1 day}\nother {Longest streak: {count} days}\n}",
   "@me_best_streak": {
     "placeholders": {
       "count": {
@@ -1144,7 +1144,7 @@
   "me_total_meditation_time": "Total meditation time",
   "me_days_plan_practiced_suffix": "total plan days completed",
   "me_streak_share_quote": "My current streak on WeBuddhist!",
-  "me_streak_days_count": "{count} days",
+  "me_streak_days_count": "{count, plural,\n=1 {1 day}\nother {{count} days}\n}",
   "@me_streak_days_count": {
     "placeholders": {
       "count": {
@@ -1524,7 +1524,7 @@
   "group_accumulator_join_error": "Unable to join accumulation. Please try again",
   "group_accumulator_practice_unavailable": "This practice can't be opened right now.",
   "group_accumulator_join_before_practice": "Join this accumulation before adding it to your practices",
-  "group_accumulator_participants": "{count} participants",
+  "group_accumulator_participants": "{count, plural,\n=1 {1 participant}\nother {{count} participants}\n}",
   "@group_accumulator_participants": {
     "placeholders": {
       "count": {
