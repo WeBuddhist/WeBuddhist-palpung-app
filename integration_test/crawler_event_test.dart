@@ -319,17 +319,19 @@ void main() {
       }
     }
 
+    // Lets the server answer a finished chant, on which the event closes.
+    Future<void> waitForFinishing() async {
+      if (finishing() == 0) return;
+      final end = DateTime.now().add(const Duration(seconds: 30));
+      while (finishing() > 0 && DateTime.now().isBefore(end)) {
+        await wait(tester, 0.2);
+      }
+      await wait(tester, 1);
+    }
+
     // The event on top, in [mode] and on [tab]: a tap that left it, opened a
     // day's task or a verse, or scrolled its bar away, is undone.
     Future<void> openRoom({GroupEventMode? mode, String? tab}) async {
-      if (finishing() > 0) {
-        final end = DateTime.now().add(const Duration(seconds: 30));
-        while (finishing() > 0 && DateTime.now().isBefore(end)) {
-          await wait(tester, 0.2);
-        }
-        // The event closes on the answer.
-        await wait(tester, 1);
-      }
       if (room.hitTestable().evaluate().isEmpty) {
         await openPage();
       }
@@ -392,6 +394,7 @@ void main() {
           tab == null ? 'Event ${mode.name}' : 'Event ${mode.name}: $tab',
           skip: roomSkips,
           restore: open,
+          afterTap: waitForFinishing,
           maxTaps: 18,
         );
       }

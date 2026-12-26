@@ -321,13 +321,15 @@ const defaultSkipKeys = <Key>{};
 /// Crawls the screen currently shown. [restore] brings the screen back when
 /// a tap replaced it without pushing a route (e.g. switched a tab). With
 /// [within], only what is inside it is tapped and scrolled: a panel that
-/// shares the screen with a page crawled already.
+/// shares the screen with a page crawled already. [afterTap] runs before a tap
+/// is judged, for what a tap starts that takes longer than the usual wait.
 Future<ScreenReport> crawlScreen(
   WidgetTester tester,
   String screen, {
   Set<String> skip = const {},
   Set<Key> skipKeys = const {},
   Future<void> Function()? restore,
+  Future<void> Function()? afterTap,
   int maxTaps = 45,
   bool scroll = true,
   Finder? within,
@@ -396,6 +398,7 @@ Future<ScreenReport> crawlScreen(
       debugPrint('E2E: crawl $screen tap "${t.label}"');
       await tester.tapAt(t.rect.center);
       await wait(tester, 1.2);
+      await afterTap?.call();
       final routes = _routeCount();
       String outcome;
       var detail = '';
