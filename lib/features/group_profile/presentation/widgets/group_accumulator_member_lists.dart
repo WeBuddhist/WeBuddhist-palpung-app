@@ -67,8 +67,8 @@ class _GroupAccumulatorMyContributionsListState
       children: [
         Row(
           children: [
-            _RecitedLabel(isDark: widget.isDark),
-            const Spacer(),
+            Expanded(child: _RecitedLabel(isDark: widget.isDark)),
+            const SizedBox(width: 8),
             GroupAccumulatorSortToggle(
               sort: _sort,
               isDark: widget.isDark,
@@ -269,8 +269,8 @@ class _GroupAccumulatorLeaderboardListState
             padding: const EdgeInsets.only(bottom: 16),
             child: Row(
               children: [
-                _RecitedLabel(isDark: widget.isDark),
-                const Spacer(),
+                Expanded(child: _RecitedLabel(isDark: widget.isDark)),
+                const SizedBox(width: 8),
                 GroupAccumulatorSortToggle(
                   sort: _sort,
                   isDark: widget.isDark,
