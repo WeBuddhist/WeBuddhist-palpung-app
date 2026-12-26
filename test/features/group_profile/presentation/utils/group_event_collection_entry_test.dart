@@ -185,12 +185,7 @@ void main() {
         eventFormat: 'hybrid',
         groupRecitationCollection: _collectionRef,
       );
-      expect(groupEventActionsFor(event, isAttending: false, isPast: false), [
-        GroupEventAction.joinAndEnter,
-      ]);
-      expect(groupEventActionsFor(event, isAttending: true, isPast: false), [
-        GroupEventAction.enter,
-      ]);
+      expect(canEnterGroupEvent(event), isTrue);
     });
   });
 

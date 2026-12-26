@@ -33,6 +33,7 @@ import 'package:flutter_pecha/features/plans/presentation/utils/event_replays.da
 import 'package:flutter_pecha/features/plans/presentation/utils/live_tracked_plan_text.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
 import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_panel.dart';
+import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_app_bar/reader_font_size_button.dart';
 import 'package:flutter_pecha/features/reader/presentation/widgets/reader_app_bar/reader_languages_button.dart';
 import 'package:flutter_pecha/features/recitation/presentation/providers/recitation_live_notifier.dart';
@@ -45,10 +46,10 @@ enum _LiveStatus { loading, live, none, failed }
 
 enum EventRoomTab { text, day, requests }
 
-/// Inside a joined event, in person or online: one page to follow it by its
-/// text, its video or its sound, picked at the top, with today's chant, the
-/// plan's days and the prayer requests in tabs under it, to tap or to swipe
-/// between. A tab or a segment shows only when the event has something for it.
+/// Inside an event, in person or online: one page to follow it by its text,
+/// its video or its sound, picked at the top, with today's chant, the plan's
+/// days and the prayer requests in tabs under it, to tap or to swipe between.
+/// A tab or a segment shows only when the event has something for it.
 ///
 /// Reading starts on the text. Video and sound start on the prayer requests,
 /// or on the text once the event is over.
@@ -56,7 +57,7 @@ enum EventRoomTab { text, day, requests }
 /// It opens on what the person last picked for the event, or as
 /// [eventStartMode] says. Picking the video or the sound of a hybrid event
 /// joined in person makes them an online attendee; going back to the text
-/// does not undo that.
+/// does not undo that. Someone who has not joined only looks: see [joined].
 ///
 /// The phone does not lock its screen by itself while the room is open: a
 /// chant or a teaching is followed for hours without a touch.
@@ -75,6 +76,9 @@ class EventRoom extends ConsumerStatefulWidget {
     this.dayHasBegun,
     this.recordingLanguages,
     this.readOnly = false,
+    this.joined = false,
+    this.initialTab,
+    this.onLeft,
   });
 
   final String eventId;
@@ -82,8 +86,9 @@ class EventRoom extends ConsumerStatefulWidget {
   /// Shown until the event itself has loaded.
   final String title;
 
-  /// Joined online. In person a live video has no sound until it is asked
-  /// for, since the hall already has it.
+  /// Follows it from elsewhere: joined online, or looking around. In person a
+  /// live video has no sound until it is asked for, since the hall already
+  /// has it. It stays as it was when the room opened.
   final bool online;
 
   /// Behind the countdown to the start.
@@ -116,6 +121,19 @@ class EventRoom extends ConsumerStatefulWidget {
   /// A finished event looked back on: nothing is joined or remembered.
   final bool readOnly;
 
+  /// Whether the person has joined the event. Someone who has not may follow
+  /// it all the same, but that never joins them, nothing is remembered, and
+  /// the prayer requests, which the server keeps to those who joined, do not
+  /// show. It can change while the room is open.
+  final bool joined;
+
+  /// The tab to open on, when the event has it; the mode's own without one.
+  final EventRoomTab? initialTab;
+
+  /// The person left the event from its info. They stay in the room, which
+  /// [joined] then tells apart.
+  final VoidCallback? onLeft;
+
   @override
   ConsumerState<EventRoom> createState() => _EventRoomState();
 }
@@ -131,7 +149,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   /// The way of following picked on the switch, and the tab picked under
   /// it; null for the mode's own. What shows falls back to what the event has.
   late GroupEventMode _mode;
-  EventRoomTab? _tab;
+  late EventRoomTab? _tab = widget.initialTab;
 
   /// The pages under the tabs, made anew when the event gains or loses one.
   TabController? _pages;
@@ -145,7 +163,18 @@ class _EventRoomState extends ConsumerState<EventRoom>
   bool _unmuted = false;
 
   /// Whether the person counts as an online attendee, or is being made one.
-  late bool _attendsOnline = widget.online;
+  late bool _attendsOnline = widget.joined && widget.online;
+
+  /// Whether what the person does here is theirs to keep: their way of
+  /// following, and attending online.
+  bool get _takesPart => widget.joined && !widget.readOnly;
+
+  /// Today's chant. The last one stays while another page of the room, which
+  /// took over on joining, looks for its own: the reader keeps its place.
+  EventRoomText? _keptText;
+  EventRoomText? get _roomText =>
+      widget.text ?? (widget.textLoading ? _keptText : null);
+  bool get _textLoading => widget.textLoading && _roomText == null;
 
   /// Builds again when the event starts or stops being on, for whoever is
   /// here at the time.
@@ -190,10 +219,11 @@ class _EventRoomState extends ConsumerState<EventRoom>
   void initState() {
     super.initState();
     ScreenWakelock.hold(this);
+    _keptText = widget.text;
     _mode = _startMode();
     // Picked the last time, sound and all.
     _unmuted =
-        !widget.readOnly &&
+        _takesPart &&
         _mode != GroupEventMode.text &&
         ref.read(eventLastViewProvider).of(widget.eventId) != null;
     _preferredLanguage = GroupEventLiveUtils.initialLanguage(
@@ -217,7 +247,45 @@ class _EventRoomState extends ConsumerState<EventRoom>
       before?.removeListener(_onDayChanged);
       now?.addListener(_onDayChanged);
     }
+    if (oldWidget.joined != widget.joined) {
+      // Attends in person until they follow the video. The prayer requests,
+      // now there, must not take the page from the tab they are on.
+      _attendsOnline = false;
+      _tab ??= _shownTab;
+    }
+    final text = widget.text;
+    if (text != null) {
+      if (!identical(oldWidget.text?.context, text.context)) _handOver(text);
+      _keptText = text;
+    }
   }
+
+  /// Gives the open reader [text] in the place of the same one opened before
+  /// joining, or leaving, so that what it finishes counts, or stops to.
+  void _handOver(EventRoomText text) {
+    // Not while the tree builds: the reader listens to it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final open = _text.navigationContext;
+      if (!mounted || open == null || widget.text != text) return;
+      final index = open.currentTextIndex ?? -1;
+      final next = text.at(index)?.item;
+      if (next == null ||
+          !listEquals(_textIdsOf(_text.item!), _textIdsOf(next))) {
+        return;
+      }
+      _text.handOver(
+        next,
+        text.context.copyWith(
+          currentTextIndex: index,
+          targetSegmentId: open.targetSegmentId,
+        ),
+      );
+    });
+  }
+
+  static List<String> _textIdsOf(PlanTextItem item) => [
+    for (final source in item.sources) source.textId,
+  ];
 
   @override
   void dispose() {
@@ -247,8 +315,12 @@ class _EventRoomState extends ConsumerState<EventRoom>
                   ?.fold((_) => null, (event) => event)
               : null),
       online: widget.online,
-      last: ref.read(eventLastViewProvider).of(widget.eventId),
+      last:
+          widget.joined
+              ? ref.read(eventLastViewProvider).of(widget.eventId)
+              : null,
       now: DateTime.now(),
+      joined: widget.joined,
     );
   }
 
@@ -256,9 +328,10 @@ class _EventRoomState extends ConsumerState<EventRoom>
 
   /// Counts someone who joined a hybrid event in person as online, once they
   /// follow its video or sound. Tried again the next time when it fails.
+  /// Never for someone who has not joined: this would join them.
   Future<void> _attendOnline() async {
     final event = _event(listen: false);
-    if (_attendsOnline || widget.readOnly || event == null) return;
+    if (!_takesPart || _attendsOnline || event == null) return;
     if (!isGroupEventHybrid(event)) return;
     _attendsOnline = true;
     final container = ProviderScope.containerOf(context, listen: false);
@@ -285,7 +358,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   /// Someone who waited for the start under the countdown attends online
   /// once the stream is on. Before that they only looked.
   void _attendOnceLive(GroupEvent? event, {required bool watching}) {
-    if (event == null || _attendsOnline || widget.readOnly) return;
+    if (event == null || _attendsOnline || !_takesPart) return;
     if (!watching || !event.isLiveAt(DateTime.now())) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_attendOnline());
@@ -333,7 +406,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   }
 
   void _openText() {
-    final text = widget.text;
+    final text = _roomText;
     if (text == null || _text.isOpen) return;
     _didOpenText = true;
     // Before the reader mounts, so it does not start by jumping to the live
@@ -361,7 +434,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   /// follow, and someone not following is not moved.
   Future<void> _placeByLive(RecitationLiveState live) async {
     final position = live.position;
-    final text = widget.text;
+    final text = _roomText;
     if (_didPlaceByLive || position == null || text == null) return;
     if (!_text.isOpen || !live.isFollowing) return;
     _didPlaceByLive = true;
@@ -574,7 +647,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
       replays: replays,
       selectedReplay: replay,
       onReplay: _openReplay,
-      onLeft: _leave,
+      onLeft: widget.onLeft,
     );
   }
 
@@ -632,7 +705,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
       return live == _LiveStatus.live && replay == null;
     }
     return live == _LiveStatus.live ||
-        widget.text != null &&
+        _roomText != null &&
             ref.watch(
               recitationLiveProvider(
                 widget.eventId,
@@ -685,7 +758,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
       final taskOpen = widget.day?.controller.isOpen ?? false;
       if (isReading || (wasReading && !taskOpen)) _tab = null;
     });
-    if (!widget.readOnly) {
+    if (_takesPart) {
       ref.read(eventLastViewProvider).save(widget.eventId, mode);
     }
     if (!isReading) unawaited(_attendOnline());
@@ -711,7 +784,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
       if (tabs.contains(EventRoomTab.requests)) return EventRoomTab.requests;
       if (requestsUnknown) return null;
     }
-    return widget.textLoading ? null : tabs.firstOrNull;
+    return _textLoading ? null : tabs.firstOrNull;
   }
 
   // ── The pages ──────────────────────────────────────────────────────────
@@ -769,15 +842,15 @@ class _EventRoomState extends ConsumerState<EventRoom>
     _openText();
   }
 
-  void _leave() {
+  Future<void> _leave() async {
     if (!mounted || _leaving) return;
     _leaving = true;
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      // Opened via deep link with no route beneath: go home.
-      context.go(AppRoutes.home);
-    }
+    // Asks the page's own PopScope, which sends someone signed out to login.
+    final left = await Navigator.maybePop(context);
+    if (!mounted) return;
+    // Opened via deep link with no route beneath: go home.
+    if (!left) context.go(AppRoutes.home);
+    _leaving = !(ModalRoute.of(context)?.isCurrent ?? false);
   }
 
   @override
@@ -805,17 +878,17 @@ class _EventRoomState extends ConsumerState<EventRoom>
 
     final day = widget.day;
     final tabs = [
-      if (widget.text != null) EventRoomTab.text,
-      if (day != null && !widget.textLoading) EventRoomTab.day,
+      if (_roomText != null) EventRoomTab.text,
+      if (day != null && !_textLoading) EventRoomTab.day,
       // After the event too, to read them and pray. The server keeps them to
       // those who joined.
       if (Brand.featurePrayerRequests &&
           (event?.chatEnabled ?? false) &&
-          (!widget.readOnly || (event?.isJoined ?? false)))
+          widget.joined)
         EventRoomTab.requests,
     ];
     final hasStream = _hasStream(live, event, replays);
-    final hasReading = widget.textLoading || widget.text != null || day != null;
+    final hasReading = _textLoading || _roomText != null || day != null;
     final modes = [
       if (hasReading || !hasStream) GroupEventMode.text,
       if (hasStream) GroupEventMode.video,
@@ -835,6 +908,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
               mode,
               tabs,
               requestsUnknown:
+                  widget.joined &&
                   event == null &&
                   live == _LiveStatus.loading &&
                   Brand.featurePrayerRequests,
@@ -851,7 +925,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
           replay == null,
     );
 
-    if (widget.text != null) {
+    if (_roomText != null) {
       final provider = recitationLiveProvider(widget.eventId);
       ref.listen(provider, (_, next) => unawaited(_placeByLive(next)));
       if (_didOpenText && _followsLive != (mode == GroupEventMode.text)) {
@@ -923,7 +997,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
                         ),
                       // An open task has its own close bar in the tabs' place, and
                       // one plan alone needs no tab.
-                      if ((tabs.isNotEmpty || widget.textLoading) &&
+                      if ((tabs.isNotEmpty || _textLoading) &&
                           !dayTaskOpen &&
                           !(tabs.length == 1 && tab == EventRoomTab.day))
                         SlideAwayHeader(
@@ -932,7 +1006,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
                           // Empty until the text is in, so no tab shows alone only
                           // to be moved over by the others.
                           child:
-                              widget.textLoading
+                              _textLoading
                                   ? const SizedBox(height: _tabsHeight)
                                   : _buildTabs(event, tabs, tab),
                         ),
@@ -1174,7 +1248,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   }) {
     if (tab == null) {
       // Nothing under the stream, or not known yet.
-      if (tabs.isEmpty && !widget.textLoading) return const SizedBox.shrink();
+      if (tabs.isEmpty && !_textLoading) return const SizedBox.shrink();
       return const SingleChildScrollView(
         physics: NeverScrollableScrollPhysics(),
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),

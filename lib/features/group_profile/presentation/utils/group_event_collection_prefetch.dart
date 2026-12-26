@@ -38,7 +38,7 @@ Future<void> fetchEventCollectionsAhead(
 
 /// [event]'s chant collections, in order, but those that have no text or do
 /// not load. `missing` says that some did not load and may the next time: not
-/// one that is gone.
+/// one that is gone, or not for this person.
 Future<({List<GroupRecitationCollection> collections, bool missing})>
 loadEventCollections(
   ProviderContainer container,
@@ -61,7 +61,9 @@ loadEventCollections(
         try {
           final either = await detail.read();
           return either.fold((failure) {
-            if (failure is! NotFoundFailure) missing = true;
+            final refused =
+                failure is NotFoundFailure || failure is AuthorizationFailure;
+            if (!refused) missing = true;
             return null;
           }, (collection) => collection);
         } catch (_) {

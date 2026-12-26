@@ -70,6 +70,9 @@ class PlanDetails extends ConsumerStatefulWidget {
     this.liveTextId,
     this.liveSegmentId,
     this.readOnly = false,
+    this.joined = false,
+    this.session,
+    this.initialTab,
   });
   final UserPlansModel plan;
   final int selectedDay;
@@ -92,6 +95,15 @@ class PlanDetails extends ConsumerStatefulWidget {
   /// counted.
   final bool readOnly;
 
+  /// Whether the person has joined the event: see [EventRoom.joined].
+  final bool joined;
+
+  /// The event's room, when this page can take over from another of it.
+  final EventRoomSession? session;
+
+  /// The tab the event's room opens on.
+  final EventRoomTab? initialTab;
+
   @override
   ConsumerState<PlanDetails> createState() => _PlanDetailsState();
 }
@@ -103,6 +115,11 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   final Map<int, bool> _dayCompletionTracker = {};
   final Map<String, bool> _optimisticCompletions = {};
   final GlobalKey _shareButtonKey = GlobalKey();
+
+  /// Nothing is ticked, completed or counted: see [PlanDetails.readOnly].
+  /// Nor for someone who has left the event, until its preview takes over.
+  bool get _onlyLooks =>
+      widget.readOnly || widget.eventId != null && !widget.joined;
   bool _isSharing = false;
 
   /// The language picked for a finished event's recordings; null for the
@@ -110,13 +127,13 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   String? _recordingLanguage;
 
   /// Hosts a task opened from the room's day list.
-  final _embedded = PlanEmbeddedController();
+  late final _embedded = widget.session?.tasks ?? PlanEmbeddedController();
   Timer? _dayViewedTimer;
 
   @override
   void initState() {
     super.initState();
-    selectedDay = widget.selectedDay;
+    selectedDay = widget.session?.pickedDay ?? widget.selectedDay;
     _logger.info(
       'PlanDetails opened — id: ${widget.plan.id} | title: "${widget.plan.title}"',
     );
@@ -126,7 +143,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
           planId: widget.plan.id,
           planName: widget.plan.title,
           totalDays: widget.plan.totalDays,
-          isEnrolled: !widget.readOnly,
+          isEnrolled: !_onlyLooks,
           source: _viewSource,
         );
     _scheduleDayViewed();
@@ -135,7 +152,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   @override
   void dispose() {
     _dayViewedTimer?.cancel();
-    _embedded.dispose();
+    if (widget.session == null) _embedded.dispose();
     super.dispose();
   }
 
@@ -236,6 +253,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
   void _selectDay(int day) {
     // A picked recording keeps playing; changing day only changes the menu.
     setState(() => selectedDay = day);
+    widget.session?.pickedDay = day;
     _scheduleDayViewed();
   }
 
@@ -267,7 +285,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     final localizations = context.l10n;
 
     // Nothing completes on a read-only page, so no day-done sheet either.
-    if (!widget.readOnly) _listenForDayCompletion();
+    if (!_onlyLooks) _listenForDayCompletion();
     scheduleDayUnlock([
       ...?_loadedDays()?.map((day) => day.lock),
       if (_selectedDayLock() case final lock?) lock,
@@ -300,7 +318,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
           : EventRoomDayTasks.ofUser(
               openContent.tasks,
               audioUrl: openContent.audioUrl,
-              withCompletion: !widget.readOnly,
+              withCompletion: !_onlyLooks,
             ),
       settled: dayAsync.hasValue || dayAsync.hasError,
       planId: widget.plan.id,
@@ -311,10 +329,14 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
       liveSegmentId: widget.liveSegmentId,
     );
     return EventRoom(
+      key: widget.session?.roomKey,
       eventId: eventId,
       title: widget.plan.title,
       online: widget.showLiveStream,
       readOnly: widget.readOnly,
+      joined: widget.joined,
+      initialTab: widget.initialTab,
+      onLeft: widget.session?.onLeft,
       cover: ResponsiveCoverImage(
         image: widget.plan.coverImage,
         fit: BoxFit.cover,
@@ -768,7 +790,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
                       onGroupAccumulationPracticed:
                           (taskId) => _completeTask(taskId, dayContent.tasks),
                       onReaderClosed: _onReaderClosed,
-                      readOnly: widget.readOnly,
+                      readOnly: _onlyLooks,
                       onPracticeLocked: _showPracticeLocked,
                       onOpenTask:
                           openRoomText == null
@@ -1122,7 +1144,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
               accumulationTask,
             );
     if (accumulationTask != null && accumulatorId != null) {
-      if (widget.readOnly) {
+      if (_onlyLooks) {
         _showPracticeLocked();
         return;
       }
@@ -1158,7 +1180,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
 
     final planTextItems = PlanSubtaskNavigation.fromUserTasks(
       tasks,
-      withCompletion: !widget.readOnly,
+      withCompletion: !_onlyLooks,
       collections: collections,
     );
     if (planTextItems.isEmpty) return;
@@ -1197,7 +1219,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
       task: task,
       timer: timer,
       completion:
-          widget.readOnly ? null : ref.read(planSubtaskCompletionProvider),
+          _onlyLooks ? null : ref.read(planSubtaskCompletionProvider),
       planId: widget.plan.id,
       dayNumber: selectedDay,
     );
@@ -1230,7 +1252,7 @@ class _PlanDetailsState extends ConsumerState<PlanDetails>
     BuildContext context,
     AppLocalizations localizations,
   ) {
-    if (widget.readOnly) return const SizedBox.shrink();
+    if (_onlyLooks) return const SizedBox.shrink();
     if (_selectedDayLock() != null) return const SizedBox.shrink();
     final dayContent = ref.watch(
       userPlanDayContentFutureProvider(

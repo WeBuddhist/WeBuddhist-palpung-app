@@ -267,8 +267,9 @@ Future<void> _pumpLiveEventDetails(
   Size viewSize = const Size(390, 844),
   // Recordings of day 1, as the backend copies them onto the plan day.
   List<PlanVideoModel> videos = const [],
-  // Explored from the event page before joining.
+  // Only looked back on, once the event is over.
   bool readOnly = false,
+  bool joined = true,
   bool taskCompleted = false,
   bool withAccumulationTask = false,
   // Wins over the day the options above make.
@@ -421,6 +422,7 @@ Future<void> _pumpLiveEventDetails(
           seriesId: otherLanguages == null ? null : 'series-1',
           showLiveStream: showLiveStream,
           readOnly: readOnly,
+          joined: joined,
         ),
       ),
     ),
@@ -1211,7 +1213,7 @@ void main() {
         showLiveStream: false,
         fetch: liveWithChat,
         taskCompleted: true,
-        readOnly: true,
+        joined: false,
       );
       await _settle(tester);
 
@@ -1225,7 +1227,7 @@ void main() {
     testWidgets('the online page keeps the stream but no prayer requests', (
       tester,
     ) async {
-      await _pumpLiveEventDetails(tester, fetch: liveWithChat, readOnly: true);
+      await _pumpLiveEventDetails(tester, fetch: liveWithChat, joined: false);
       await _settle(tester);
 
       expect(find.byType(GroupEventLiveHeader), findsOneWidget);
@@ -1245,7 +1247,7 @@ void main() {
     testWidgets('an opened task carries nothing to mark complete', (
       tester,
     ) async {
-      await _pumpLiveEventDetails(tester, readOnly: true);
+      await _pumpLiveEventDetails(tester, joined: false);
 
       expect(await openedSubtaskIds(tester), isEmpty);
       expect(_body(), findsOneWidget);
@@ -1269,7 +1271,7 @@ void main() {
         tester,
         streamKnownAbsent: true,
         withAccumulationTask: true,
-        readOnly: true,
+        joined: false,
       );
       await _settle(tester);
 

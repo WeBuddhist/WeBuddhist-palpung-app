@@ -206,6 +206,11 @@ Future<_Room> _pump(
   bool textLoading = false,
   bool withDay = true,
   bool readOnly = false,
+  // Changes as the person joins or leaves while in the room.
+  ValueNotifier<bool>? joinedNow,
+  bool joined = true,
+  EventRoomTab? initialTab,
+  VoidCallback? onLeft,
   bool leftOnVideo = false,
   // What the page that opened the room knew of the event.
   GroupEvent? known,
@@ -243,8 +248,13 @@ Future<_Room> _pump(
       GoRoute(
         path: '/room',
         builder:
-            (_, _) => EventRoom(
+            (_, _) => ValueListenableBuilder(
+              valueListenable: joinedNow ?? ValueNotifier(joined),
+              builder: (_, isJoined, _) => EventRoom(
               eventId: 'e1',
+              joined: isJoined,
+              initialTab: initialTab,
+              onLeft: onLeft,
               title: 'Plan title',
               online: online,
               event: known,
@@ -264,6 +274,7 @@ Future<_Room> _pump(
                             ),
                       )
                       : null,
+              ),
             ),
       ),
     ],
@@ -751,21 +762,132 @@ void main() {
     expect(_player(tester).muted, isFalse);
   });
 
-  testWidgets('explored without joining, a pick changes nothing', (
-    tester,
-  ) async {
-    final room = await _pump(
-      tester,
-      online: false,
-      event: _event(),
-      readOnly: true,
-      last: GroupEventMode.audio,
+  group('without having joined,', () {
+    GroupEvent live({bool joined = false}) => _event(
+      joined: joined,
+      start: DateTime.now().subtract(const Duration(hours: 1)),
+      end: DateTime.now().add(const Duration(hours: 1)),
     );
-    expect(_switch(tester).mode, GroupEventMode.text);
-    await tester.tap(find.byIcon(AppAssets.monitorPlay));
-    await _settle(tester);
-    expect(room.joined, isEmpty);
-    expect(room.lastView.of('e1'), GroupEventMode.audio);
+
+    testWidgets('a pick changes nothing, and none is kept', (tester) async {
+      final room = await _pump(
+        tester,
+        online: false,
+        event: _event(),
+        joined: false,
+        last: GroupEventMode.audio,
+      );
+      expect(_switch(tester).mode, GroupEventMode.text);
+      expect(_requestsTab, findsNothing);
+      await tester.tap(find.byIcon(AppAssets.monitorPlay));
+      await _settle(tester);
+      expect(_switch(tester).mode, GroupEventMode.video);
+      expect(room.joined, isEmpty);
+      expect(room.lastView.of('e1'), GroupEventMode.audio);
+    });
+
+    for (final online in [true, false]) {
+      testWidgets('following a live hybrid event joins no one, '
+          '${online ? 'opened on its video' : 'opened on its text'}', (
+        tester,
+      ) async {
+        final room = await _pump(
+          tester,
+          online: online,
+          event: live(),
+          joined: false,
+        );
+        for (final icon in [
+          AppAssets.headphones,
+          AppAssets.bookOpenText,
+          AppAssets.monitorPlay,
+        ]) {
+          await tester.tap(find.byIcon(icon));
+          await _settle(tester);
+        }
+        expect(room.joined, isEmpty);
+        expect(room.lastView.of('e1'), isNull);
+      });
+    }
+
+    testWidgets('joining keeps the video going and counts it as online, '
+        'once', (tester) async {
+      final joinedNow = ValueNotifier(false);
+      addTearDown(joinedNow.dispose);
+      final room = await _pump(
+        tester,
+        online: true,
+        event: live(),
+        joinedNow: joinedNow,
+      );
+      final player = tester.state(find.byType(GroupEventLivePlayer));
+      expect(_chantText, findsOneWidget);
+      expect(_requestsTab, findsNothing);
+
+      joinedNow.value = true;
+      await _settle(tester);
+      expect(tester.state(find.byType(GroupEventLivePlayer)), same(player));
+      expect(_switch(tester).mode, GroupEventMode.video);
+      expect(_requestsTab, findsOneWidget);
+      // Still on the text, not the requests that came in beside it.
+      expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
+      expect(room.joined, [GroupEventParticipationType.online]);
+
+      await tester.tap(find.byIcon(AppAssets.headphones));
+      await _settle(tester);
+      expect(room.joined, hasLength(1));
+    });
+
+    testWidgets('joining from the text stays in the text', (tester) async {
+      final joinedNow = ValueNotifier(false);
+      addTearDown(joinedNow.dispose);
+      final room = await _pump(
+        tester,
+        online: false,
+        event: live(),
+        joinedNow: joinedNow,
+      );
+      joinedNow.value = true;
+      await _settle(tester);
+      expect(_switch(tester).mode, GroupEventMode.text);
+      expect(_chantText, findsOneWidget);
+      expect(room.joined, isEmpty);
+    });
+
+    testWidgets('having left, nothing joins again', (tester) async {
+      final joinedNow = ValueNotifier(true);
+      addTearDown(joinedNow.dispose);
+      final room = await _pump(
+        tester,
+        online: true,
+        event: live(),
+        joinedNow: joinedNow,
+      );
+      room.joined.clear();
+      await tester.tap(_requestsTab);
+      await _settle(tester);
+      expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
+
+      joinedNow.value = false;
+      await _settle(tester);
+      expect(_requestsTab, findsNothing);
+      expect(find.byType(GroupEventPrayerRequestsTab), findsNothing);
+      await tester.tap(find.byIcon(AppAssets.headphones));
+      await _settle(tester);
+      await tester.tap(find.byIcon(AppAssets.monitorPlay));
+      await _settle(tester);
+      expect(room.joined, isEmpty);
+    });
+  });
+
+  testWidgets('it can open on the prayer requests', (tester) async {
+    await _pump(
+      tester,
+      online: true,
+      event: _event(joined: true),
+      initialTab: EventRoomTab.requests,
+    );
+    expect(find.byType(GroupEventPrayerRequestsTab), findsOneWidget);
   });
 
   testWidgets('before the start, in person shows the countdown over the '
@@ -1008,6 +1130,7 @@ void main() {
         tester,
         online: true,
         event: over(joined: false),
+        joined: false,
         readOnly: true,
         replays: recording,
       );
@@ -1238,9 +1361,15 @@ void main() {
       expect(_player(tester).isReplay, isTrue);
     });
 
-    testWidgets('leaving the event in it leaves the room', (tester) async {
+    testWidgets('leaving the event in it stays, and joins no one again', (
+      tester,
+    ) async {
+      final joinedNow = ValueNotifier(true);
+      addTearDown(joinedNow.dispose);
       final room = await _pump(
         tester,
+        joinedNow: joinedNow,
+        onLeft: () => joinedNow.value = false,
         online: false,
         event: onNow(),
         last: GroupEventMode.text,
@@ -1256,8 +1385,12 @@ void main() {
 
       expect(room.left, ['e1']);
       expect(room.lastView.of('e1'), isNull);
-      expect(find.byType(EventRoom), findsNothing);
-      expect(find.text('Event page'), findsOneWidget);
+      expect(sheet, findsNothing);
+      expect(_chantText, findsOneWidget);
+      await tester.tap(find.byIcon(AppAssets.monitorPlay));
+      await _settle(tester);
+      expect(room.joined, isEmpty);
+      expect(room.lastView.of('e1'), isNull);
     });
 
     testWidgets('its button, the switch and the pill fit 320 px and large '
