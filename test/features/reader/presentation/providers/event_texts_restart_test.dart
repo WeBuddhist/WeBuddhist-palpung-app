@@ -432,6 +432,7 @@ void main() {
       await idle();
 
       // Kept minutes ago: neither is due for a check on its own.
+      now = now.add(const Duration(minutes: 5));
       library
         ..ids = 'new'
         ..transliterationIds = 'q'
@@ -447,6 +448,21 @@ void main() {
             'JKL',
         'the lines of the new text show',
       );
+      await idle();
+
+      // Once compared with the new text's, it waits its hour again, however
+      // often the text is reopened.
+      const segments = '/v2/editions/r0/segmentation/segments';
+      final asked = library.server.count(segments);
+      for (var i = 0; i < 3; i++) {
+        now = now.add(const Duration(minutes: 1));
+        after.invalidate(readerStoredTransliterationLinesProvider(lines));
+        await after.read(
+          readerStoredTransliterationLinesProvider(lines).future,
+        );
+        await idle();
+      }
+      expect(library.server.count(segments), asked);
     });
   });
 }

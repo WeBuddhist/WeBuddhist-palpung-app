@@ -79,10 +79,9 @@ typedef ReaderStoredLinesKey = ({String editionId, String transliterationId});
 final readerStoredTransliterationLinesProvider = FutureProvider.autoDispose
     .family<Map<String, String>, ReaderStoredLinesKey>((ref, key) {
       // The lines are found by verse id: a newer version has others.
-      final textReplaced =
-          ref.watch(savedTextRevisionProvider(key.editionId)) > 0;
+      ref.watch(savedTextRevisionProvider(key.editionId));
       ref.watch(savedTextRevisionProvider(key.transliterationId));
-      final keep = _keeper(ref, key.transliterationId, checkNow: textReplaced);
+      final keep = _keeper(ref, key);
       final datasource = ref.watch(readerSettingsRemoteDatasourceProvider);
       return _retrying(
         ref,
@@ -98,23 +97,28 @@ final readerStoredTransliterationLinesProvider = FutureProvider.autoDispose
       );
     });
 
-/// Keeps [transliterationId] on the phone, in the background, as the text it
-/// renders is, and holds it there while the provider behind [ref] lives: it
-/// then shows at once after a restart, and offline. Its verses
-/// are compared with the library's at once with [checkNow], for one whose
-/// text was just replaced, since the two change together.
-void Function() _keeper(
-  Ref ref,
-  String transliterationId, {
-  required bool checkNow,
-}) {
+/// Keeps [key]'s transliteration on the phone, in the background, as the text
+/// it renders is, and holds it there while the provider behind [ref] lives: it
+/// then shows at once after a restart, and offline.
+///
+/// The two change together, so one last compared with the library before its
+/// text was fetched is compared again at once, and then only when it is due.
+void Function() _keeper(Ref ref, ReaderStoredLinesKey key) {
+  final transliterationId = key.transliterationId;
   try {
     // Read now: the provider may be gone once its lines are in.
     final saver = ref.read(offlineTextSaverProvider);
     final store = ref.read(offlineTextStoreProvider)..hold(transliterationId);
     ref.onDispose(() => store.release(transliterationId));
-    return () =>
-        unawaited(saver.keep(transliterationId, recheckNow: checkNow));
+    return () {
+      final compared = store.entry(transliterationId)?.linesChecked;
+      final textFetched = store.entry(key.editionId)?.lastChecked;
+      final isBehind =
+          compared != null &&
+          textFetched != null &&
+          compared.isBefore(textFetched);
+      unawaited(saver.keep(transliterationId, recheckNow: isBehind));
+    };
   } catch (e) {
     _logger.warning('$transliterationId not kept for offline reading', e);
     return () {};
