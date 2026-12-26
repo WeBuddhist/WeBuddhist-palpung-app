@@ -4,6 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_key.dart';
 import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_source.dart';
 import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_store.dart';
+import 'package:flutter_pecha/core/error/exception_mapper.dart';
 import 'package:flutter_pecha/core/error/exceptions.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
@@ -143,6 +144,28 @@ class GroupProfileRepositoryImpl implements GroupProfileRepositoryInterface {
     required String language,
   }) {
     return _eventsSource(groupId, language).refresh();
+  }
+
+  @override
+  Future<Either<Failure, GroupEventsPage>> getMoreGroupEvents(
+    String groupId, {
+    required String language,
+    required int skip,
+    required int limit,
+  }) async {
+    try {
+      final model = await remote.fetchMoreGroupEvents(
+        groupId,
+        language: language,
+        skip: skip,
+        limit: limit,
+      );
+      return Right(model.toEntity());
+    } catch (e) {
+      return Left(
+        ExceptionMapper.map(e, context: 'Failed to load group events'),
+      );
+    }
   }
 
   ScreenCacheSource<GroupEvent> _eventDetailSource(

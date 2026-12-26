@@ -28,6 +28,9 @@ abstract final class GroupViewSource {
   /// The host card on an event page.
   static const String eventPage = 'event_page';
 
+  /// The space's row on top of an event card, on Home, in its lists and feeds.
+  static const String eventCard = 'event_card';
+
   /// The author row on a series info page.
   static const String seriesInfo = 'series_info';
 
@@ -60,6 +63,7 @@ abstract final class GroupViewSource {
     myGroups,
     feed,
     eventPage,
+    eventCard,
     seriesInfo,
     homeLiveEvents,
     learn,

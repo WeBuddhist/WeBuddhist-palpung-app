@@ -58,6 +58,15 @@ abstract class GroupProfileRepositoryInterface {
     required String language,
   });
 
+  /// The page of a space's events after the first [skip]. Only the first page
+  /// ([groupEventsSource]) is stored.
+  Future<Either<Failure, GroupEventsPage>> getMoreGroupEvents(
+    String groupId, {
+    required String language,
+    required int skip,
+    required int limit,
+  });
+
   Stream<Either<Failure, GroupEvent>> watchGroupEventDetail(
     String eventId, {
     required String language,

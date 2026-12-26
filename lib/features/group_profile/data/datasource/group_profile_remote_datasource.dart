@@ -608,11 +608,33 @@ class GroupProfileRemoteDatasource {
   Future<Map<String, dynamic>> fetchGroupEventsJson(
     String groupId, {
     required String language,
+  }) => _getGroupEvents(groupId, language: language);
+
+  /// A later page of a space's events, which lists the ones to come first and
+  /// then the ended ones, newest first.
+  Future<GroupEventsPageModel> fetchMoreGroupEvents(
+    String groupId, {
+    required String language,
+    required int skip,
+    required int limit,
+  }) async => GroupEventsPageModel.fromJson(
+    await _getGroupEvents(
+      groupId,
+      language: language,
+      page: {'skip': skip, 'limit': limit},
+    ),
+    language: language,
+  );
+
+  Future<Map<String, dynamic>> _getGroupEvents(
+    String groupId, {
+    required String language,
+    Map<String, int> page = const {},
   }) async {
     try {
       final response = await dio.get(
         ApiConfig.eventsV2Path,
-        queryParameters: {'space_id': groupId, 'language': language},
+        queryParameters: {'space_id': groupId, 'language': language, ...page},
         // Participant counts and join state change frequently; always fetch fresh.
         options: Options(extra: {'no_cache': true}),
       );

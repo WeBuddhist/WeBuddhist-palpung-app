@@ -10740,6 +10740,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing on this day'**
   String get event_room_day_empty;
+
+  /// Heading on Home above events that have started and are not over
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing Events'**
+  String get home_ongoing_events;
+
+  /// Heading on Home above events that have not started
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Events'**
+  String get home_upcoming_events;
+
+  /// Heading above ongoing events in a space's Events tab
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get events_section_ongoing;
+
+  /// Heading above upcoming events in a space's Events tab
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get events_section_upcoming;
+
+  /// On an event card: which day of a multi-day event today is
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {total}'**
+  String event_status_day_of(int day, int total);
+
+  /// On the card of an event that is on, when it lasts one day
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get event_status_ongoing;
+
+  /// On an event card: how many days until it starts, 2 or more
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {In 1 day}\nother {In {count} days}\n}'**
+  String event_status_in_days(int count);
+
+  /// On the card of an event that starts tomorrow
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get event_status_tomorrow;
+
+  /// On the card of an event that starts today
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Starts in 1 hour}\nother {Starts in {count} hours}\n}'**
+  String event_status_in_hours(int count);
+
+  /// On the card of an event that starts within the hour
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Starts in 1 minute}\nother {Starts in {count} minutes}\n}'**
+  String event_status_in_minutes(int count);
+
+  /// On the card of an event that ended today
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 hour ago}\nother {Ended {count} hours ago}\n}'**
+  String event_status_ended_hours(int count);
+
+  /// On the card of an event that ended, and under its recording: how many times YouTube says it was played. {formatted} is the number, shortened, such as 1.2K
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {1 play}\nother {{formatted} plays}\n}'**
+  String event_plays(int count, String formatted);
+
+  /// On the card of an event that ended less than an hour ago
+  ///
+  /// In en, this message translates to:
+  /// **'Ended just now'**
+  String get event_status_ended_just_now;
+
+  /// On the card of an event that ended days ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 day ago}\nother {Ended {count} days ago}\n}'**
+  String event_status_ended_days(int count);
+
+  /// On the card of an event that ended weeks ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 week ago}\nother {Ended {count} weeks ago}\n}'**
+  String event_status_ended_weeks(int count);
+
+  /// On the card of an event that ended months ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 month ago}\nother {Ended {count} months ago}\n}'**
+  String event_status_ended_months(int count);
+
+  /// On the card of an event that ended years ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 year ago}\nother {Ended {count} years ago}\n}'**
+  String event_status_ended_years(int count);
+
+  /// Tooltip and screen-reader label of the (i) button inside an event
+  ///
+  /// In en, this message translates to:
+  /// **'About this event'**
+  String get event_info_button;
+
+  /// Row label in an event's About: its dates and hours
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get event_info_when;
+
+  /// Row label in an event's About: its place
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get event_info_where;
+
+  /// After an event's hours, when they are shown in the reader's own time zone
+  ///
+  /// In en, this message translates to:
+  /// **'your time'**
+  String get event_info_your_time;
+
+  /// Row in an event's About
+  ///
+  /// In en, this message translates to:
+  /// **'Share event'**
+  String get event_info_share;
+
+  /// Above the Join button at the bottom of an event the person has not joined
+  ///
+  /// In en, this message translates to:
+  /// **'Join to keep this event on your Home and be counted as a participant.'**
+  String get event_join_hint;
 }
 
 class _AppLocalizationsDelegate

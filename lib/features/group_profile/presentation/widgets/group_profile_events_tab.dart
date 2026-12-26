@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/core/widgets/cached_network_image_widget.dart';
 import 'package:flutter_pecha/core/widgets/dashed_rounded_border_painter.dart';
 import 'package:flutter_pecha/core/widgets/error_state_widget.dart';
-import 'package:flutter_pecha/features/connect/presentation/widgets/connect_feed_card_layout.dart';
+import 'package:flutter_pecha/core/widgets/minute_builder.dart';
+import 'package:flutter_pecha/core/widgets/screen_cache_builder.dart';
+import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event_cms_item.dart';
+import 'package:flutter_pecha/features/group_profile/domain/entities/group_events_page.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_event_composer_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/providers/group_more_events_provider.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_sections.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_draft_menu_sheet.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_profile_nested_tab_scroll_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_profile_tab_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_pecha/core/widgets/screen_cache_builder.dart';
-import 'package:flutter_pecha/features/group_profile/domain/entities/group_events_page.dart';
-import 'package:flutter_pecha/core/config/router/app_routes.dart';
 
 class GroupProfileEventsTab extends ConsumerWidget {
   final String groupId;
@@ -45,6 +47,9 @@ class GroupProfileEventsTab extends ConsumerWidget {
     this.lineHeight,
   });
 
+  /// How far from the end older events start to load.
+  static const _loadMoreThreshold = 200.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (canCreate) return _buildAdminList(context, ref);
@@ -58,17 +63,18 @@ class GroupProfileEventsTab extends ConsumerWidget {
         variant: GroupProfileTabSkeletonVariant.event,
       ),
       onRetry: () => ref.invalidate(groupEventsProvider(groupId)),
-      error: (error, onRetry) => GroupProfileNestedTabScrollView.centered(
-        pageStorageKey: pageStorageKey,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          child: ErrorStateWidget(
-            error: error,
-            customMessage: context.l10n.group_events_load_error,
-            onRetry: onRetry,
+      error:
+          (error, onRetry) => GroupProfileNestedTabScrollView.centered(
+            pageStorageKey: pageStorageKey,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: ErrorStateWidget(
+                error: error,
+                customMessage: context.l10n.group_events_load_error,
+                onRetry: onRetry,
+              ),
+            ),
           ),
-        ),
-      ),
       data: (page) {
         if (page.events.isEmpty) {
           return GroupProfileNestedTabScrollView.centered(
@@ -82,43 +88,135 @@ class GroupProfileEventsTab extends ConsumerWidget {
           );
         }
 
-        return GroupProfileNestedTabScrollView(
-          pageStorageKey: pageStorageKey,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 32),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final event = page.events[index];
-                  final isLast = index == page.events.length - 1;
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      bottom: isLast ? 0 : ConnectFeedCardLayout.listItemGap,
-                    ),
-                    child: GroupEventListTile(
-                      event: event,
-                      showGroup: event.groupId != groupId,
-                      isDark: isDark,
-                      lineHeight: lineHeight,
-                      onContinue: () => enterGroupEvent(
-                        context,
-                        event.id,
-                        source: 'group_page',
-                      ),
-                      onTap: () => context.push(
-                        AppRoutes.groupEventPath(
-                          event.id,
-                          source: 'group_page',
-                        ),
-                      ),
-                    ),
-                  );
-                }, childCount: page.events.length),
+        final more = ref.watch(groupMoreEventsProvider(groupId));
+        final notifier = ref.read(groupMoreEventsProvider(groupId).notifier);
+
+        return NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification.metrics.pixels >=
+                notification.metrics.maxScrollExtent - _loadMoreThreshold) {
+              notifier.loadMore();
+            }
+            return false;
+          },
+          child: GroupProfileNestedTabScrollView(
+            pageStorageKey: pageStorageKey,
+            slivers: [
+              _EventSections(
+                events: [...page.events, ...more.events],
+                groupId: groupId,
               ),
-            ),
-          ],
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 32),
+                  child: _MoreEvents(state: more, onRetry: notifier.retry),
+                ),
+              ),
+            ],
+          ),
         );
       },
+    );
+  }
+}
+
+/// A space's events under Ongoing, Upcoming and Ended. An event moves to the
+/// next one by itself as its time comes.
+class _EventSections extends StatelessWidget {
+  const _EventSections({required this.events, required this.groupId});
+
+  final List<GroupEvent> events;
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context) {
+    return MinuteBuilder(
+      builder: (context, now) {
+        final rows = [
+          for (final section in groupEventSections(events, now)) ...[
+            (heading: section.phase, event: null, isFirst: false),
+            for (final (index, event) in section.events.indexed)
+              (heading: null, event: event, isFirst: index == 0),
+          ],
+        ];
+        return SliverList.builder(
+          itemCount: rows.length,
+          itemBuilder: (context, index) {
+            final (:heading, :event, :isFirst) = rows[index];
+            if (heading != null) return _SectionHeading(phase: heading);
+            return Padding(
+              key: ValueKey(event!.id),
+              padding: EdgeInsets.only(top: isFirst ? 0 : 8),
+              child: GroupEventListTile(
+                event: event,
+                showGroup: event.groupId != groupId,
+                onTap:
+                    () => context.push(
+                      AppRoutes.groupEventPath(event.id, source: 'group_page'),
+                    ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.phase});
+
+  final GroupEventPhase phase;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+      child: Semantics(
+        header: true,
+        child: Text(
+          switch (phase) {
+            GroupEventPhase.ongoing => l10n.events_section_ongoing,
+            GroupEventPhase.upcoming => l10n.events_section_upcoming,
+            GroupEventPhase.ended => l10n.connect_ended,
+          },
+          strutStyle: context.tibetanStrutStyle(16, compact: true),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}
+
+/// Under the list: a spinner while older events load, or Retry when they
+/// did not.
+class _MoreEvents extends StatelessWidget {
+  const _MoreEvents({required this.state, required this.onRetry});
+
+  final GroupMoreEventsState state;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!state.isLoading && !state.hasFailed) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Center(
+        child:
+            state.isLoading
+                ? const CircularProgressIndicator()
+                : TextButton(
+                  onPressed: onRetry,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  child: Text(
+                    context.l10n.retry,
+                    strutStyle: context.tibetanStrutStyle(14, compact: true),
+                  ),
+                ),
+      ),
     );
   }
 }
@@ -130,21 +228,23 @@ extension on GroupProfileEventsTab {
 
     return itemsAsync.when(
       skipLoadingOnReload: true,
-      loading: () => GroupProfileTabSkeleton(
-        pageStorageKey: pageStorageKey,
-        variant: GroupProfileTabSkeletonVariant.event,
-      ),
-      error: (error, _) => GroupProfileNestedTabScrollView.centered(
-        pageStorageKey: pageStorageKey,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          child: ErrorStateWidget(
-            error: error,
-            customMessage: l10n.group_events_load_error,
-            onRetry: () => ref.invalidate(groupCmsEventsProvider(groupId)),
+      loading:
+          () => GroupProfileTabSkeleton(
+            pageStorageKey: pageStorageKey,
+            variant: GroupProfileTabSkeletonVariant.event,
           ),
-        ),
-      ),
+      error:
+          (error, _) => GroupProfileNestedTabScrollView.centered(
+            pageStorageKey: pageStorageKey,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: ErrorStateWidget(
+                error: error,
+                customMessage: l10n.group_events_load_error,
+                onRetry: () => ref.invalidate(groupCmsEventsProvider(groupId)),
+              ),
+            ),
+          ),
       data: (items) {
         final drafts = items.where((item) => item.isDraft).toList();
         final live = items.where((item) => !item.isDraft).toList();
@@ -176,9 +276,10 @@ extension on GroupProfileEventsTab {
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.8,
-                            color: isDark
-                                ? AppColors.textTertiaryDark
-                                : AppColors.textSecondary,
+                            color:
+                                isDark
+                                    ? AppColors.textTertiaryDark
+                                    : AppColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -196,36 +297,10 @@ extension on GroupProfileEventsTab {
                     ),
                   ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final event = live[index].event;
-                      final isLast = index == live.length - 1;
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          bottom: isLast
-                              ? 0
-                              : ConnectFeedCardLayout.listItemGap,
-                        ),
-                        child: GroupEventListTile(
-                          event: event,
-                          showGroup: false,
-                          isDark: isDark,
-                          lineHeight: lineHeight,
-                          onContinue: () => enterGroupEvent(
-                            context,
-                            event.id,
-                            source: 'group_page',
-                          ),
-                          onTap: () => context.push(
-                            AppRoutes.groupEventPath(
-                              event.id,
-                              source: 'group_page',
-                            ),
-                          ),
-                        ),
-                      );
-                    }, childCount: live.length),
+                  padding: const EdgeInsets.only(bottom: 96),
+                  sliver: _EventSections(
+                    events: [for (final item in live) item.event],
+                    groupId: groupId,
                   ),
                 ),
               ],
@@ -272,12 +347,12 @@ class _DraftCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final event = item.event;
-    final title = event.title.trim().isNotEmpty
-        ? event.title.trim()
-        : l10n.group_event_draft_untitled;
-    final secondaryColor = isDark
-        ? AppColors.textTertiaryDark
-        : AppColors.textSecondary;
+    final title =
+        event.title.trim().isNotEmpty
+            ? event.title.trim()
+            : l10n.group_event_draft_untitled;
+    final secondaryColor =
+        isDark ? AppColors.textTertiaryDark : AppColors.textSecondary;
     final imageUrl = event.image?.displayUrl;
 
     return CustomPaint(
@@ -300,24 +375,27 @@ class _DraftCard extends StatelessWidget {
                   child: SizedBox(
                     width: 64,
                     height: 64,
-                    child: imageUrl == null || imageUrl.isEmpty
-                        ? ColoredBox(
-                            color: isDark
-                                ? AppColors.surfaceVariantDark
-                                : AppColors.grey100,
-                            child: Icon(
-                              AppAssets.image,
-                              color: isDark
-                                  ? AppColors.grey500
-                                  : AppColors.grey600,
+                    child:
+                        imageUrl == null || imageUrl.isEmpty
+                            ? ColoredBox(
+                              color:
+                                  isDark
+                                      ? AppColors.surfaceVariantDark
+                                      : AppColors.grey100,
+                              child: Icon(
+                                AppAssets.image,
+                                color:
+                                    isDark
+                                        ? AppColors.grey500
+                                        : AppColors.grey600,
+                              ),
+                            )
+                            : CachedNetworkImageWidget(
+                              imageUrl: imageUrl,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
                             ),
-                          )
-                        : CachedNetworkImageWidget(
-                            imageUrl: imageUrl,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                          ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -372,12 +450,10 @@ class _EmptyEvents extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final titleColor = isDark
-        ? AppColors.textPrimaryDark
-        : AppColors.textPrimary;
-    final secondaryColor = isDark
-        ? AppColors.textTertiaryDark
-        : AppColors.textSecondary;
+    final titleColor =
+        isDark ? AppColors.textPrimaryDark : AppColors.textPrimary;
+    final secondaryColor =
+        isDark ? AppColors.textTertiaryDark : AppColors.textSecondary;
 
     return Center(
       child: Padding(
@@ -410,12 +486,10 @@ class _EmptyEvents extends StatelessWidget {
               ElevatedButton(
                 onPressed: onCreateEvent,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark
-                      ? AppColors.surfaceWhite
-                      : AppColors.textPrimary,
-                  foregroundColor: isDark
-                      ? AppColors.textPrimary
-                      : AppColors.surfaceWhite,
+                  backgroundColor:
+                      isDark ? AppColors.surfaceWhite : AppColors.textPrimary,
+                  foregroundColor:
+                      isDark ? AppColors.textPrimary : AppColors.surfaceWhite,
                   minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   shape: const StadiumBorder(),
