@@ -1,15 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/analytics/analytics_service.dart';
+import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_notifier.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
+import 'package:flutter_pecha/features/auth/presentation/providers/auth_notifier.dart';
+import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
+import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
+import 'package:flutter_pecha/features/connect/domain/entities/connect_feed_item.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_events_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_space_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_event_card.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_profile.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/home_feed_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/home_poems_preview_provider.dart';
+import 'package:flutter_pecha/features/home/presentation/widgets/home_feed_sliver.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_my_events_section.dart';
+import 'package:flutter_pecha/features/poems/domain/entities/poem.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -51,6 +62,34 @@ class _Events extends ConnectEventsNotifier {
   }
 
   void fail() => state = state.copyWith(error: 'offline');
+}
+
+class _Feed extends StateNotifier<HomeFeedState> implements HomeFeedNotifier {
+  _Feed(List<GroupEvent> events)
+    : super(
+        HomeFeedState(
+          items: [
+            for (final event in events)
+              ConnectFeedItem(
+                type: ConnectFeedItemType.event,
+                groupId: event.groupId,
+                groupName: 'Space',
+                event: event,
+              ),
+          ],
+          hasLoaded: true,
+        ),
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _SignedOut extends StateNotifier<AuthState> implements AuthNotifier {
+  _SignedOut() : super(const AuthState(isLoggedIn: false));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Analytics extends Fake implements AnalyticsService {}
@@ -95,8 +134,10 @@ void main() {
     bool hasMore = false,
     List<GroupEvent> nextPage = const [],
     List<String> joinedSpaces = const [],
+    // What "From the community" under the section holds.
+    List<GroupEvent>? feed,
   }) async {
-    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.physicalSize = const Size(390, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     loads = [];
@@ -128,6 +169,13 @@ void main() {
                         ),
               )..nextPage = nextPage,
         ),
+        authProvider.overrideWith((ref) => _SignedOut()),
+        homeFeedProvider.overrideWith((ref) => _Feed(feed ?? const [])),
+        homePoemsPreviewProvider.overrideWith(
+          () => AutoDisposeScreenCacheNotifier(
+            (_, _) => Completer<List<Poem>>().future,
+          ),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -136,8 +184,13 @@ void main() {
         GoRoute(
           path: '/',
           builder:
-              (_, _) => const Scaffold(
-                body: SingleChildScrollView(child: HomeMyEventsSection()),
+              (_, _) => Scaffold(
+                body: CustomScrollView(
+                  slivers: [
+                    const SliverToBoxAdapter(child: HomeMyEventsSection()),
+                    if (feed != null) const HomeFeedSliver(),
+                  ],
+                ),
               ),
         ),
         GoRoute(
@@ -224,6 +277,34 @@ void main() {
     container.read(_live.notifier).state = const [];
     await tester.pump();
     expect(cards(tester), ['live', 'on']);
+  });
+
+  testWidgets('the community feed leaves out the events listed above it', (
+    tester,
+  ) async {
+    final mine = [
+      for (var i = 0; i < 3; i++) _event('on$i', i - 5, 3),
+      _event('up', 1, 9),
+    ];
+    final live = _event('live', -1, 3);
+    final other = _event('other', 1, 9, space: 'other');
+    await pump(tester, events: mine, feed: [live, ...mine, other]);
+    List<String> inFeed() => [
+      for (final card in tester.widgetList<ConnectEventCard>(
+        find.descendant(
+          of: find.byType(HomeFeedSliver),
+          matching: find.byType(ConnectEventCard),
+        ),
+      ))
+        card.event.id,
+    ];
+
+    // The third ongoing one is only behind "See all", so it stays.
+    expect(inFeed(), ['live', 'on2', 'other']);
+
+    container.read(_live.notifier).state = [live];
+    await tester.pump();
+    expect(inFeed(), ['on2', 'other']);
   });
 
   testWidgets('own events come first in their group', (tester) async {

@@ -580,13 +580,6 @@ class _EventRoomState extends ConsumerState<EventRoom>
       .valueOrNull
       ?.fold((_) => null, (event) => event);
 
-  /// Languages streaming now, for the dots in the language menu.
-  Set<String> _liveLanguages() => GroupEventLiveUtils.menuLiveLanguages(
-    _eventInAllLanguages(),
-    DateTime.now(),
-    _liveStreams.keys,
-  );
-
   /// Under the video of an event that is over: "Ended 7 weeks ago · 340
   /// plays", the plays being those of the video on screen.
   String _endedLabel(GroupEvent event, EventReplay? replay) {
@@ -1048,7 +1041,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
                           child:
                               _textLoading
                                   ? const SizedBox(height: _tabsHeight)
-                                  : _buildTabs(event, tabs, tab),
+                                  : _buildTabs(event, tabs, tab, mode: mode),
                         ),
                       Expanded(
                         child: _buildBody(
@@ -1114,7 +1107,6 @@ class _EventRoomState extends ConsumerState<EventRoom>
                 child: GroupEventLanguageDropdown(
                   language: languages.selected,
                   languages: languages.available,
-                  liveLanguages: _liveLanguages(),
                   onChanged: languages.onChanged,
                 ),
               ),
@@ -1219,8 +1211,9 @@ class _EventRoomState extends ConsumerState<EventRoom>
   Widget _buildTabs(
     GroupEvent? event,
     List<EventRoomTab> tabs,
-    EventRoomTab? selected,
-  ) {
+    EventRoomTab? selected, {
+    required GroupEventMode mode,
+  }) {
     final l10n = context.l10n;
     // Adding or deleting a request moves the room's live count; the event's
     // own is only where it starts.
@@ -1234,7 +1227,10 @@ class _EventRoomState extends ConsumerState<EventRoom>
                 event?.prayerRequestCount ??
                 0
             : 0;
+    // Only the text mode follows the recitation; under the video or the sound
+    // the text stays where the reader left it.
     final live =
+        mode == GroupEventMode.text &&
         tabs.contains(EventRoomTab.text) &&
         ref.watch(
           recitationLiveProvider(widget.eventId).select((s) => s.hasPosition),

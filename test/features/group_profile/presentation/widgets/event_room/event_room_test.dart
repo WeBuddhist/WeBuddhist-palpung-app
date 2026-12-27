@@ -624,6 +624,33 @@ void main() {
     expect(room.live.state.isOff, isTrue);
   });
 
+  testWidgets('the live dot is on the text only in the text mode', (
+    tester,
+  ) async {
+    final room = await _pump(tester, online: true, event: _event());
+    final dot = find.descendant(
+      of: find.byType(EventRoomTabPill),
+      matching: find.byType(LiveDot),
+    );
+    room.live.at('t1');
+    await _settle(tester);
+    expect(_tab('Text'), findsOneWidget);
+    expect(dot, findsNothing);
+
+    await tester.tap(_tab('Text'));
+    await _settle(tester);
+    expect(dot, findsNothing);
+
+    await tester.tap(find.byIcon(AppAssets.headphones));
+    await _settle(tester);
+    expect(dot, findsNothing);
+
+    await tester.tap(find.byIcon(AppAssets.bookOpenText));
+    room.live.at('t1');
+    await _settle(tester);
+    expect(dot, findsOneWidget);
+  });
+
   // What the switch is drawn with, picked one first.
   (Color?, Color?) picked(WidgetTester tester) {
     final icon = switch (_switch(tester).mode) {
