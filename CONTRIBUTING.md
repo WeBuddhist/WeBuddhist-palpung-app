@@ -23,11 +23,14 @@ its entry file (always `--flavor prod`):
 | testing | `lib/main_staging.dart` | merge to `main` → TestFlight + Play internal |
 | prod | `lib/main_prod.dart` | push a `vX.Y.Z` tag → App Store + Play production |
 
-1. Merge to **`develop`**: tests only, no app build.
+1. Open a pull request to **`develop`**: CI runs the tests and checks that the
+   web app builds. Merging it builds nothing.
 2. Merge `develop` into **`main`**: CI bumps the version (commits it to `main`),
    builds against the **testing** server and uploads to TestFlight and the Play
-   internal track. Several merges before a release keep the same pending
-   version; it only goes up when a bigger change lands.
+   internal track. It also updates the two web sites, preview.webuddhist.com
+   (testing server) and prod-preview.webuddhist.com (prod server). Several
+   merges before a release keep the same pending version; it only goes up when a
+   bigger change lands.
 3. When testing passes, tag **the commit CI built**. The run summary of the
    testing build prints the exact commands:
 

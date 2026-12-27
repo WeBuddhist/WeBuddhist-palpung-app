@@ -2,8 +2,8 @@
 
 ## Overview
 
-People sign in with **Firebase Authentication** (Google, Apple or phone).
-Firebase only proves who they are: the app exchanges the Firebase **ID token**
+People sign in with **Firebase Authentication** (Google, Apple or phone), or
+with an [email and password](#email-and-password). Firebase only proves who they are: the app exchanges the Firebase **ID token**
 with the backend for the backend's own **access and refresh tokens**, and
 those are the session from then on. The access token is the API bearer.
 
@@ -51,7 +51,7 @@ All of `data/session/` sits behind `AuthService`; nothing else imports it.
    - **Google:** `google_sign_in` → Google ID token →
      `FirebaseAuth.signInWithCredential`.
    - **Apple:** `FirebaseAuth.signInWithProvider(AppleAuthProvider)` — the
-     native sheet on iOS. The button is only shown on iOS.
+     native sheet on iOS. The button is only shown on iOS and on the web.
    - **Phone:** `FirebaseAuth.verifyPhoneNumber` sends an SMS; the code is
      turned into a credential and signed in. Android can verify some numbers
      without a code, which completes the sign-in from the number step, and
@@ -78,6 +78,17 @@ bumps it, and an exchange that answers under an older value is dropped
 instead of being stored. The phone screen also refuses to close while a code
 is being sent or checked.
 
+### Email and password
+
+Email sign-in does not use Firebase. `EmailLoginScreen` signs in, makes an
+account or asks for a new password, and `AuthTokenApi` calls the backend
+directly; the answer holds the same access and refresh tokens. The sign-in
+method is stored as `email`.
+
+A guest who signs in this way does **not** take their data along: the
+backend's email calls take no `guest_token`. What the phone still holds for
+the guest is sent to the guest account first, and the device key is kept.
+
 ### Where the person is while signing in
 
 Every "Continue with …" button (login page, login drawer, guest Me tab)
@@ -89,8 +100,8 @@ starts through `startSignIn`.
   would replace the screen the person is on. So a guest who signs in from a
   prompt carries on where they were, and one who cancels or fails stays put
   and sees why (`AuthState.loginError`).
-- **Phone** opens `PhoneLoginScreen` over wherever it started, and closes
-  itself once signed in.
+- **Phone** and **email** open their own screen (`PhoneLoginScreen`,
+  `EmailLoginScreen`) over wherever it started, and close it once signed in.
 
 A new account still goes to onboarding: the route guard sends it there when
 auth state turns signed in with onboarding not done.
