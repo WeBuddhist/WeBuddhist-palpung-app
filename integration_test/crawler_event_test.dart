@@ -81,6 +81,38 @@ List<String> _blockPrayers(ProviderContainer container) {
   return blocked;
 }
 
+/// Counts the finished chants the server has not answered yet.
+///
+/// Tapping ✓ at the end of a chant closes the event, but only once the server
+/// has recorded it. On a slow server that is seconds after the crawler's own
+/// wait, so the event would close under its next tap.
+int Function() _countFinishing(ProviderContainer container) {
+  var finishing = 0;
+  bool finishes(RequestOptions options) =>
+      options.method == 'POST' && options.path.endsWith('/complete');
+  container
+      .read(dioProvider)
+      .interceptors
+      .insert(
+        0,
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (finishes(options)) finishing++;
+            handler.next(options);
+          },
+          onResponse: (response, handler) {
+            if (finishes(response.requestOptions)) finishing--;
+            handler.next(response);
+          },
+          onError: (error, handler) {
+            if (finishes(error.requestOptions)) finishing--;
+            handler.next(error);
+          },
+        ),
+      );
+  return () => finishing;
+}
+
 Future<GroupEvent?> _readEvent(ProviderContainer container, String id) async =>
     (await container
         .read(groupProfileRepositoryProvider)
@@ -166,6 +198,7 @@ void main() {
     final container = await launchApp(tester);
     final router = container.read(appRouterProvider);
     final blocked = _blockPrayers(container);
+    final finishing = _countFinishing(container);
     // Before onboarding, while every event is listed.
     await waitFor(tester, onboardingStart, timeout: 30, reason: 'onboarding');
     final event = await _pickEvent(container);
@@ -286,6 +319,16 @@ void main() {
       }
     }
 
+    // Lets the server answer a finished chant, on which the event closes.
+    Future<void> waitForFinishing() async {
+      if (finishing() == 0) return;
+      final end = DateTime.now().add(const Duration(seconds: 30));
+      while (finishing() > 0 && DateTime.now().isBefore(end)) {
+        await wait(tester, 0.2);
+      }
+      await wait(tester, 1);
+    }
+
     // The event on top, in [mode] and on [tab]: a tap that left it, opened a
     // day's task or a verse, or scrolled its bar away, is undone.
     Future<void> openRoom({GroupEventMode? mode, String? tab}) async {
@@ -351,6 +394,7 @@ void main() {
           tab == null ? 'Event ${mode.name}' : 'Event ${mode.name}: $tab',
           skip: roomSkips,
           restore: open,
+          afterTap: waitForFinishing,
           maxTaps: 18,
         );
       }
