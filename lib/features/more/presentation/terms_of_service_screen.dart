@@ -15,7 +15,8 @@ class TermsOfServiceScreen extends StatefulWidget {
 }
 
 class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
-  late final WebViewController controller;
+  // Not final: Retry makes a new one.
+  late WebViewController controller;
   bool isLoading = true;
   bool hasError = false;
   String? errorMessage;
