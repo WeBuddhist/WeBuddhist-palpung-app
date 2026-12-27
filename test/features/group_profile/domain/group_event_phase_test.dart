@@ -1,8 +1,12 @@
 import 'package:flutter_pecha/features/group_profile/data/models/group_event_model.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
 
 void main() {
+  // Without it the daily hours are read in the computer's own time zone.
+  setUpAll(tz_data.initializeTimeZones);
+
   final now = DateTime.utc(2026, 12, 26, 4, 30);
 
   GroupEvent event({

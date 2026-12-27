@@ -1067,7 +1067,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String connect_event_participants_attending(int count) {
-    return '$count participants';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1938,7 +1944,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String me_best_streak(int count) {
-    return 'Longest streak: $count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Longest streak: $count days',
+      one: 'Longest streak: 1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1973,7 +1985,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String me_streak_days_count(int count) {
-    return '$count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2681,7 +2699,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String group_accumulator_participants(int count) {
-    return '$count participants';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+    );
+    return '$_temp0';
   }
 
   @override

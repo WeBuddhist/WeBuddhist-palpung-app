@@ -312,8 +312,8 @@ void main() {
         width: 320,
         textScale: 3,
       );
-      await tester.ensureVisible(find.text('1 participants'));
-      await openTab(tester, '1 participants');
+      await tester.ensureVisible(find.text('1 participant'));
+      await openTab(tester, '1 participant');
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.text('Person 1')).width, greaterThan(70));
     });
@@ -361,7 +361,7 @@ void main() {
       await tester.tap(retry);
       await settleInfo(tester);
       expect(find.text('Person 1'), findsOneWidget);
-      expect(find.text('1 participants'), findsOneWidget);
+      expect(find.text('1 participant'), findsOneWidget);
     });
 
     testWidgets('whose next page fails keep the first, and can go on', (
@@ -401,7 +401,7 @@ void main() {
         auth: const AuthState(isLoggedIn: false),
         repository: FakeEventRepository(people: [person(1)]),
       );
-      await openTab(tester, '1 participants');
+      await openTab(tester, '1 participant');
       expect(find.text('Person 1'), findsOneWidget);
     });
   });
