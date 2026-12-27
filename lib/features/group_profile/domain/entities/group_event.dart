@@ -15,6 +15,10 @@ class GroupEventLink {
   /// does not allow it to be added up, or joined with our own counts.
   final int? viewCount;
 
+  /// Whether this video was streaming live when the server answered; null
+  /// when it does not say.
+  final bool? liveNow;
+
   const GroupEventLink({
     required this.id,
     required this.type,
@@ -23,6 +27,7 @@ class GroupEventLink {
     this.language,
     this.displayOrder = 0,
     this.viewCount,
+    this.liveNow,
   });
 }
 

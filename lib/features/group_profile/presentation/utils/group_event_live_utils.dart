@@ -74,6 +74,11 @@ abstract final class GroupEventLiveUtils {
   static bool isLiveLabel(String? label) =>
       label != null && _liveWord.hasMatch(label);
 
+  /// Whether [link] is streaming: what the server says, else its label. A
+  /// label is the video's title, and most titles do not say "live".
+  static bool isLiveLink(GroupEventLink link) =>
+      link.liveNow ?? isLiveLabel(link.label);
+
   /// How long past its start an event is still treated as on when it has no
   /// end of its own. One occurrence of a recurring event is bounded the same
   /// way.
@@ -114,16 +119,20 @@ abstract final class GroupEventLiveUtils {
   }
 
   /// Languages whose stream is live at [now], from [event] as fetched in
-  /// every language: those whose newest link is labelled live. None once
-  /// the event is over, when the labels may still say live.
+  /// every language: those whose newest link is ([isLiveLink]). Once the
+  /// event is over only what the server says counts: a stream can run over,
+  /// and a label may still say live.
   static Set<String> liveLanguages(GroupEvent event, DateTime now) {
-    if (hasEnded(event, now)) return const {};
-    return _liveLabeledLanguages(event);
+    final ended = hasEnded(event, now);
+    return _languagesWhereNewest(
+      event,
+      (link) => ended ? link.liveNow ?? false : isLiveLink(link),
+    );
   }
 
   /// The language menu's live dots: [liveLanguages], and those of
   /// [seenLive] (streams that played live on this visit, which can run past
-  /// the event's end) whose newest link still says live. A language whose
+  /// the event's end) whose newest link is still live. A language whose
   /// newest link is a recording gets none, even while it plays. Without the
   /// [event] yet, [seenLive] as they are.
   static Set<String> menuLiveLanguages(
@@ -132,17 +141,19 @@ abstract final class GroupEventLiveUtils {
     Iterable<String> seenLive,
   ) {
     if (event == null) return seenLive.toSet();
-    final labeled = _liveLabeledLanguages(event);
+    final live = _languagesWhereNewest(event, isLiveLink);
     return {
       for (final code in seenLive)
-        if (labeled.contains(code.trim().toLowerCase())) code,
+        if (live.contains(code.trim().toLowerCase())) code,
       ...liveLanguages(event, now),
     };
   }
 
-  /// Languages whose newest playable link is labelled live, the event's
-  /// dates aside.
-  static Set<String> _liveLabeledLanguages(GroupEvent event) {
+  /// Languages whose newest playable link passes [test].
+  static Set<String> _languagesWhereNewest(
+    GroupEvent event,
+    bool Function(GroupEventLink link) test,
+  ) {
     final newest = <String, GroupEventLink>{};
     for (final link in event.youtube) {
       final code = link.language?.trim().toLowerCase() ?? '';
@@ -154,7 +165,7 @@ abstract final class GroupEventLiveUtils {
     }
     return {
       for (final MapEntry(key: code, value: link) in newest.entries)
-        if (isLiveLabel(link.label)) code,
+        if (test(link)) code,
     };
   }
 

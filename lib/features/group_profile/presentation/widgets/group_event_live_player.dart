@@ -168,14 +168,13 @@ class _GroupEventLiveHeaderState extends ConsumerState<GroupEventLiveHeader> {
   }
 
   GroupEventLiveStream? _resolve(GroupEvent event) {
+    final link = GroupEventLiveUtils.streamLinkOf(event);
     final videoId = GroupEventLiveUtils.videoIdOf(event);
-    if (videoId == null) return null;
+    if (link == null || videoId == null) return null;
     final title = event.title.trim();
     return GroupEventLiveStream(
       videoId: videoId,
-      isLive: GroupEventLiveUtils.isLiveLabel(
-        GroupEventLiveUtils.streamLinkOf(event)?.label,
-      ),
+      isLive: GroupEventLiveUtils.isLiveLink(link),
       subtitle: title.isNotEmpty ? title : widget.fallbackTitle,
     );
   }

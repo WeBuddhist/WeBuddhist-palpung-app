@@ -153,6 +153,21 @@ void main() {
       ]);
     });
 
+    test('reads whether each is live, and tells no from not said', () {
+      final event =
+          GroupEventModel.fromJson({
+            'id': 'e1',
+            'group_id': 'g1',
+            'youtube': [
+              {'id': 'y1', 'url': 'https://youtu.be/a', 'live_now': true},
+              {'id': 'y2', 'url': 'https://youtu.be/b', 'live_now': false},
+              {'id': 'y3', 'url': 'https://youtu.be/c'},
+            ],
+          }).toEntity();
+
+      expect(event.youtube.map((link) => link.liveNow), [true, false, null]);
+    });
+
     test('defaults to no youtube links', () {
       final event =
           GroupEventModel.fromJson({'id': 'e1', 'group_id': 'g1'}).toEntity();
