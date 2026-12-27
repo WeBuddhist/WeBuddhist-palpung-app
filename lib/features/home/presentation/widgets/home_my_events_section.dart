@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_events_providers.dart';
-import 'package:flutter_pecha/features/connect/presentation/providers/connect_space_providers.dart';
-import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_event_card.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/home/domain/utils/home_event_groups.dart';
-import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/home_event_groups_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,17 +17,12 @@ import 'package:go_router/go_router.dart';
 class HomeMyEventsSection extends ConsumerStatefulWidget {
   const HomeMyEventsSection({super.key});
 
-  /// How many events Home lists in a group before "See all".
-  static const shownCount = 2;
-
   @override
   ConsumerState<HomeMyEventsSection> createState() =>
       _HomeMyEventsSectionState();
 }
 
 class _HomeMyEventsSectionState extends ConsumerState<HomeMyEventsSection> {
-  static const _filter = ConnectEventFormatFilter.all;
-
   /// Home reads no further than this to find upcoming events.
   static const _maxRead = 100;
 
@@ -48,7 +41,7 @@ class _HomeMyEventsSectionState extends ConsumerState<HomeMyEventsSection> {
   /// The backend lists events by start, so the ongoing ones come first and
   /// can fill the first page: reads on until there are upcoming ones to show.
   bool _needsMore(ConnectEventsState state, HomeEventGroups groups) =>
-      groups.upcoming.length < HomeMyEventsSection.shownCount &&
+      groups.upcoming.length < homeEventsShownCount &&
       state.hasLoaded &&
       state.hasMore &&
       state.error == null &&
@@ -57,17 +50,9 @@ class _HomeMyEventsSectionState extends ConsumerState<HomeMyEventsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = myConnectEventsProvider(_filter);
+    final provider = myConnectEventsProvider(homeEventsFilter);
     final state = ref.watch(provider);
-    final liveNow = ref.watch(homeLiveNowProvider);
-    final joinedSpaces = ref.watch(joinedSpacesProvider).spaces;
-    final joinedSpaceIds = {for (final space in joinedSpaces) space.id};
-    final groups = HomeEventGroups.at(
-      state.events,
-      ref.watch(homeClockProvider),
-      liveIds: {for (final event in liveNow) event.id},
-      isOwn: (event) => isOwnEvent(event, joinedSpaceIds: joinedSpaceIds),
-    );
+    final groups = ref.watch(homeEventGroupsProvider);
     // The list is made again when the content language or the session
     // changes, and a new one only reads what was saved: each asks for its
     // events once. Watched itself, as a new one can start in the same state
@@ -100,7 +85,7 @@ class _HomeMyEventsSectionState extends ConsumerState<HomeMyEventsSection> {
   List<Widget> _group(String title, List<GroupEvent> events) => [
     if (events.isNotEmpty) _GroupHeading(title: title, onSeeAll: _seeAll),
     for (final (index, event)
-        in events.take(HomeMyEventsSection.shownCount).indexed) ...[
+        in events.take(homeEventsShownCount).indexed) ...[
       if (index > 0) const SizedBox(height: _betweenCards),
       ConnectEventCard(
         key: ValueKey(event.id),

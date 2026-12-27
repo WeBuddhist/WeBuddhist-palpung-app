@@ -1048,7 +1048,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
                           child:
                               _textLoading
                                   ? const SizedBox(height: _tabsHeight)
-                                  : _buildTabs(event, tabs, tab),
+                                  : _buildTabs(event, tabs, tab, mode: mode),
                         ),
                       Expanded(
                         child: _buildBody(
@@ -1219,8 +1219,9 @@ class _EventRoomState extends ConsumerState<EventRoom>
   Widget _buildTabs(
     GroupEvent? event,
     List<EventRoomTab> tabs,
-    EventRoomTab? selected,
-  ) {
+    EventRoomTab? selected, {
+    required GroupEventMode mode,
+  }) {
     final l10n = context.l10n;
     // Adding or deleting a request moves the room's live count; the event's
     // own is only where it starts.
@@ -1234,7 +1235,10 @@ class _EventRoomState extends ConsumerState<EventRoom>
                 event?.prayerRequestCount ??
                 0
             : 0;
+    // Only the text mode follows the recitation; under the video or the sound
+    // the text stays where the reader left it.
     final live =
+        mode == GroupEventMode.text &&
         tabs.contains(EventRoomTab.text) &&
         ref.watch(
           recitationLiveProvider(widget.eventId).select((s) => s.hasPosition),
