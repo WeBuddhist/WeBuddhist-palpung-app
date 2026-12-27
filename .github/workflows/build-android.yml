@@ -66,6 +66,24 @@ jobs:
       - name: 🐘 Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Those runners also have 8 GB of memory, and android/gradle.properties
+      # lets Gradle alone take 8 GB: the machine is shut down while R8 shrinks
+      # the app. The user's gradle.properties wins over the project's, so
+      # developers keep their setting. The swap takes the peaks.
+      - name: 🧠 Fit Gradle into the runner's memory
+        run: |
+          sudo fallocate -l 10G /swap-build
+          sudo chmod 600 /swap-build
+          sudo mkswap /swap-build
+          sudo swapon /swap-build
+          mkdir -p ~/.gradle
+          {
+            echo 'org.gradle.jvmargs=-Xmx5G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=512m'
+            echo 'kotlin.daemon.jvmargs=-Xmx2G'
+            echo 'org.gradle.workers.max=2'
+          } >> ~/.gradle/gradle.properties
+          free -h
+
       - name: 🐦 Set up Flutter
         uses: subosito/flutter-action@v2
         with:

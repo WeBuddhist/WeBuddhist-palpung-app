@@ -1,0 +1,17 @@
+name: Android build check (temporary)
+on:
+  push:
+    branches: [ claude/project-thread-jsna95 ]
+permissions:
+  contents: read
+jobs:
+  android:
+    uses: ./.github/workflows/build-android.yml
+    with:
+      server: prod
+      ref: ${{ github.sha }}
+      version_name: 2.62.0
+      build_number: '1'
+      play_track: internal
+      upload_to_store: false
+    secrets: inherit
