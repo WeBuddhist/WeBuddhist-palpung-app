@@ -118,57 +118,6 @@ abstract final class GroupEventLiveUtils {
     return playable.reduce((a, b) => b.displayOrder >= a.displayOrder ? b : a);
   }
 
-  /// Languages whose stream is live at [now], from [event] as fetched in
-  /// every language: those whose newest link is ([isLiveLink]). Once the
-  /// event is over only what the server says counts: a stream can run over,
-  /// and a label may still say live.
-  static Set<String> liveLanguages(GroupEvent event, DateTime now) {
-    final ended = hasEnded(event, now);
-    return _languagesWhereNewest(
-      event,
-      (link) => ended ? link.liveNow ?? false : isLiveLink(link),
-    );
-  }
-
-  /// The language menu's live dots: [liveLanguages], and those of
-  /// [seenLive] (streams that played live on this visit, which can run past
-  /// the event's end) whose newest link is still live. A language whose
-  /// newest link is a recording gets none, even while it plays. Without the
-  /// [event] yet, [seenLive] as they are.
-  static Set<String> menuLiveLanguages(
-    GroupEvent? event,
-    DateTime now,
-    Iterable<String> seenLive,
-  ) {
-    if (event == null) return seenLive.toSet();
-    final live = _languagesWhereNewest(event, isLiveLink);
-    return {
-      for (final code in seenLive)
-        if (live.contains(code.trim().toLowerCase())) code,
-      ...liveLanguages(event, now),
-    };
-  }
-
-  /// Languages whose newest playable link passes [test].
-  static Set<String> _languagesWhereNewest(
-    GroupEvent event,
-    bool Function(GroupEventLink link) test,
-  ) {
-    final newest = <String, GroupEventLink>{};
-    for (final link in event.youtube) {
-      final code = link.language?.trim().toLowerCase() ?? '';
-      if (code.isEmpty || _videoIdOfLink(link) == null) continue;
-      final current = newest[code];
-      if (current == null || link.displayOrder >= current.displayOrder) {
-        newest[code] = link;
-      }
-    }
-    return {
-      for (final MapEntry(key: code, value: link) in newest.entries)
-        if (test(link)) code,
-    };
-  }
-
   /// How often [videoId] was played, or null when the event does not say:
   /// it is not one of its videos, or YouTube gave no number.
   static int? viewCountOf(GroupEvent event, String videoId) =>

@@ -322,112 +322,19 @@ void main() {
     });
   });
 
-  group('GroupEventLiveUtils.liveLanguages', () {
-    GroupEventLink link(
-      String id,
-      String language,
-      int order,
-      String label, {
-      bool? liveNow,
-    }) => GroupEventLink(
-          id: id,
-          type: 'youtube',
-          url: 'https://youtu.be/${id.padRight(11, 'x')}',
-          label: label,
-          language: language,
-          displayOrder: order,
-          liveNow: liveNow,
-        );
-    final now = DateTime.utc(2026, 12, 6, 10);
-
-    test('a language counts when its newest link says live', () {
-      final event = GroupEvent(
-        id: 'e1',
-        groupId: 'g1',
-        youtube: [
-          link('a', 'en', 0, 'Day 1 recording'),
-          link('b', 'en', 1, 'Day 2 Live'),
-          link('c', 'BO', 2, 'Live'),
-          link('d', 'bo', 3, 'Day 2 recording'),
-          link('e', 'zh', 4, 'Delivered'),
-        ],
-      );
-      expect(GroupEventLiveUtils.liveLanguages(event, now), {'en'});
-    });
-
-    test('the server\'s word goes before the title', () {
-      // The titles of the 35th Sakya Monlam: all three streams were on.
-      GroupEvent monlam({required bool zh, DateTime? end}) => GroupEvent(
-        id: 'e1',
-        groupId: 'g1',
-        startDate: now.subtract(const Duration(days: 2)),
-        endDate: end ?? now.add(const Duration(days: 7)),
-        youtube: [
-          link('a', 'EN', 1, 'Sakya Monlam - English stream', liveNow: true),
-          link('b', 'BO', 2, 'Sakya Monlam - Tibetan live', liveNow: true),
-          link('c', 'ZH', 3, 'Sakya Monlam - Chinese', liveNow: zh),
-        ],
-      );
-      Set<String> live(GroupEvent event) =>
-          GroupEventLiveUtils.liveLanguages(event, now);
-      expect(live(monlam(zh: true)), {'en', 'bo', 'zh'});
-      expect(live(monlam(zh: false)), {'en', 'bo'});
-      // Running over its end.
-      final over = now.subtract(const Duration(minutes: 5));
-      expect(live(monlam(zh: true, end: over)), {'en', 'bo', 'zh'});
-
-      final stopped = GroupEvent(
-        id: 'e1',
-        groupId: 'g1',
-        youtube: [link('a', 'en', 0, 'Day 1 Live', liveNow: false)],
-      );
-      expect(live(stopped), isEmpty);
-      expect(
-        GroupEventLiveUtils.menuLiveLanguages(stopped, now, ['en']),
-        isEmpty,
-      );
-    });
-
-    test('none once the event is over', () {
-      final event = GroupEvent(
-        id: 'e1',
-        groupId: 'g1',
-        startDate: now.subtract(const Duration(days: 2)),
-        endDate: now.subtract(const Duration(days: 1)),
-        youtube: [link('a', 'en', 0, 'Live')],
-      );
-      expect(GroupEventLiveUtils.liveLanguages(event, now), isEmpty);
-    });
-
-    test('the menu dots no language whose newest link is a recording', () {
-      final event = GroupEvent(
-        id: 'e1',
-        groupId: 'g1',
-        youtube: [
-          link('a', 'en', 0, 'Live'),
-          link('b', 'bo', 1, 'Day 2 recording'),
-        ],
-      );
-      // Both played on this visit; only English is live.
-      expect(
-        GroupEventLiveUtils.menuLiveLanguages(event, now, ['en', 'bo']),
-        {'en'},
-      );
-    });
-
-    test('the menu keeps a stream seen live past the event end', () {
-      final event = GroupEvent(
-        id: 'e1',
-        groupId: 'g1',
-        startDate: now.subtract(const Duration(days: 2)),
-        endDate: now.subtract(const Duration(minutes: 5)),
-        youtube: [link('a', 'en', 0, 'Live')],
-      );
-      expect(
-        GroupEventLiveUtils.menuLiveLanguages(event, now, ['en']),
-        {'en'},
-      );
-      expect(GroupEventLiveUtils.menuLiveLanguages(null, now, ['bo']), {'bo'});
-    });
+  test('the server\'s word on a stream goes before its title', () {
+    bool live(String label, bool? liveNow) => GroupEventLiveUtils.isLiveLink(
+      GroupEventLink(
+        id: 'a',
+        type: 'youtube',
+        url: 'https://youtu.be/BNDTusn8TO8',
+        label: label,
+        liveNow: liveNow,
+      ),
+    );
+    expect(live('Sakya Monlam - English stream', true), isTrue);
+    expect(live('Day 1 live', false), isFalse);
+    expect(live('Day 1 live', null), isTrue);
+    expect(live('Day 1 recording', null), isFalse);
   });
 }

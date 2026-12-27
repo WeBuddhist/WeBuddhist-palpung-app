@@ -580,13 +580,6 @@ class _EventRoomState extends ConsumerState<EventRoom>
       .valueOrNull
       ?.fold((_) => null, (event) => event);
 
-  /// Languages streaming now, for the dots in the language menu.
-  Set<String> _liveLanguages() => GroupEventLiveUtils.menuLiveLanguages(
-    _eventInAllLanguages(),
-    DateTime.now(),
-    _liveStreams.keys,
-  );
-
   /// Under the video of an event that is over: "Ended 7 weeks ago · 340
   /// plays", the plays being those of the video on screen.
   String _endedLabel(GroupEvent event, EventReplay? replay) {
@@ -1114,7 +1107,6 @@ class _EventRoomState extends ConsumerState<EventRoom>
                 child: GroupEventLanguageDropdown(
                   language: languages.selected,
                   languages: languages.available,
-                  liveLanguages: _liveLanguages(),
                   onChanged: languages.onChanged,
                 ),
               ),
