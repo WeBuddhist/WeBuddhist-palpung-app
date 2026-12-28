@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -9,6 +10,8 @@ import 'package:flutter_pecha/features/library/presentation/providers/library_pr
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_state.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
+import 'package:flutter_pecha/features/reader/domain/layout/reader_layout_context.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_context_layout_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_secondary_content_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_stored_transliteration_provider.dart';
@@ -36,6 +39,9 @@ class _Library {
 
   /// No connection: every request fails as it does in airplane mode.
   bool offline = false;
+
+  /// The library takes every request and never answers.
+  bool stalled = false;
 
   Map<String, dynamic> _transliteration(int i) => {
     'id': 'r$i',
@@ -104,6 +110,7 @@ class _Library {
           reason: 'offline',
         );
       }
+      if (stalled) return Completer<ResponseBody>().future;
       return server.handle(options);
     });
     return dio;
@@ -262,6 +269,102 @@ void main() {
       final page = await open(after, live(id));
       expect(page.content!.containsSegment('s${id.substring(1)}-1'), isTrue);
     }
+  });
+
+  for (final license in ['public', 'unknown']) {
+    test('a text opened before opens again at once, its sections named, while '
+        'the library does not answer ($license licence)', () async {
+      library.license = license;
+      library.server.routes['/v2/editions/e0/table-of-contents'] =
+          (_) => jsonBody([
+            {
+              'id': 'toc',
+              'sections': [
+                {
+                  'id': 'c1',
+                  'title': {'bo': 'First'},
+                  'span': {'start': 0, 'end': 6},
+                },
+                {
+                  'id': 'c2',
+                  'title': {'bo': 'Second'},
+                  'span': {'start': 6, 'end': 9},
+                },
+              ],
+            },
+          ]);
+      final before = run();
+      await open(before, live('e0'));
+      await close(before);
+      library.stalled = true;
+
+      final after = run();
+      final clock = Stopwatch()..start();
+      final page = await open(after, live('e0'));
+      // Without an open licence the lines of its transliteration are not on
+      // the phone: they are waited for, but for no longer than a second.
+      expect(
+        clock.elapsed,
+        lessThan(Duration(seconds: license == 'public' ? 1 : 2)),
+      );
+      expect(page.content!.containsSegment('s0-3'), isTrue);
+      // Known when the page is first drawn, so nothing changes after.
+      final outline = after.read(readerOutlineProvider('e0')).valueOrNull;
+      expect(outline?.sections.map((s) => s.titles['bo']), ['First', 'Second']);
+      final stored = after.read(readerStoredTransliterationsProvider('e0'));
+      expect(stored.valueOrNull?.single.editionId, 'r0');
+    });
+  }
+
+  test('a table of contents of a text replaced since is read anew', () async {
+    final before = run();
+    await open(before, live('e0'));
+    await idle();
+    bool isStored() => Hive.box<String>(
+      ScreenCacheStore.boxName,
+    ).keys.any((key) => '$key'.contains(':text_outline:e0'));
+    expect(isStored(), isTrue);
+    before.listen(readerOutlineProvider('e1'), (_, __) {});
+    await idle();
+    await before.read(savedTextChangedProvider)('e1');
+    expect(isStored(), isTrue);
+    await before.read(readerNotifierProvider(live('e0')).notifier).jumpToStart();
+    library.offline = true;
+    await before.read(savedTextChangedProvider)('e0');
+    expect(isStored(), isFalse);
+  });
+
+  test('the translation an event shows comes ahead with its text', () async {
+    final before = run();
+    await fetchAhead(before);
+    await untilKept(before, [...originals, 'd0', 'd1', 'd2', 'd3']);
+    await close(before);
+    library.stalled = true;
+
+    // As the page asks for it.
+    final after = run();
+    await open(after, live('e0'));
+    const key = SecondaryReaderKey(textId: 'e0', versionId: 'd0');
+    after.listen(secondaryReaderProvider(key), (_, __) {});
+    await until(
+      () => !after.read(secondaryReaderProvider(key)).isLoading,
+      'the translation shows',
+    );
+    final lines = after.read(secondaryReaderProvider(key));
+    expect(lines.contentBySegmentNumber[2], contains('456'));
+  });
+
+  test('no translation comes ahead once switched off in events', () async {
+    final c = run();
+    final layout = c.read(
+      readerContextLayoutProvider(ReaderLayoutContext.event).notifier,
+    );
+    await layout.loaded;
+    layout.setTranslationOn(false);
+    await fetchAhead(c);
+    await untilKept(c, originals);
+    await idle();
+    expect(c.read(offlineTextStoreProvider).entry('d0'), isNull);
   });
 
   test('a translation fetched ahead is kept with its pairs', () async {

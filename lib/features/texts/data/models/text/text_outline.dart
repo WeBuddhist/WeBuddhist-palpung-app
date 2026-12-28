@@ -25,6 +25,29 @@ class TextOutlineSection {
     this.opensText = false,
   });
 
+  factory TextOutlineSection.fromJson(Map<String, dynamic> json) =>
+      TextOutlineSection(
+        id: json['id'] as String,
+        parentId: json['parent_id'] as String?,
+        depth: json['depth'] as int,
+        titles: (json['titles'] as Map).cast<String, String>(),
+        segmentId: json['segment_id'] as String,
+        number: json['number'] as int,
+        endNumber: json['end_number'] as int,
+        opensText: json['opens_text'] as bool? ?? false,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    if (parentId != null) 'parent_id': parentId,
+    'depth': depth,
+    'titles': titles,
+    'segment_id': segmentId,
+    'number': number,
+    'end_number': endNumber,
+    if (opensText) 'opens_text': true,
+  };
+
   /// The title in [language], else null.
   String? titleIn(String language) {
     final code = language.trim().toLowerCase();
@@ -59,6 +82,19 @@ class TextOutline {
   const TextOutline({required this.language, required this.sections});
 
   const TextOutline.empty() : language = '', sections = const [];
+
+  factory TextOutline.fromJson(Map<String, dynamic> json) => TextOutline(
+    language: json['language'] as String,
+    sections: [
+      for (final section in json['sections'] as List)
+        TextOutlineSection.fromJson(section as Map<String, dynamic>),
+    ],
+  );
+
+  Map<String, dynamic> toJson() => {
+    'language': language,
+    'sections': [for (final section in sections) section.toJson()],
+  };
 
   bool get isEmpty => sections.isEmpty;
 }

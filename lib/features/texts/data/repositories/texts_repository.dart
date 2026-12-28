@@ -65,11 +65,20 @@ class TextsRepository {
         }
       }
       if (cached != null) {
-        unawaited(source.refresh());
+        _refreshLater(source);
         return Right(cached);
       }
     }
     return source.refresh();
+  }
+
+  Future<void> _refreshes = Future.value();
+
+  /// Refreshes stored copies one at a time, after the screen has them: a
+  /// collection opens dozens at once, and encoding them all again together
+  /// would hold the app up just as its page slides in.
+  void _refreshLater(ScreenCacheSource<Object> source) {
+    _refreshes = _refreshes.then((_) => source.refresh()).then((_) {});
   }
 
   ReaderResponse? _legacyPage({
@@ -167,15 +176,24 @@ class TextsRepository {
     );
   }
 
-  /// Whether [key] is a stored reader page of [editionId], read as the
-  /// text or as its translation layer: once a newer version of the edition
+  /// What is stored of a text itself, by the screen name in its key.
+  static const _textScreens = {
+    'text_details',
+    'text_outline',
+    'reader_transliterations',
+  };
+
+  /// Whether [key] is a stored reader page, table of contents or list of
+  /// transliterations of [editionId], read as the text or as its
+  /// translation layer: once a newer version of the edition
   /// is kept, such pages would mix old verses with new.
   static bool isPageOf(String key, String editionId) {
     final parts = key.split(':');
     // `v1:p:<lang>:text_details:v8:<textId>:<contentId>:<versionId>:...`
-    return parts.length > 5 &&
-        parts[3] == 'text_details' &&
-        parts.skip(5).contains(editionId);
+    // `v1:p:all:text_outline:<textId>:<versionId>`
+    return parts.length > 4 &&
+        _textScreens.contains(parts[3]) &&
+        parts.skip(4).contains(editionId);
   }
 
   ReaderResponse? _savedPage(String key) {
@@ -225,20 +243,40 @@ class TextsRepository {
     }
   }
 
-  /// See [TextRemoteDatasource.fetchOutline]. A failed fetch counts as no
-  /// table of contents: the reader falls back to the headings it has loaded.
+  /// See [TextRemoteDatasource.fetchOutline]. The stored one first, with a
+  /// refresh behind it for the next opening, so a text opens with its
+  /// sections named and counted. A failed fetch counts as no table of
+  /// contents: the reader falls back to the headings it has loaded.
   Future<TextOutline> fetchOutline({
     required String textId,
     String? versionId,
   }) async {
-    try {
-      return await remoteDatasource.fetchOutline(
-        textId: textId,
-        versionId: versionId,
-      );
-    } catch (e) {
-      _logger.warning('Table of contents for $textId failed', e);
-      return const TextOutline.empty();
+    final source = ScreenCacheSource<TextOutline>(
+      store: store,
+      key: ScreenCacheKey.public(
+        'text_outline',
+        language: 'all',
+        params: [textId, versionId ?? ''],
+      ),
+      fetchJson: () async {
+        final outline = await remoteDatasource.fetchOutline(
+          textId: textId,
+          versionId: versionId,
+        );
+        return outline.toJson();
+      },
+      fromJson: (json) => TextOutline.fromJson(json as Map<String, dynamic>),
+      failureMessage: 'Failed to load table of contents',
+    );
+    final cached = source.read();
+    if (cached != null) {
+      _refreshLater(source);
+      return cached;
     }
+    final result = await source.refresh();
+    return result.fold((failure) {
+      _logger.warning('Table of contents for $textId failed', failure);
+      return const TextOutline.empty();
+    }, (outline) => outline);
   }
 }

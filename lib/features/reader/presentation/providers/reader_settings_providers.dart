@@ -8,6 +8,7 @@ import 'package:flutter_pecha/features/reader/data/datasource/reader_settings_re
 import 'package:flutter_pecha/features/reader/data/models/reader_language_option.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_script_option.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_version_detail.dart';
+import 'package:flutter_pecha/features/reader/domain/transliteration/stored_transliteration.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:fpdart/fpdart.dart';
@@ -50,6 +51,43 @@ ScreenCacheSource<T> _stored<T extends Object>(
     fetchJson: fetchJson,
     fromJson: fromJson,
     failureMessage: 'Failed to load reader settings',
+  );
+}
+
+/// [versionId]'s details, the stored copy first: a text on the phone opens
+/// without asking the library whose translation it is.
+Future<ReaderVersionDetail> readVersionInfo(Ref ref, String versionId) async {
+  final provider = readerVersionInfoProvider(versionId);
+  final held = ref.listen(provider, (_, __) {});
+  try {
+    return await ref.read(provider.future);
+  } finally {
+    held.close();
+  }
+}
+
+/// The transliterations stored for an edition, the copy on the phone first.
+ScreenCacheSource<List<StoredTransliteration>> transliterationsSource(
+  Ref ref,
+  String editionId,
+) {
+  final ds = ref.watch(readerSettingsRemoteDatasourceProvider);
+  return _stored(
+    ref,
+    screen: 'reader_transliterations',
+    params: [editionId],
+    fetchJson:
+        () async => [
+          for (final option in await ds.fetchTransliterations(
+            textId: editionId,
+          ))
+            option.toJson(),
+        ],
+    fromJson:
+        (json) => [
+          for (final option in json as List)
+            StoredTransliteration.fromJson(option as Map<String, dynamic>),
+        ],
   );
 }
 
