@@ -311,7 +311,8 @@ A text on the phone shows at once; nothing below holds it longer than this.
   refreshed behind it for the next opening.
 - **Translations.** Fetched ahead with the event's texts, in the language the
   event will show, and started as soon as their text is in.
-- **A stored transliteration** that is not on the phone: 1 s.
+- **A stored transliteration** that is not on the phone: 1 s for a text opened
+  before, 4 s the first time.
 
 Stored pages are refreshed one at a time, so that a collection opening does not
 encode dozens of texts at once.

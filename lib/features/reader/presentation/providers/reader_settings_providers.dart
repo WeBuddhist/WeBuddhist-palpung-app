@@ -66,6 +66,22 @@ Future<ReaderVersionDetail> readVersionInfo(Ref ref, String versionId) async {
   }
 }
 
+const _transliterationsScreen = 'reader_transliterations';
+
+/// Whether [editionId]'s list of transliterations is on the phone: the text
+/// was opened before.
+bool hasStoredTransliterations(Ref ref, String editionId) =>
+    ref
+        .read(screenCacheStoreProvider)
+        .read(
+          ScreenCacheKey.public(
+            _transliterationsScreen,
+            language: 'all',
+            params: [editionId],
+          ),
+        ) !=
+    null;
+
 /// The transliterations stored for an edition, the copy on the phone first.
 ScreenCacheSource<List<StoredTransliteration>> transliterationsSource(
   Ref ref,
@@ -74,7 +90,7 @@ ScreenCacheSource<List<StoredTransliteration>> transliterationsSource(
   final ds = ref.watch(readerSettingsRemoteDatasourceProvider);
   return _stored(
     ref,
-    screen: 'reader_transliterations',
+    screen: _transliterationsScreen,
     params: [editionId],
     fetchJson:
         () async => [

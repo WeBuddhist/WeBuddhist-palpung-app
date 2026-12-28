@@ -610,9 +610,12 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   }
 
   /// How long the first page waits for the text's stored transliteration,
-  /// its list and the shown one's lines together. Kept on the phone they take
-  /// a moment; ones to download must not hold back a text that is there.
-  static const Duration _storedTransliterationWait = Duration(seconds: 1);
+  /// its list and the shown one's lines together.
+  static const Duration _storedTransliterationWait = Duration(seconds: 4);
+
+  /// The same for a text opened before. Its transliteration is most often on
+  /// the phone too, and one that is not must not hold back a text that is.
+  static const Duration _reopenedTransliterationWait = Duration(seconds: 1);
 
   /// Editions whose stored transliterations this reader holds.
   final Set<String> _heldTransliterations = {};
@@ -626,9 +629,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   /// after it.
   Future<void> _primeStoredTransliteration(TextDetail text) async {
     try {
-      await _loadStoredTransliteration(
-        text,
-      ).timeout(_storedTransliterationWait);
+      final wait =
+          hasStoredTransliterations(_ref, text.id)
+              ? _reopenedTransliterationWait
+              : _storedTransliterationWait;
+      await _loadStoredTransliteration(text).timeout(wait);
     } catch (e) {
       _logger.warning('Stored transliteration of ${text.id} not ready', e);
     }
