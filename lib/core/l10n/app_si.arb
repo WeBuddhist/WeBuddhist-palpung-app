@@ -2577,7 +2577,7 @@
     }
   },
   "group_event_manage_attendees_add_pending": "සහභාගිවන්නන් යෙදුමෙන් එක් කරයි",
-  "group_event_manage_attendees_add": "{people, plural,\n=1 {සහභාගිවන්නන් යෙදුමෙන් එක් කරයි · එක් අයෙකුගෙන් {count}}\nother {සහභාගිවන්නන් යෙදුමෙන් එක් කරයි · {people} දෙනෙකුගෙන් {count}}\n}",
+  "group_event_manage_attendees_add": "{people, plural, =1 {සහභාගිවන්නන් යෙදුමෙන් එක් කරයි · {people} දෙනෙකුගෙන් {count}} other {සහභාගිවන්නන් යෙදුමෙන් එක් කරයි · {people} දෙනෙකුගෙන් {count}}}",
   "@group_event_manage_attendees_add": {
     "placeholders": {
       "count": {
