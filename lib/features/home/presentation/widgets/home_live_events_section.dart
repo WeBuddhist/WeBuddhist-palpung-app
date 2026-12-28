@@ -608,10 +608,22 @@ class HomeLiveEventInfo extends StatelessWidget {
                 label: '${_actionLabel(context, event)}, ${event.title}',
                 excludeSemantics: true,
                 onTap: onAction,
-                child: GestureDetector(
-                  onTap: onAction,
-                  behavior: HitTestBehavior.opaque,
-                  child: HomePillLabel(_actionLabel(context, event)),
+                // On top of the pill, so that its press and keyboard focus
+                // show.
+                child: Stack(
+                  children: [
+                    HomePillLabel(_actionLabel(context, event)),
+                    Positioned.fill(
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: onAction,
+                          customBorder: const StadiumBorder(),
+                          focusColor: Colors.white24,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

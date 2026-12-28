@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/widgets/live_indicators.dart';
@@ -331,6 +332,24 @@ void main() {
       await tester.tap(find.text('Continue'));
 
       expect((actions, taps, spaceTaps), (2, 0, 0));
+    });
+
+    testWidgets('the button can be reached and pressed with the keyboard', (
+      tester,
+    ) async {
+      var actions = 0;
+      await pumpCard(
+        tester,
+        HomeLiveEventCard(
+          event: const GroupEvent(id: 'e6', groupId: 'g1', title: 'Tara puja'),
+          onAction: () => actions++,
+        ),
+      );
+      // Nothing else on the card can be pressed here.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(actions, 1);
     });
 
     testWidgets('the stream keeps its height when the page has room left', (
