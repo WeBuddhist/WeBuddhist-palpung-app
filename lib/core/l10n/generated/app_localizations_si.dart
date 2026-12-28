@@ -3558,28 +3558,29 @@ class AppLocalizationsSi extends AppLocalizations {
   String get group_tab_events => 'සිදුවීම්';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'ඉගෙනුම';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'තවම කෙටි වීඩියෝ නැත';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'මෙම අවකාශය පළ කරන කෙටි වීඩියෝ සහ රූප පෙළ මෙහි දිස්වේ';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error =>
+      'කෙටි වීඩියෝ පූරණය කළ නොහැකි විය. කරුණාකර යළි උත්සාහ කරන්න';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'කෙටි වීඩියෝව';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return 'නැරඹුම් $count';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'දැන් නැරඹූ';
 
   @override
   String get group_posts_empty_title => 'තවම සටහන් නැත';
@@ -3749,8 +3750,8 @@ class AppLocalizationsSi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'ඉල්ලීම් $count',
       one: 'ඉල්ලීම් $count',
+      other: 'ඉල්ලීම් $count',
     );
     return '$_temp0';
   }
@@ -4841,7 +4842,7 @@ class AppLocalizationsSi extends AppLocalizations {
       people,
       locale: localeName,
       other: 'සහභාගිවන්නන් යෙදුමෙන් එක් කරයි · $people දෙනෙකුගෙන් $count',
-      one: 'සහභාගිවන්නන් යෙදුමෙන් එක් කරයි · $people දෙනෙකුගෙන් $count',
+      one: 'සහභාගිවන්නන් යෙදුමෙන් එක් කරයි · එක් අයෙකුගෙන් $count',
     );
     return '$_temp0';
   }
@@ -5136,7 +5137,7 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+      'මෙම අක්ෂර පරිවර්තනය යාවත්කාලීන නොවිය හැක.';
 
   @override
   String reader_show_script_in(String language) {
@@ -6013,21 +6014,21 @@ class AppLocalizationsSi extends AppLocalizations {
   String get learn_caption_more => 'තවත්';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'මූලාශ්‍රය';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'මූලාශ්‍රය: $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'විස්තරය විවෘත කරයි';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'විස්තරය වසන්න';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'කැමැත්තන්';
 
   @override
   String get learn_join => 'එක්වන්න';
@@ -6082,7 +6083,7 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'ඔබට මැකිය හැක්කේ ඔබේම අදහස් පමණි';
 
   @override
   String get learn_not_interested => 'උනන්දුවක් නැත';
@@ -6127,7 +6128,7 @@ class AppLocalizationsSi extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => 'පළ කිරීමේ විස්තර සහ බොත්තම් පෙන්වන්න';
 
   @override
   String get plan_audio_seek_label => 'ධාවන ස්ථානය';
