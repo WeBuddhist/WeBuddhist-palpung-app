@@ -1,5 +1,12 @@
 # Guest Mode Persistence - Technical Documentation
 
+> **Historical.** This describes guests before December 2026: a flag on the
+> phone, chosen on the login page, with no backend account. Now a first launch
+> makes a guest account on the backend without asking and opens onboarding, and
+> signing in with Google, Apple or phone keeps what the guest did. See the
+> [auth](../../lib/features/auth/doc/README.md) and
+> [onboarding](../../lib/features/onboarding/doc/README.md) feature docs.
+
 ## Overview
 
 This document describes the implementation of persistent guest mode in the Flutter Pecha app, allowing users to browse as guests without repeated login prompts across app sessions.
