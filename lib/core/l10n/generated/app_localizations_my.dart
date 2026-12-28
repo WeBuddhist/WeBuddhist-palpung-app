@@ -3560,28 +3560,29 @@ class AppLocalizationsMy extends AppLocalizations {
   String get group_tab_events => 'ပွဲများ';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'လေ့လာ';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'ဗီဒီယိုတို မရှိသေးပါ';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'ဤအဖွဲ့မှ တင်သော ဗီဒီယိုတိုများနှင့် ပုံအစုများကို ဤနေရာတွင် ပြသပါမည်';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error =>
+      'ဗီဒီယိုတိုများကို ဖွင့်၍မရပါ။ ထပ်ကြိုးစားပါ';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'ဗီဒီယိုတို';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return 'ကြည့်ရှုမှု $count';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'ယခုလေးတင် ကြည့်ခဲ့သည်';
 
   @override
   String get group_posts_empty_title => 'ပို့စ် မရှိသေးပါ';
@@ -5153,7 +5154,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+      'ဤအက္ခရာပြောင်းရေးသားချက်သည် ခေတ်မမီတော့နိုင်ပါ။';
 
   @override
   String reader_show_script_in(String language) {
@@ -6026,21 +6027,21 @@ class AppLocalizationsMy extends AppLocalizations {
   String get learn_caption_more => 'ထပ်ပြရန်';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'မူရင်း';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'မူရင်း- $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'ဖော်ပြချက်ကို ဖွင့်သည်';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'ဖော်ပြချက်ကို ပိတ်ရန်';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'နှစ်သက်မှုများ';
 
   @override
   String get learn_join => 'ပါဝင်ရန်';
@@ -6096,7 +6097,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'သင့်ကိုယ်ပိုင် မှတ်ချက်များကိုသာ ဖျက်နိုင်သည်';
 
   @override
   String get learn_not_interested => 'စိတ်မဝင်စားပါ';
@@ -6142,7 +6143,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => 'ပို့စ်အသေးစိတ်နှင့် ခလုတ်များကို ပြရန်';
 
   @override
   String get plan_audio_seek_label => 'ဖွင့်နေသည့်နေရာ';

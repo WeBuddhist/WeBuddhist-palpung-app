@@ -3506,28 +3506,28 @@ class AppLocalizationsTh extends AppLocalizations {
   String get group_tab_events => 'กิจกรรม';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'เรียนรู้';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'ยังไม่มีคลิปสั้น';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'วิดีโอสั้นและภาพชุดที่กลุ่มนี้เผยแพร่จะแสดงที่นี่';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error => 'โหลดคลิปสั้นไม่สำเร็จ โปรดลองอีกครั้ง';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'คลิปสั้น';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return 'การดู $count ครั้ง';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'เพิ่งดู';
 
   @override
   String get group_posts_empty_title => 'ยังไม่มีโพสต์';
@@ -5053,8 +5053,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+  String get reader_transliteration_stale => 'การถอดอักษรนี้อาจไม่เป็นปัจจุบัน';
 
   @override
   String reader_show_script_in(String language) {
@@ -5915,21 +5914,21 @@ class AppLocalizationsTh extends AppLocalizations {
   String get learn_caption_more => 'เพิ่มเติม';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'ที่มา';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'ที่มา: $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'เปิดคำอธิบาย';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'ปิดคำอธิบาย';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'ถูกใจ';
 
   @override
   String get learn_join => 'เข้าร่วม';
@@ -5982,7 +5981,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'คุณลบได้เฉพาะความคิดเห็นของคุณเองเท่านั้น';
 
   @override
   String get learn_not_interested => 'ไม่สนใจ';
@@ -6023,7 +6022,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => 'แสดงรายละเอียดโพสต์และปุ่ม';
 
   @override
   String get plan_audio_seek_label => 'ตำแหน่งการเล่น';

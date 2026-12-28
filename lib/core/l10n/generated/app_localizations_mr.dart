@@ -3551,28 +3551,29 @@ class AppLocalizationsMr extends AppLocalizations {
   String get group_tab_events => 'कार्यक्रम';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'शिका';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'अजून कोणतीही रील नाही';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'या स्पेसने प्रकाशित केलेले छोटे व्हिडिओ आणि कॅरोसेल येथे दिसतील';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error =>
+      'रील लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'रील';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return '$count वेळा पाहिले';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'आत्ताच पाहिले';
 
   @override
   String get group_posts_empty_title => 'अद्याप कोणत्याही पोस्ट नाहीत';
@@ -5121,8 +5122,7 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
-  String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+  String get reader_transliteration_stale => 'हे लिपीतले लेखन जुने असू शकते.';
 
   @override
   String reader_show_script_in(String language) {
@@ -5998,21 +5998,21 @@ class AppLocalizationsMr extends AppLocalizations {
   String get learn_caption_more => 'अधिक';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'स्रोत';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'स्रोत: $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'वर्णन उघडते';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'वर्णन बंद करा';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'लाइक्स';
 
   @override
   String get learn_join => 'सामील व्हा';
@@ -6067,7 +6067,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'तुम्ही फक्त तुमच्या स्वतःच्या प्रतिक्रिया हटवू शकता';
 
   @override
   String get learn_not_interested => 'रस नाही';
@@ -6110,7 +6110,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => 'पोस्टचा तपशील आणि बटणे दाखवा';
 
   @override
   String get plan_audio_seek_label => 'प्लेबॅक स्थिती';

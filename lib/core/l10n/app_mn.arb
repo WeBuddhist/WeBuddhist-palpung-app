@@ -639,7 +639,7 @@
   "share_this_streak": "Дарааллаа хуваалцах",
   "me_streak_share_error": "Дарааллыг хуваалцах боломжгүй. Дахин оролдоно уу",
   "me_my_practice": "Миний дадлага",
-  "me_days_in_all": "{count, plural, =1 {Нийт 1 өдөр} other {Нийт {count} өдөр}}",
+  "me_days_in_all": "{count, plural,\n=1 {Нийт 1 өдөр}\nother {Нийт {count} өдөр}\n}",
   "me_come_back_tomorrow": "2 дахь өдрөө маргааш үргэлжлүүлээрэй",
   "me_mantras_counted": "Тоолсон тарни",
   "me_meditation_time": "Бясалгалын хугацаа",
@@ -655,7 +655,7 @@
   "me_milestones": "Амжилтын шат",
   "me_milestone_reached": "Хүрсэн",
   "me_milestone_to_go": "{amount} үлдсэн",
-  "me_milestone_hours": "{count, plural, =1 {1 цагийн бясалгал} other {{count} цагийн бясалгал}}",
+  "me_milestone_hours": "{count, plural,\n=1 {1 цагийн бясалгал}\nother {{count} цагийн бясалгал}\n}",
   "delete_account_title": "Бүртгэл устгах",
   "delete_account_description": "Хэрэв та бүртгэлээ устгавал WeBuddhist доторх таны бүх мэдээлэл, түүх, хувийн тохиргоо бүрмөсөн устгагдана. Энэ үйлдлийг буцаах боломжгүйг анхаарна уу. Үргэлжлүүлэхийн тулд доорх товчийг дарна уу.",
   "delete_account_button": "Бүртгэл устгах",
@@ -2747,5 +2747,75 @@
   "onboarding_event_over": "Энэ арга хэмжээ дууссан.",
   "event_room_plan": "Төлөвлөгөө",
   "event_room_chants_missing": "Зарим уншлагыг ачаалж чадсангүй",
-  "event_room_day_empty": "Энэ өдөр юу ч байхгүй"
+  "event_room_day_empty": "Энэ өдөр юу ч байхгүй",
+  "group_tab_learn": "Суралцах",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "Одоогоор богино бичлэг алга",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "Энэ бүлгийн нийтэлсэн богино бичлэг, зургийн цомгууд энд харагдана",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "Богино бичлэгүүдийг ачаалж чадсангүй. Дахин оролдоно уу",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "Богино бичлэг",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "{count} үзэлт",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "Саяхан үзсэн",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "Энэ галиглал хуучирсан байж магадгүй.",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "Эх сурвалж",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "Эх сурвалж: {title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "Тайлбарыг нээнэ",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "Тайлбарыг хаах",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "Таалагдсан",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "Та зөвхөн өөрийн сэтгэгдлийг устгах боломжтой",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "Нийтлэлийн дэлгэрэнгүй ба товчлууруудыг харуулах",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  }
 }

@@ -188,7 +188,7 @@ void main() {
     await _pump(tester, repository);
     await _settle(tester);
 
-    await tester.tap(find.text('Blessing'));
+    await tester.tap(find.text('Pray'));
     await tester.pump();
     expect(find.text('Next prayer request'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);

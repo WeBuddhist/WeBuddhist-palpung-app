@@ -235,7 +235,7 @@ void main() {
     testWidgets('a member gets prayer requests and chat, no ⋮', (tester) async {
       await pump(tester);
 
-      expect(appBarButton('Blessing request'), findsOneWidget);
+      expect(appBarButton('Prayer request'), findsOneWidget);
       expect(appBarButton('Chat'), findsOneWidget);
       // The only ⋮ is the round one beside Invite, below the app bar.
       final menu = find.byIcon(AppAssets.dotsThreeVerticalBold);
@@ -268,7 +268,7 @@ void main() {
 
       expect(
         find.descendant(
-          of: appBarButton('Blessing request'),
+          of: appBarButton('Prayer request'),
           matching: find.byType(ConnectUnreadDot),
         ),
         findsOneWidget,
@@ -287,7 +287,7 @@ void main() {
       remote.isMember = false;
       await pump(tester);
 
-      expect(appBarButton('Blessing request'), findsNothing);
+      expect(appBarButton('Prayer request'), findsNothing);
       expect(appBarButton('Chat'), findsNothing);
       expect(find.byIcon(AppAssets.dotsThreeVertical), findsNothing);
       expect(find.byIcon(AppAssets.dotsThreeVerticalBold), findsNothing);
@@ -299,7 +299,7 @@ void main() {
       await pump(tester);
 
       expect(find.byIcon(AppAssets.dotsThreeVertical), findsOneWidget);
-      expect(appBarButton('Blessing request'), findsNothing);
+      expect(appBarButton('Prayer request'), findsNothing);
       expect(appBarButton('Chat'), findsNothing);
       await unmount(tester);
     });
@@ -385,7 +385,7 @@ void main() {
     testWidgets('a member gets prayer requests and chat', (tester) async {
       await openDrawer(tester, unread: const {'g1': SpaceUnread(chat: true)});
 
-      expect(appBarButton('Blessing request'), findsOneWidget);
+      expect(appBarButton('Prayer request'), findsOneWidget);
       expect(appBarButton('Chat'), findsOneWidget);
       expect(
         find.descendant(
@@ -404,7 +404,7 @@ void main() {
       remote.isMember = false;
       await openDrawer(tester);
 
-      expect(appBarButton('Blessing request'), findsNothing);
+      expect(appBarButton('Prayer request'), findsNothing);
       expect(appBarButton('Chat'), findsNothing);
       await unmount(tester);
     });
