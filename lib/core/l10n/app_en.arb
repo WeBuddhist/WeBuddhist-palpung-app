@@ -1155,7 +1155,7 @@
   "share_this_streak": "Share my streak",
   "me_streak_share_error": "Unable to share streak. Please try again",
   "me_my_practice": "My practice",
-  "me_days_in_all": "{count, plural, =1 {1 day in all} other {{count} days in all}}",
+  "me_days_in_all": "{count, plural,\n=1 {1 day in all}\nother {{count} days in all}\n}",
   "@me_days_in_all": {
     "placeholders": {
       "count": {
@@ -1192,7 +1192,7 @@
       }
     }
   },
-  "me_milestone_hours": "{count, plural, =1 {1 hour of meditation} other {{count} hours of meditation}}",
+  "me_milestone_hours": "{count, plural,\n=1 {1 hour of meditation}\nother {{count} hours of meditation}\n}",
   "@me_milestone_hours": {
     "placeholders": {
       "count": {
@@ -2167,7 +2167,7 @@
   "event_replays_empty": "No recordings yet",
   "event_puja_starts_in": "Puja starts in",
   "event_puja_not_started": "Puja not started yet",
-  "event_prayer_requests": "Blessing request",
+  "event_prayer_requests": "Prayer request",
   "event_prayer_request_count": "{count, plural,\n=1 {1 request}\nother {{count} requests}\none {1 request}\n}",
   "@event_prayer_request_count": {
     "placeholders": {
@@ -2178,8 +2178,8 @@
   },
   "event_prayer_empty_title": "No blessing requests yet",
   "event_prayer_empty_body": "Your request and your space's requests will appear here",
-  "event_prayer_add": "Add a blessing request",
-  "event_prayer_hint": "Share a blessing request",
+  "event_prayer_add": "Add a prayer request",
+  "event_prayer_hint": "Share a prayer request",
   "event_prayer_hint_intention": "Request a prayer for: {topics}",
   "@event_prayer_hint_intention": {
     "placeholders": {
@@ -2192,7 +2192,7 @@
   "event_prayer_closed": "Blessing requests are closed for this event",
   "group_prayer_closed": "Prayer requests are closed for this space",
   "group_prayer_delete_body": "It will be removed for everyone in this space.",
-  "event_prayer_pray": "Blessing",
+  "event_prayer_pray": "Pray",
   "event_prayer_my_count": "+{count}",
   "@event_prayer_my_count": {
     "placeholders": {
@@ -2201,14 +2201,14 @@
       }
     }
   },
-  "event_prayer_new_request": "New blessing request",
+  "event_prayer_new_request": "New prayer request",
   "event_prayer_edit_request": "Edit prayer request",
   "event_prayer_delete_title": "Delete prayer request?",
   "event_prayer_delete_body": "It will be removed for everyone in this event.",
   "event_prayer_delete_failed": "The prayer request couldn't be deleted",
   "event_prayer_choose_intention": "Choose an intention",
   "event_prayer_intentions_failed": "Intentions couldn't be loaded",
-  "event_prayer_request_button": "Request blessing",
+  "event_prayer_request_button": "Request prayers",
   "event_prayer_you": "You",
   "event_prayer_waiting_first": "Waiting for the first blessing...",
   "event_prayer_more_praying": "+{count} more blessing",
@@ -3545,7 +3545,7 @@
   "@notification_routine_fallback_body": {
     "description": "Body of a routine reminder notification whose block has no items"
   },
-  "notification_recitation_body_more": "{count, plural, =1{{title} and 1 other} other{{title} and {count} others}}",
+  "notification_recitation_body_more": "{count, plural,\n=1 {{title} and 1 other}\nother {{title} and {count} others}\n}",
   "@notification_recitation_body_more": {
     "description": "Body of a recitation reminder: the first item's title, then how many more items the routine block holds",
     "placeholders": {
@@ -3557,7 +3557,7 @@
       }
     }
   },
-  "notification_mala_body": "{count, plural, =0{Time for your mala practice} =1{Time for your mala practice and 1 more} other{Time for your mala practice and {count} more}}",
+  "notification_mala_body": "{count, plural,\n=0 {Time for your mala practice}\n=1 {Time for your mala practice and 1 more}\nother {Time for your mala practice and {count} more}\n}",
   "@notification_mala_body": {
     "description": "Body of a daily mala reminder; count is how many more malas the routine block holds",
     "placeholders": {
@@ -3566,7 +3566,7 @@
       }
     }
   },
-  "notification_group_accumulation_body": "{count, plural, =0{Time for your group accumulation} =1{Time for your group accumulation and 1 more} other{Time for your group accumulation and {count} more}}",
+  "notification_group_accumulation_body": "{count, plural,\n=0 {Time for your group accumulation}\n=1 {Time for your group accumulation and 1 more}\nother {Time for your group accumulation and {count} more}\n}",
   "@notification_group_accumulation_body": {
     "description": "Body of a daily group accumulation reminder; count is how many more the routine block holds",
     "placeholders": {
@@ -3588,7 +3588,7 @@
       }
     }
   },
-  "notification_duration_hours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "notification_duration_hours": "{count, plural,\n=1 {1 hour}\nother {{count} hours}\n}",
   "@notification_duration_hours": {
     "description": "Hours part of a timer duration in a reminder notification",
     "placeholders": {
@@ -3597,7 +3597,7 @@
       }
     }
   },
-  "notification_duration_minutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "notification_duration_minutes": "{count, plural,\n=1 {1 minute}\nother {{count} minutes}\n}",
   "@notification_duration_minutes": {
     "description": "Minutes part of a timer duration in a reminder notification",
     "placeholders": {

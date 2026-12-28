@@ -3566,7 +3566,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_days_in_all.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1 {1 day in all} other {{count} days in all}}'**
+  /// **'{count, plural,\n=1 {1 day in all}\nother {{count} days in all}\n}'**
   String me_days_in_all(int count);
 
   /// No description provided for @me_come_back_tomorrow.
@@ -3662,7 +3662,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_milestone_hours.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1 {1 hour of meditation} other {{count} hours of meditation}}'**
+  /// **'{count, plural,\n=1 {1 hour of meditation}\nother {{count} hours of meditation}\n}'**
   String me_milestone_hours(int count);
 
   /// No description provided for @delete_account_title.
@@ -6432,7 +6432,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_requests.
   ///
   /// In en, this message translates to:
-  /// **'Blessing request'**
+  /// **'Prayer request'**
   String get event_prayer_requests;
 
   /// No description provided for @event_prayer_request_count.
@@ -6456,13 +6456,13 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_add.
   ///
   /// In en, this message translates to:
-  /// **'Add a blessing request'**
+  /// **'Add a prayer request'**
   String get event_prayer_add;
 
   /// No description provided for @event_prayer_hint.
   ///
   /// In en, this message translates to:
-  /// **'Share a blessing request'**
+  /// **'Share a prayer request'**
   String get event_prayer_hint;
 
   /// No description provided for @event_prayer_hint_intention.
@@ -6498,7 +6498,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_pray.
   ///
   /// In en, this message translates to:
-  /// **'Blessing'**
+  /// **'Pray'**
   String get event_prayer_pray;
 
   /// No description provided for @event_prayer_my_count.
@@ -6510,7 +6510,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_new_request.
   ///
   /// In en, this message translates to:
-  /// **'New blessing request'**
+  /// **'New prayer request'**
   String get event_prayer_new_request;
 
   /// No description provided for @event_prayer_edit_request.
@@ -6552,7 +6552,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_request_button.
   ///
   /// In en, this message translates to:
-  /// **'Request blessing'**
+  /// **'Request prayers'**
   String get event_prayer_request_button;
 
   /// No description provided for @event_prayer_you.
@@ -10588,19 +10588,19 @@ abstract class AppLocalizations {
   /// Body of a recitation reminder: the first item's title, then how many more items the routine block holds
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{title} and 1 other} other{{title} and {count} others}}'**
+  /// **'{count, plural,\n=1 {{title} and 1 other}\nother {{title} and {count} others}\n}'**
   String notification_recitation_body_more(int count, String title);
 
   /// Body of a daily mala reminder; count is how many more malas the routine block holds
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Time for your mala practice} =1{Time for your mala practice and 1 more} other{Time for your mala practice and {count} more}}'**
+  /// **'{count, plural,\n=0 {Time for your mala practice}\n=1 {Time for your mala practice and 1 more}\nother {Time for your mala practice and {count} more}\n}'**
   String notification_mala_body(int count);
 
   /// Body of a daily group accumulation reminder; count is how many more the routine block holds
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Time for your group accumulation} =1{Time for your group accumulation and 1 more} other{Time for your group accumulation and {count} more}}'**
+  /// **'{count, plural,\n=0 {Time for your group accumulation}\n=1 {Time for your group accumulation and 1 more}\nother {Time for your group accumulation and {count} more}\n}'**
   String notification_group_accumulation_body(int count);
 
   /// Body of a chant collection reminder when the chant count is unknown
@@ -10618,13 +10618,13 @@ abstract class AppLocalizations {
   /// Hours part of a timer duration in a reminder notification
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  /// **'{count, plural,\n=1 {1 hour}\nother {{count} hours}\n}'**
   String notification_duration_hours(int count);
 
   /// Minutes part of a timer duration in a reminder notification
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  /// **'{count, plural,\n=1 {1 minute}\nother {{count} minutes}\n}'**
   String notification_duration_minutes(int count);
 
   /// Home screen widget (outside the app): heading above the verse of the day

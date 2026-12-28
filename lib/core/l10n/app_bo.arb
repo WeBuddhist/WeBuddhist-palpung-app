@@ -607,7 +607,7 @@
   "accumulations_no_found": "བསགས་གྲངས་རྙེད་མ་སོང་།",
   "me_accumulation": "བསགས་གྲངས་ཁྱོན་བསྡོམས།",
   "me_minutes": "སྐར་མ།",
-  "me_hours": "ཆུ་ཚོད",
+  "me_hours": "ཆུ་ཚོད་",
   "me_total_meditation_time": "སྒོམ་ཡུན་ཁྱོན་བསྡོམས།",
   "me_days_plan_practiced_suffix": "ཐུན་འཆར་གྲུབ་པའི་ཉིན་གྲངས་ཁྱོན་བསྡོམས།",
   "me_streak_share_quote": "WeBuddhist སྟེང་ངའི་ད་ལྟའི་རྒྱུན་མཐུད།",
@@ -622,7 +622,7 @@
   "share_this_streak": "ངའི་རྒྱུན་མཐུད་སྤེལ།",
   "me_streak_share_error": "རྒྱུན་མཐུད་སྤེལ་མ་ཐུབ། བསྐྱར་དུ་ཚོད་ལྟ་བྱོས།",
   "me_my_practice": "ངའི་ཉམས་ལེན།",
-  "me_days_in_all": "{count, plural, =1 {ཁྱོན་བསྡོམས་ཉིན་ 1} other {ཁྱོན་བསྡོམས་ཉིན་ {count}}}",
+  "me_days_in_all": "{count, plural,\n=1 {ཁྱོན་བསྡོམས་ཉིན་ 1}\nother {ཁྱོན་བསྡོམས་ཉིན་ {count}}\n}",
   "me_come_back_tomorrow": "ཉིན་གཉིས་པའི་ཆེད་སང་ཉིན་ཡང་བསྐྱར་ཕེབས།",
   "me_mantras_counted": "སྔགས་བགྲངས་པའི་གྲངས།",
   "me_meditation_time": "སྒོམ་གྱི་ཡུན་ཚད།",
@@ -638,7 +638,7 @@
   "me_milestones": "དམིགས་ཚད།",
   "me_milestone_reached": "སླེབས་ཟིན།",
   "me_milestone_to_go": "ད་དུང་ {amount} དགོས།",
-  "me_milestone_hours": "{count, plural, =1 {སྒོམ་ཆུ་ཚོད་ 1} other {སྒོམ་ཆུ་ཚོད་ {count}}}",
+  "me_milestone_hours": "{count, plural,\n=1 {སྒོམ་ཆུ་ཚོད་ 1}\nother {སྒོམ་ཆུ་ཚོད་ {count}}\n}",
   "delete_account_title": "མིང་ཐོ་སུབས།",
   "delete_account_description": "གལ་ཏེ་ཁྱེད་ཀྱིས་རང་གི་མིང་ཐོ་གསུབ་ན། WeBuddhist ནང་གི་ཁྱེད་ཀྱི་གནས་ཚུལ་དང་། ལོ་རྒྱུས། སྒེར་གྱི་སྒྲིག་འགོད་བཅས་ཡོངས་རྫོགས་གཏན་དུ་བསུབ་འགྲོ། བསུབ་རྗེས་བསྐྱར་གསོ་བྱེད་ཐབས་མེད་པས་ཐུགས་གཟབ་གནང་རོགས། མུ་མཐུད་དགོས་ན་གཤམ་གྱི་གནོན་ཐེབས་དེར་ནོན།",
   "delete_account_button": "མིང་ཐོ་སུབས།",
@@ -2737,5 +2737,84 @@
   "event_room_plan": "ཐུན་འཆར།",
   "event_room_chants_missing": "ཞལ་འདོན་ཁ་ཤས་འཇུག་ཐུབ་མ་སོང་།",
   "event_room_day_empty": "ཉིན་འདིར་གང་ཡང་མི་འདུག",
+  "group_tab_learn": "སློབ་གཉེར།",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "ད་དུང་བརྙན་ཐུང་གང་ཡང་མི་འདུག",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "ཚོགས་པ་འདིས་སྤེལ་བའི་བརྙན་ཐུང་དང་པར་རིས་རྣམས་འདིར་སྟོན་གྱི་རེད།",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "བརྙན་ཐུང་ལེན་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་བྱོས།",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "བརྙན་ཐུང་།",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "ལྟ་ཐེངས་ {count}",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "ད་ལྟ་བལྟས་པ།",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "སྒྲ་སྒྱུར་འདི་གསར་བསྒྱུར་བྱས་མེད་པ་ཡིན་སྲིད།",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "ཁུངས།",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "ཁུངས། {title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "འགྲེལ་བཤད་ཁ་ཕྱེ་གི་རེད།",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "འགྲེལ་བཤད་ཁ་རྒྱག",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "དགའ་རྟགས།",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "ཁྱེད་རང་གི་མཆན་བུ་ཁོ་ན་སུབ་ཆོག",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "བྲིས་ཡིག་གི་ཞིབ་ཕྲ་དང་མཐེབ་གནོན་སྟོན།",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  },
+  "notification_duration_hours": "{count, plural,\nother {ཆུ་ཚོད་ {count}}\n=1 {ཆུ་ཚོད་ ༡}\n}",
+  "@notification_duration_hours": {
+    "description": "Hours part of a timer duration in a reminder notification",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "home_practice_start": "འགོ་འཛུགས།"
 }

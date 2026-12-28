@@ -622,7 +622,7 @@
   "share_this_streak": "分享我的連續紀錄",
   "me_streak_share_error": "無法分享連續紀錄，請重試",
   "me_my_practice": "我的修持",
-  "me_days_in_all": "{count, plural, =1 {共 1 天} other {共 {count} 天}}",
+  "me_days_in_all": "{count, plural,\n=1 {共 1 天}\nother {共 {count} 天}\n}",
   "me_come_back_tomorrow": "明天再來，完成第 2 天",
   "me_mantras_counted": "已計數的咒語",
   "me_meditation_time": "禪修時間",
@@ -638,7 +638,7 @@
   "me_milestones": "里程碑",
   "me_milestone_reached": "已達成",
   "me_milestone_to_go": "還差 {amount}",
-  "me_milestone_hours": "{count, plural, =1 {禪修 1 小時} other {禪修 {count} 小時}}",
+  "me_milestone_hours": "{count, plural,\n=1 {禪修 1 小時}\nother {禪修 {count} 小時}\n}",
   "delete_account_title": "刪除帳號",
   "delete_account_description": "若您刪除帳號，您在 WeBuddhist 中的所有資料、紀錄與個人化設定將被永久刪除。請注意，此操作無法復原。如欲繼續，請點按下方按鈕。",
   "delete_account_button": "刪除帳號",
@@ -2731,5 +2731,75 @@
   "event_room_plan": "計劃",
   "event_room_chants_missing": "部分持誦無法載入",
   "event_room_day_empty": "這一天沒有內容",
+  "group_tab_learn": "學習",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "尚無短片",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "此社群發布的短片與圖輯會顯示於此",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "無法載入短片，請再試一次",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "短片",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "{count} 次觀看",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "剛剛觀看",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "此音譯可能已過時。",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "出處",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "出處：{title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "開啟說明",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "關閉說明",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "按讚",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "您只能刪除自己的留言",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "顯示貼文詳情與按鈕",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  },
   "home_practice_start": "開始"
 }

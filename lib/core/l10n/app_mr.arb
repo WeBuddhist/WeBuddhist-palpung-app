@@ -779,7 +779,7 @@
   "share_this_streak": "माझी सलग साधना शेअर करा",
   "me_streak_share_error": "सलग साधना शेअर करता आली नाही. कृपया पुन्हा प्रयत्न करा",
   "me_my_practice": "माझी साधना",
-  "me_days_in_all": "{count, plural, =1 {एकूण 1 दिवस} other {एकूण {count} दिवस}}",
+  "me_days_in_all": "{count, plural,\n=1 {एकूण 1 दिवस}\nother {एकूण {count} दिवस}\n}",
   "me_come_back_tomorrow": "दुसऱ्या दिवसासाठी उद्या पुन्हा या",
   "me_mantras_counted": "मोजलेले मंत्र",
   "me_meditation_time": "ध्यानाचा वेळ",
@@ -795,7 +795,7 @@
   "me_milestones": "टप्पे",
   "me_milestone_reached": "पूर्ण झाले",
   "me_milestone_to_go": "{amount} बाकी",
-  "me_milestone_hours": "{count, plural, =1 {1 तास ध्यान} other {{count} तास ध्यान}}",
+  "me_milestone_hours": "{count, plural,\n=1 {1 तास ध्यान}\nother {{count} तास ध्यान}\n}",
   "delete_account_title": "खाते हटवा",
   "delete_account_description": "तुम्ही तुमचे खाते हटवल्यास, WeBuddhist वरील तुमची सर्व माहिती, इतिहास आणि वैयक्तिक सेटिंग्ज कायमच्या हटवल्या जातील. लक्षात घ्या की ही कृती पूर्ववत करता येणार नाही. पुढे जाण्यासाठी खालील बटणावर टॅप करा.",
   "delete_account_button": "खाते हटवा",
@@ -3368,5 +3368,75 @@
   "event_room_plan": "योजना",
   "event_room_chants_missing": "काही पठणे लोड करता आली नाहीत",
   "event_room_day_empty": "या दिवशी काही नाही",
+  "group_tab_learn": "शिका",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "अजून कोणतीही रील नाही",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "या स्पेसने प्रकाशित केलेले छोटे व्हिडिओ आणि कॅरोसेल येथे दिसतील",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "रील लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "रील",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "{count} वेळा पाहिले",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "आत्ताच पाहिले",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "हे लिपीतले लेखन जुने असू शकते.",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "स्रोत",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "स्रोत: {title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "वर्णन उघडते",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "वर्णन बंद करा",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "लाइक्स",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "तुम्ही फक्त तुमच्या स्वतःच्या प्रतिक्रिया हटवू शकता",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "पोस्टचा तपशील आणि बटणे दाखवा",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  },
   "home_practice_start": "सुरू करा"
 }
