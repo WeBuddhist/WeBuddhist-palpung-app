@@ -1,16 +1,21 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/features/library/data/offline/offline_text_saver.dart';
 import 'package:flutter_pecha/features/library/presentation/providers/library_providers.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_pecha/features/reader/data/models/reader_settings_scope.dart';
+import 'package:flutter_pecha/features/reader/domain/layout/reader_initial_layout.dart';
 import 'package:flutter_pecha/features/reader/domain/layout/reader_layout_context.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_context_layout_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_dual_settings_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
+import 'package:flutter_pecha/features/reader/presentation/utils/reader_secondary_version.dart';
 import 'package:flutter_pecha/features/texts/data/models/text/reader_response.dart';
+import 'package:flutter_pecha/features/texts/data/models/text_detail.dart';
 import 'package:flutter_pecha/features/texts/presentation/providers/texts_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart' show Either;
@@ -34,6 +39,10 @@ const int readerWholeTextSize = 1 << 20;
 /// whole, showing how many have, before it draws the ones in and lets the
 /// rest arrive as they come.
 const Duration readerLiveCollectionWait = Duration(seconds: 45);
+
+/// How long that page waits for the next text once some are in: past it, the
+/// ones still coming are slow, and those in are shown without them.
+const Duration readerLiveCollectionStall = Duration(seconds: 2);
 
 /// The request for [textId]'s every verse: with [versionId], that
 /// translation's, paired with [textId]'s verses as the translation layer
@@ -205,7 +214,7 @@ class ReaderWholeTextDownloads {
 
   /// Fetches ahead, whole, each of [texts] of an event's collection as the
   /// reader will ask for it ([textId] and the language it is listed in),
-  /// and the translation it is shown with when one is set already. Opened
+  /// and the translation it will be shown with. Opened
   /// before the event's page is entered, the page then opens from memory.
   /// Best effort: a text asked for differently is fetched when opened.
   ///
@@ -240,12 +249,11 @@ class ReaderWholeTextDownloads {
       // As the reader opens it: a translation reads as the Translation layer
       // of its root (`ReaderNotifier._openAsTranslation`), unless the layout
       // was picked by hand.
-      final settings = _ref.read(readerSettingsRemoteDatasourceProvider);
       final edited =
           dualNotifier.isPrimaryEdited || dualNotifier.isSecondaryEdited;
       if (!edited) {
         try {
-          final opened = await settings.fetchVersionInfo(versionId: textId);
+          final opened = await readVersionInfo(_ref, textId);
           final rootId = opened.parentId;
           if (rootId != null && rootId.isNotEmpty) {
             primaryId = rootId;
@@ -275,7 +283,7 @@ class ReaderWholeTextDownloads {
     }
     // Each kept as soon as it is in, while the short HTTP cache still has
     // what was read of it, and whether or not the other one fails.
-    Future<void> fetchAndKeep(
+    Future<ReaderResponse> fetchAndKeep(
       TextDetailsParams params, {
       String? pairedWith,
     }) async {
@@ -285,16 +293,97 @@ class ReaderWholeTextDownloads {
             .read(offlineTextSaverProvider)
             .keep(response.content.id, pairedWith: pairedWith),
       );
+      return response;
     }
 
+    final text = fetchAndKeep(
+      wholeTextParams(textId: primaryId, language: listLanguage),
+    );
+    if (translationId == null) {
+      // The page asks for it under the text's own id, as opened.
+      final shownUnder = dual.primary.versionId ?? textId;
+      final original = (await text).textDetail;
+      final id = await _defaultTranslationOf(textId, original, listLanguage);
+      if (id == null || id == original.id) return;
+      await fetchAndKeep(
+        wholeTextParams(textId: shownUnder, versionId: id),
+        pairedWith: original.id,
+      );
+      return;
+    }
     await Future.wait([
-      fetchAndKeep(wholeTextParams(textId: primaryId, language: listLanguage)),
-      if (translationId != null && translationId != primaryId)
+      text,
+      if (translationId != primaryId)
         fetchAndKeep(
           wholeTextParams(textId: primaryId, versionId: translationId),
           pairedWith: primaryId,
         ),
     ]);
+  }
+
+  /// The translation an event will show [textId] with, as
+  /// `ReaderInitialLayoutApplier` picks it once the text is on screen: the
+  /// person's last pick in events, else the default for their language. Null
+  /// when it will show none.
+  Future<String?> _defaultTranslationOf(
+    String textId,
+    TextDetail original,
+    String? listLanguage,
+  ) async {
+    const context = ReaderLayoutContext.event;
+    final languages = await _hold(readerLanguagesProvider(textId));
+    await _ref.read(readerContextLayoutProvider(context).notifier).loaded;
+    final prefs = _ref.read(readerContextLayoutProvider(context));
+    final uiLanguage = _ref.read(contentLanguageProvider);
+    final layout = resolveInitialLayout(
+      context: context,
+      textLanguage: original.language,
+      uiLanguage: uiLanguage,
+      translationLanguages: [for (final language in languages) language.code],
+      listLanguage: listLanguage,
+    );
+    if (!(prefs.translationOn ?? layout?.translationOn ?? false)) return null;
+    final candidates = translationCandidates(
+      remembered: prefs.translationLanguage,
+      seeded: layout?.translationLanguage,
+      fallback: uiLanguage,
+    );
+    for (final candidate in candidates) {
+      if (readerLanguagesMatch(candidate, original.language)) continue;
+      final offered = translationLanguages(
+        languages,
+      ).where((l) => readerLanguagesMatch(l.code, candidate));
+      if (offered.isEmpty) continue;
+      final versions = translationVersions(
+        await _hold(
+          readerVersionsProvider(
+            ReaderLanguageQuery(textId: textId, language: offered.first.code),
+          ),
+        ),
+      );
+      if (versions.isEmpty) continue;
+      final remembered = prefs.translationVersionFor(textId);
+      return versions
+          .firstWhere((v) => v.id == remembered, orElse: () => versions.first)
+          .id;
+    }
+    return null;
+  }
+
+  /// [provider]'s first value or error, listened to until it is in. One already
+  /// there counts: nothing may come after it.
+  Future<T> _hold<T>(ProviderListenable<AsyncValue<T>> provider) {
+    final value = Completer<T>();
+    late final ProviderSubscription<AsyncValue<T>> held;
+    held = _ref.listen(provider, (_, next) {
+      if (value.isCompleted || next.isLoading && !next.hasValue) return;
+      next.when(
+        data: value.complete,
+        error: value.completeError,
+        loading: () {},
+      );
+    }, fireImmediately: true);
+    return value.future.whenComplete(held.close);
   }
 }
 

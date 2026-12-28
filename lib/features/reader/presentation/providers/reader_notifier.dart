@@ -270,7 +270,10 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       }
       final response = window.response;
       _logger.debug('ReaderNotifier initialized with response: $response');
-      await _primeStoredTransliteration(response.textDetail);
+      await Future.wait([
+        _primeStoredTransliteration(response.textDetail),
+        _primeOutline(response.textDetail.id),
+      ]);
       if (_isDisposed) return;
 
       _setWhole(window);
@@ -570,9 +573,49 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     }
   }
 
+  /// How long the first page waits for the text's table of contents: enough
+  /// to read the one on the phone, not to download it.
+  static const Duration _outlineWait = Duration(milliseconds: 250);
+
+  /// Editions whose table of contents this reader holds.
+  final Set<String> _heldOutlines = {};
+
+  /// Reads [editionId]'s table of contents, and its titles in the
+  /// translation shown, before the page opens. They name and count the
+  /// sections: landing after it, they would change both under the reader.
+  Future<void> _primeOutline(String editionId) async {
+    try {
+      final outline = readerOutlineProvider(editionId);
+      if (_heldOutlines.add(editionId)) _ref.listen(outline, (_, __) {});
+      final dual = _ref.read(readerDualSettingsProvider(_params.settingsScope));
+      final translationId = dual.secondary.versionId;
+      // The titles wait for the table of contents themselves.
+      final Future<Object> ready;
+      if (dual.secondaryEnabled && translationId != null) {
+        final titles = readerTranslationTitlesProvider((
+          textId: editionId,
+          versionId: translationId,
+        ));
+        if (_heldOutlines.add('$editionId>$translationId')) {
+          _ref.listen(titles, (_, __) {});
+        }
+        ready = _ref.read(titles.future);
+      } else {
+        ready = _ref.read(outline.future);
+      }
+      await ready.timeout(_outlineWait);
+    } catch (e) {
+      _logger.debug('Table of contents of $editionId not ready: $e');
+    }
+  }
+
   /// How long the first page waits for the text's stored transliteration,
   /// its list and the shown one's lines together.
   static const Duration _storedTransliterationWait = Duration(seconds: 4);
+
+  /// The same for a text opened before. Its transliteration is most often on
+  /// the phone too, and one that is not must not hold back a text that is.
+  static const Duration _reopenedTransliterationWait = Duration(seconds: 1);
 
   /// Editions whose stored transliterations this reader holds.
   final Set<String> _heldTransliterations = {};
@@ -586,9 +629,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
   /// after it.
   Future<void> _primeStoredTransliteration(TextDetail text) async {
     try {
-      await _loadStoredTransliteration(
-        text,
-      ).timeout(_storedTransliterationWait);
+      final wait =
+          hasStoredTransliterations(_ref, text.id)
+              ? _reopenedTransliterationWait
+              : _storedTransliterationWait;
+      await _loadStoredTransliteration(text).timeout(wait);
     } catch (e) {
       _logger.warning('Stored transliteration of ${text.id} not ready', e);
     }
@@ -694,12 +739,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     final ReaderVersionDetail root;
     final Map<String, String> aliases;
     try {
-      final settings = _ref.read(readerSettingsRemoteDatasourceProvider);
-      opened = await settings.fetchVersionInfo(versionId: _params.textId);
+      opened = await readVersionInfo(_ref, _params.textId);
       final rootId = opened.parentId;
       if (rootId == null || rootId.isEmpty) return;
       if (userLayout() && !_isOpenedUnder(rootId, opened.id)) return;
-      root = await settings.fetchVersionInfo(versionId: rootId);
+      root = await readVersionInfo(_ref, rootId);
       aliases = await _alignNavigationSegments(root.id);
       final requested = _params.segmentId;
       // Already under the root, the root stays the primary regardless; the

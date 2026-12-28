@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/features/library/data/models/library_edition.dart';
 import 'package:flutter_pecha/features/library/data/offline/offline_text_saver.dart';
@@ -61,11 +62,30 @@ Future<T> _retrying<T>(Ref ref, String id, Future<T> Function() load) async {
 final readerStoredTransliterationsProvider = FutureProvider.autoDispose
     .family<List<StoredTransliteration>, String>((ref, editionId) {
       ref.watch(savedTextRevisionProvider(editionId));
-      final datasource = ref.watch(readerSettingsRemoteDatasourceProvider);
+      final source = transliterationsSource(ref, editionId);
+      final stored = source.read();
+      if (stored != null) {
+        // Shown at once; a list that changed since is read again.
+        var disposed = false;
+        ref.onDispose(() => disposed = true);
+        unawaited(
+          source.refresh().then((result) {
+            final changed = result.fold(
+              (_) => false,
+              (list) => !listEquals(list, stored),
+            );
+            if (changed && !disposed) ref.invalidateSelf();
+          }),
+        );
+        return stored;
+      }
       return _retrying(
         ref,
         'list:$editionId',
-        () => datasource.fetchTransliterations(textId: editionId),
+        () async => (await source.refresh()).fold(
+          (failure) => throw Exception(failure.message),
+          (list) => list,
+        ),
       );
     });
 

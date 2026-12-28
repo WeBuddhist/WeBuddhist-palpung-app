@@ -6,7 +6,9 @@ import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
+import 'package:flutter_pecha/features/reader/data/models/reader_slot_config.dart';
 import 'package:flutter_pecha/features/reader/data/models/secondary_reader_state.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_dual_settings_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_fonts_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_secondary_content_provider.dart';
@@ -189,7 +191,9 @@ class _Page {
 /// [failWhole] fails when asked whole; one in [pagesOnly] is served a page
 /// at a time whatever is asked. With [fetchedAhead], the collection is
 /// fetched ahead and in before the page opens, as from the event's page.
-/// Without [connect], the room sends nothing yet. [onFrame] runs after
+/// Without [connect], the room sends nothing yet; else it answers after
+/// [roomFrames] frames. Without [settle] the page is handed over at its first
+/// frame. [translated] shows each text with its translation `<text>-en`. [onFrame] runs after
 /// every frame pumped.
 Future<_Page> _pumpCollection(
   WidgetTester tester,
@@ -202,6 +206,9 @@ Future<_Page> _pumpCollection(
   Set<String> pagesOnly = const {},
   bool fetchedAhead = false,
   bool connect = true,
+  int roomFrames = _roomFrames,
+  bool settle = true,
+  bool translated = false,
   void Function()? onFrame,
 }) async {
   final channel = _FakeChannel();
@@ -279,6 +286,22 @@ Future<_Page> _pumpCollection(
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(delays.values.fold(delay, (a, b) => a > b ? a : b) * 4);
   }
+  if (translated) {
+    for (final source in sources) {
+      final dual = readerDualSettingsProvider(source.settingsScope);
+      container.listen(dual, (_, __) {});
+      container.read(dual.notifier)
+        ..replaceSecondary(
+          ReaderSlotConfig(
+            languageCode: 'en',
+            languageLabel: 'English',
+            versionId: '${source.textId}-en',
+          ),
+        )
+        ..setSecondaryEnabled(true);
+    }
+    await tester.pump();
+  }
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -290,7 +313,9 @@ Future<_Page> _pumpCollection(
       ),
     ),
   );
-  await _settle(tester, onFrame: onFrame);
+  if (settle) {
+    await _settle(tester, onFrame: onFrame, frames: connect ? roomFrames : 12);
+  }
   if (connect) {
     channel.incoming.add(_sessionInfo);
     channel.incoming.add(_position(text, verse, revision: 1));
@@ -299,8 +324,16 @@ Future<_Page> _pumpCollection(
   return _Page(live, fetches, channel.incoming.add, container);
 }
 
-Future<void> _settle(WidgetTester tester, {void Function()? onFrame}) async {
-  for (var i = 0; i < 12; i++) {
+/// How long a room takes to answer, in frames of 150 ms: within
+/// [liveOpenRoomLimit].
+const _roomFrames = 3;
+
+Future<void> _settle(
+  WidgetTester tester, {
+  void Function()? onFrame,
+  int frames = 12,
+}) async {
+  for (var i = 0; i < frames; i++) {
     await tester.pump(const Duration(milliseconds: 150));
     onFrame?.call();
   }
@@ -419,20 +452,142 @@ void main() {
       await page.close(tester);
     });
 
-    testWidgets('shows how many texts are in while they come', (tester) async {
+    testWidgets('shows how many texts are in while they come, and those in '
+        'when the next is slow', (tester) async {
       final page = await _pumpCollection(
         tester,
         five,
         text: 'A',
         verse: 5,
-        delays: const {'C': Duration(seconds: 6)},
+        connect: false,
+        delays: const {'C': Duration(seconds: 33)},
       );
       expect(find.textContaining('4 / 5'), findsOneWidget);
       expect(find.byType(ScrollablePositionedList), findsNothing);
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(readerLiveCollectionStall);
       await _settle(tester);
       expect(find.textContaining('4 / 5'), findsNothing);
-      expect(find.byType(ScrollablePositionedList), findsOneWidget);
+      expect(_shownLines(tester).first, ('A', 1));
+      final rows = _listRows(tester)!;
+      expect(rows, lessThan(fiveRows));
+
+      // It goes in where it belongs when it comes, the page where it was.
+      await tester.pump(const Duration(seconds: 33));
+      await _settle(tester);
+      expect(_listRows(tester), greaterThanOrEqualTo(rows + 90));
+      expect(_shownLines(tester).first, ('A', 1));
+      await page.close(tester);
+    });
+
+    testWidgets('texts that keep coming are waited for', (tester) async {
+      final page = await _pumpCollection(
+        tester,
+        five,
+        text: 'A',
+        verse: 5,
+        connect: false,
+        delays: const {
+          'C': Duration(seconds: 3),
+          'D': Duration(milliseconds: 1500),
+          'E': Duration(milliseconds: 4500),
+        },
+      );
+      for (final count in ['4 / 5', '4 / 5']) {
+        await tester.pump(const Duration(milliseconds: 1300));
+        expect(find.textContaining(count), findsOneWidget);
+        expect(find.byType(ScrollablePositionedList), findsNothing);
+      }
+      await tester.pump(const Duration(milliseconds: 1300));
+      await _settle(tester);
+      expect(_listRows(tester), greaterThanOrEqualTo(fiveRows));
+      await page.close(tester);
+    });
+
+    testWidgets('a slow first text is waited for longer', (tester) async {
+      // It would otherwise go in above what is being read.
+      final page = await _pumpCollection(
+        tester,
+        five,
+        text: 'A',
+        verse: 5,
+        connect: false,
+        delays: const {'A': Duration(seconds: 6)},
+      );
+      await tester.pump(readerLiveCollectionStall);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('4 / 5'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await _settle(tester);
+      expect(_shownLines(tester).first, ('A', 1));
+      await page.close(tester);
+    });
+
+    testWidgets('in already, it shows as soon as the room is known quiet', (
+      tester,
+    ) async {
+      final page = await _pumpCollection(
+        tester,
+        five,
+        text: 'A',
+        verse: 5,
+        fetchedAhead: true,
+        connect: false,
+        settle: false,
+      );
+      page.send(_sessionInfo);
+      await tester.pump();
+      expect(find.byType(ScrollablePositionedList), findsNothing);
+      await tester.pump(liveOpenSnapshotLimit);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_shownLines(tester).first, ('A', 1));
+      await page.close(tester);
+    });
+
+    testWidgets('a room that names its verse once the page shows is gone to', (
+      tester,
+    ) async {
+      final page = await _pumpCollection(
+        tester,
+        five,
+        text: 'A',
+        verse: 5,
+        connect: false,
+      );
+      expect(_shownLines(tester).first, ('A', 1));
+      page.send(_sessionInfo);
+      page.send(_position('D', 30, revision: 1));
+      await _settle(tester);
+      expect(
+        _shownAt(tester, 'D verse 30.'),
+        closeTo(liveHoldFraction, 0.1),
+      );
+      expect(page.live.state.isFollowing, isTrue);
+      await page.close(tester);
+    });
+
+    testWidgets('translations start with their text, not once the room has '
+        'answered', (tester) async {
+      final page = await _pumpCollection(
+        tester,
+        five,
+        text: 'A',
+        verse: 5,
+        connect: false,
+        settle: false,
+        translated: true,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(ScrollablePositionedList), findsNothing);
+      expect(
+        {
+          for (final f in page.fetches)
+            if (f.versionId != null) f.versionId,
+        },
+        {for (final id in five.keys) '$id-en'},
+      );
+      expect(page.pages, isEmpty);
       await page.close(tester);
     });
 

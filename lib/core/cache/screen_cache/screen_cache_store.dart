@@ -18,6 +18,8 @@ class ScreenCacheStore {
   static const int defaultGroupLimit = 200;
   static const Map<String, int> groupLimits = {
     'text_details': 200,
+    // Each text of a collection, and each again with its translation.
+    'text_outline': 600,
     // Accumulation cards store a detail each to show their total, in the
     // group the accumulation pages use. Room for both, so browsing cards
     // does not push out the pages a user opens.

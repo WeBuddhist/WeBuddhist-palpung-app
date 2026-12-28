@@ -207,7 +207,7 @@ Future<RecitationLiveNotifier> _pumpLiveReader(
       ),
     ),
   );
-  await _settle(tester);
+  await _settle(tester, frames: _roomFrames);
   channel.incoming.add(_sessionInfo);
   channel.incoming.add(_position(verse, round: round));
   await _settle(tester);
@@ -330,7 +330,8 @@ ReaderResponse _planPage(TextDetailsParams params) {
 /// [fonts] stands in for loading the fonts the page's lines ask for.
 /// [onPosition] runs as each of [then] is sent; with [settleSteps] each is
 /// given that many frames of 150 ms rather than settling. [room] is handed
-/// what sends the room's frames, for a test to move it later. Returns the
+/// what sends the room's frames, for a test to move it later, and [dropRoom]
+/// what ends its connection. Returns the
 /// live notifier and every page fetched.
 Future<(RecitationLiveNotifier, List<TextDetailsParams>)> _pumpLivePlan(
   WidgetTester tester,
@@ -350,8 +351,10 @@ Future<(RecitationLiveNotifier, List<TextDetailsParams>)> _pumpLivePlan(
   void Function(String position)? onPosition,
   int? settleSteps,
   void Function(void Function(String frame) send)? room,
+  void Function(Future<void> Function() drop)? dropRoom,
 }) async {
   final channel = _FakeChannel();
+  dropRoom?.call(channel.incoming.close);
   room?.call(channel.incoming.add);
   final live = RecitationLiveNotifier(
     eventId: 'ev1',
@@ -424,7 +427,7 @@ Future<(RecitationLiveNotifier, List<TextDetailsParams>)> _pumpLivePlan(
       ),
     ),
   );
-  await _settle(tester, onFrame: onFrame);
+  await _settle(tester, onFrame: onFrame, frames: connect ? _roomFrames : 0);
   if (!connect) return (live, fetches);
   channel.incoming.add(_sessionInfo);
   channel.incoming.add(_position(verse, text: text));
@@ -481,8 +484,16 @@ List<int> _loadedVerses(WidgetTester tester) {
   ];
 }
 
-Future<void> _settle(WidgetTester tester, {void Function()? onFrame}) async {
-  for (var i = 0; i < 12; i++) {
+/// How long a room takes to answer, in frames of 150 ms: within
+/// [liveOpenRoomLimit].
+const _roomFrames = 3;
+
+Future<void> _settle(
+  WidgetTester tester, {
+  void Function()? onFrame,
+  int frames = 12,
+}) async {
+  for (var i = 0; i < frames; i++) {
     await tester.pump(const Duration(milliseconds: 150));
     onFrame?.call();
   }
@@ -1126,7 +1137,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('a room that sends nothing shows the page after a while', (
+    testWidgets('a room that sends nothing holds the page for a second', (
       tester,
     ) async {
       final bars = <bool>[];
@@ -1137,14 +1148,58 @@ void main() {
         connect: false,
         bars: bars,
       );
+      await tester.pump(liveOpenRoomLimit * 0.9);
       expect(find.byType(ScrollablePositionedList), findsNothing);
 
-      await tester.pump(liveOpenHoldLimit);
-      await _settle(tester);
+      await tester.pump(liveOpenRoomLimit * 0.1);
+      await tester.pump();
       expect(find.textContaining('A verse 1.'), findsOneWidget);
-      // Put away for the wait, and back for the normal page.
-      expect(bars, [true, false]);
+      // Never put away: they would slide back over the text.
+      await _settle(tester);
+      expect(bars, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a room nobody leads yet does not hold the page', (
+      tester,
+    ) async {
+      late void Function(String frame) send;
+      await _pumpLivePlan(
+        tester,
+        {'A': null, 'B': null},
+        verse: 1,
+        connect: false,
+        room: (value) => send = value,
+      );
+      await tester.pump();
+      send(_sessionInfo);
+      await tester.pump();
+      await tester.pump(liveOpenSnapshotLimit);
+      await tester.pump();
+      expect(find.textContaining('A verse 1.'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('with no connection the page does not wait for the room', (
+      tester,
+    ) async {
+      late Future<void> Function() drop;
+      await _pumpLivePlan(
+        tester,
+        {'A': null, 'B': null},
+        verse: 1,
+        connect: false,
+        dropRoom: (value) => drop = value,
+      );
+      await tester.pump();
+      unawaited(drop());
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.textContaining('A verse 1.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 1));
     });
 
     testWidgets('the bars are away before the verse shows, and stay away', (

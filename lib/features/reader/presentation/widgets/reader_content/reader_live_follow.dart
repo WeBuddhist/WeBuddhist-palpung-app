@@ -7,6 +7,15 @@ const double liveHoldFraction = 1 / 3;
 /// it shows as it is.
 const Duration liveOpenHoldLimit = Duration(seconds: 5);
 
+/// How long such a page waits for the room to answer at all. The page
+/// itself is ready, so it shows without the room, and goes to the live verse
+/// if one comes later.
+const Duration liveOpenRoomLimit = Duration(seconds: 1);
+
+/// How long after the room answered its live verse may take to follow. The
+/// two are sent together: none by then means that nobody leads.
+const Duration liveOpenSnapshotLimit = Duration(milliseconds: 400);
+
 /// How long such a page, its live verse found, waits for that verse's
 /// translation before it shows without it: one landing later grows the
 /// verse and moves the page.
