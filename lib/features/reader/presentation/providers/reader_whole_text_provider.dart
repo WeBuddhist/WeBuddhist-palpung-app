@@ -370,7 +370,8 @@ class ReaderWholeTextDownloads {
     return null;
   }
 
-  /// [provider]'s first value, listened to until it is in.
+  /// [provider]'s first value or error, listened to until it is in. One already
+  /// there counts: nothing may come after it.
   Future<T> _hold<T>(ProviderListenable<AsyncValue<T>> provider) {
     final value = Completer<T>();
     late final ProviderSubscription<AsyncValue<T>> held;
@@ -381,9 +382,7 @@ class ReaderWholeTextDownloads {
         error: value.completeError,
         loading: () {},
       );
-    });
-    final now = held.read();
-    if (now.hasValue && !value.isCompleted) value.complete(now.requireValue);
+    }, fireImmediately: true);
     return value.future.whenComplete(held.close);
   }
 }

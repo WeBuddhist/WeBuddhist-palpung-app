@@ -15,6 +15,7 @@ import 'package:flutter_pecha/features/reader/presentation/providers/reader_cont
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_notifier.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_secondary_content_provider.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_stored_transliteration_provider.dart';
+import 'package:flutter_pecha/features/reader/presentation/providers/reader_settings_providers.dart';
 import 'package:flutter_pecha/features/reader/presentation/providers/reader_whole_text_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,7 +329,9 @@ void main() {
     await idle();
     await before.read(savedTextChangedProvider)('e1');
     expect(isStored(), isTrue);
-    await before.read(readerNotifierProvider(live('e0')).notifier).jumpToStart();
+    await before
+        .read(readerNotifierProvider(live('e0')).notifier)
+        .jumpToStart();
     library.offline = true;
     await before.read(savedTextChangedProvider)('e0');
     expect(isStored(), isFalse);
@@ -365,6 +368,21 @@ void main() {
     await untilKept(c, originals);
     await idle();
     expect(c.read(offlineTextStoreProvider).entry('d0'), isNull);
+  });
+
+  test('a list of languages that already failed is not waited on', () async {
+    final c = run();
+    final languages = readerLanguagesProvider('e0');
+    library.offline = true;
+    final sheet = c.listen(languages, (_, __) {});
+    await until(() => sheet.read().hasError, 'the languages fail');
+    library.offline = false;
+
+    await fetchAhead(c);
+    await untilKept(c, originals);
+    sheet.close();
+    // Nothing fetched ahead still holds the list.
+    await until(() => !c.exists(languages), 'the list is let go');
   });
 
   test('a translation fetched ahead is kept with its pairs', () async {
