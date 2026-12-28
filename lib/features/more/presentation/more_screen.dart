@@ -183,7 +183,7 @@ class MoreScreen extends ConsumerWidget {
       context,
       icon: AppAssets.notification,
       title: localizations.settings_notification_row,
-      onTap: () => context.push(NotificationSettingsScreen.routeName),
+      onTap: () => context.pushInShell(NotificationSettingsScreen.routeName),
     );
   }
 
