@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
+import 'package:flutter_pecha/core/l10n/intl_format_locale.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/core/widgets/responsive_cover_image.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/widgets/group_event_list_tile.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/home_event_groups_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_pill_label.dart';
@@ -11,11 +14,12 @@ import 'package:flutter_pecha/features/practice/data/models/routine_model.dart';
 import 'package:flutter_pecha/features/practice/data/utils/routine_item_display.dart';
 import 'package:flutter_pecha/features/practice/presentation/utils/routine_item_opener.dart';
 import 'package:flutter_pecha/features/practice/presentation/utils/todays_practices.dart';
+import 'package:flutter_pecha/shared/utils/helper_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-/// "Today's practice" on Home: up to three practices of the user's routine,
+/// "Today's practice" on Home: up to two practices of the user's routine,
 /// from the session on now (see [todaysPractices]), each opened with a tap.
 /// "See all" opens My practices.
 class TodaysPracticeSection extends ConsumerWidget {
@@ -23,7 +27,8 @@ class TodaysPracticeSection extends ConsumerWidget {
 
   final RoutineData routine;
 
-  static const _shown = 3;
+  /// As many as each group of events on Home.
+  static const _shown = homeEventsShownCount;
 
   void _seeAll(BuildContext context, WidgetRef ref) {
     ref
@@ -60,7 +65,6 @@ class TodaysPracticeSection extends ConsumerWidget {
     final now = ref.watch(homeClockProvider);
     final practices = todaysPractices(routine, now, limit: _shown);
     if (practices.isEmpty) return const SizedBox.shrink();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,55 +73,30 @@ class TodaysPracticeSection extends ConsumerWidget {
           title: context.l10n.home_todays_practice,
           onSeeAll: () => _seeAll(context, ref),
         ),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Material(
-            color:
-                isDark
-                    ? AppColors.cardBackgroundDark
-                    : AppColors.cardBackgroundLight,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final (index, practice) in practices.indexed) ...[
-                  if (index > 0)
-                    Divider(
-                      height: 1,
-                      indent: 12,
-                      endIndent: 12,
-                      color:
-                          isDark ? AppColors.cardBorderDark : AppColors.grey100,
-                    ),
-                  _PracticeRow(
-                    practice: practice,
-                    onTap: () => _start(context, ref, practice, index),
-                  ),
-                ],
-              ],
-            ),
+        for (final (index, practice) in practices.indexed)
+          _PracticeCard(
+            practice: practice,
+            onTap: () => _start(context, ref, practice, index),
           ),
-        ),
       ],
     );
   }
 }
 
-/// One practice: its picture, name and time, and Start. The whole row is the
-/// button.
-class _PracticeRow extends StatelessWidget {
-  const _PracticeRow({required this.practice, required this.onTap});
+/// One practice, drawn as the event cards on Home are ([GroupEventListTile]):
+/// the cover beside the name and the time, with Start under them. The whole
+/// card is the button.
+class _PracticeCard extends StatelessWidget {
+  const _PracticeCard({required this.practice, required this.onTap});
 
   final TodaysPractice practice;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final title = _title(context);
-    final time = practice.block.formattedTime;
+    final time = _time(context);
     final start = context.l10n.home_practice_start;
     return Semantics(
       container: true,
@@ -125,52 +104,64 @@ class _PracticeRow extends StatelessWidget {
       label: '$start, $title, $time',
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              _PracticePicture(item: practice.item),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      strutStyle: context.tibetanStrutStyle(15, compact: true),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        height: 20 / 15,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _PracticeCover(item: practice.item),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text(
+                        withTibetanLineBreakOpportunities(title),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: coverCardLineHeight(context, title),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      time,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 13,
-                        height: 18 / 13,
-                        color:
-                            isDark
-                                ? AppColors.textTertiaryDark
-                                : AppColors.textSecondary,
+                      const SizedBox(height: 4),
+                      Text(
+                        time,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color:
+                              isDark
+                                  ? AppColors.textTertiaryDark
+                                  : AppColors.textSecondary,
+                          height: coverCardLineHeight(context, time),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      HomePillLabel(start),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              HomePillLabel(start),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  /// As on the event cards: "7:00 am".
+  String _time(BuildContext context) {
+    final time = practice.block.time;
+    return clockTimeFormat(
+      intlFormatLocaleOf(context),
+    ).format(DateTime(2000, 1, 1, time.hour, time.minute)).toLowerCase();
   }
 
   /// A timer the user named goes by that name.
@@ -184,38 +175,37 @@ class _PracticeRow extends StatelessWidget {
   }
 }
 
-/// The practice's own picture, or an icon of its kind without one.
-class _PracticePicture extends StatelessWidget {
-  const _PracticePicture({required this.item});
+/// The practice's own picture. Without one, a chant has the app's chant cover
+/// and the others an icon of their kind.
+class _PracticeCover extends StatelessWidget {
+  const _PracticeCover({required this.item});
 
   final RoutineItem item;
 
-  static const _size = 44.0;
-
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(GroupEventListTile.imageRadius),
+    child: SizedBox.square(
+      dimension: GroupEventListTile.imageSize,
+      child: _picture(context),
+    ),
+  );
+
+  Widget _picture(BuildContext context) {
     final image = item.coverImage;
     if (image != null && !image.isEmpty) {
-      return ResponsiveCoverImage(
-        image: image,
-        width: _size,
-        height: _size,
-        fit: BoxFit.cover,
-        borderRadius: BorderRadius.circular(10),
-      );
+      return ResponsiveCoverImage(image: image, fit: BoxFit.cover);
     }
-    return Container(
-      width: _size,
-      height: _size,
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceVariantDark : AppColors.goldAccent,
-        borderRadius: BorderRadius.circular(10),
-      ),
+    if (item.type == RoutineItemType.recitation) {
+      return Image.asset(AppAssets.recitationCoverDefault, fit: BoxFit.cover);
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ColoredBox(
+      color: isDark ? AppColors.surfaceVariantDark : AppColors.grey100,
       child: Icon(
         _icon,
-        size: 22,
-        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+        size: 32,
+        color: isDark ? AppColors.grey500 : AppColors.grey600,
       ),
     );
   }

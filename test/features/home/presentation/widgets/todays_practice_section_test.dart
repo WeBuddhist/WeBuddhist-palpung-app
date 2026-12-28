@@ -112,10 +112,10 @@ void main() {
     ]);
     expect(find.text("Today's practice"), findsOneWidget);
     expect(find.text('Praise to Tara'), findsOneWidget);
-    expect(find.text('7:00 AM'), findsNWidgets(2));
+    expect(find.text('7:00 am'), findsNWidgets(2));
     expect(find.text('Start'), findsNWidgets(2));
     expect(
-      find.bySemanticsLabel('Start, Praise to Tara, 7:00 AM'),
+      find.bySemanticsLabel('Start, Praise to Tara, 7:00 am'),
       findsOneWidget,
     );
   });
@@ -160,12 +160,12 @@ void main() {
         _block(hour, [_item(RoutineItemType.recitation, title: 'At $hour')]),
     ]);
     expect(find.text('At 7'), findsOneWidget);
-    expect(find.text('At 20'), findsNothing);
+    expect(find.text('At 16'), findsNothing);
 
     container.read(_now.notifier).state = DateTime(2026, 12, 28, 12);
     await tester.pump();
     expect(find.text('At 7'), findsNothing);
-    expect(find.text('At 20'), findsOneWidget);
+    expect(find.text('At 16'), findsOneWidget);
   });
 
   testWidgets('a long name in large text fits, Start with it', (tester) async {

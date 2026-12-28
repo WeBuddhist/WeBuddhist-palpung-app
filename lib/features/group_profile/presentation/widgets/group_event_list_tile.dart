@@ -42,7 +42,9 @@ class GroupEventListTile extends StatelessWidget {
   final bool showGroup;
   final VoidCallback? onTap;
 
-  static const _imageSize = 112.0;
+  /// The cover's side and corners, which Today's practice on Home shares.
+  static const imageSize = 112.0;
+  static const imageRadius = 12.0;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +125,7 @@ class GroupEventListTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        height: _lineHeight(context, title),
+                        height: coverCardLineHeight(context, title),
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -136,7 +138,7 @@ class GroupEventListTile extends StatelessWidget {
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: hasEnded ? secondaryColor : primaryColor,
-                          height: _lineHeight(context, status),
+                          height: coverCardLineHeight(context, status),
                         ),
                       ),
                     ],
@@ -156,7 +158,10 @@ class GroupEventListTile extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 color: secondaryColor,
-                                height: _lineHeight(context, playsLabel),
+                                height: coverCardLineHeight(
+                                  context,
+                                  playsLabel,
+                                ),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -172,7 +177,7 @@ class GroupEventListTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           color: secondaryColor,
-                          height: _lineHeight(context, date),
+                          height: coverCardLineHeight(context, date),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -195,9 +200,9 @@ class GroupEventListTile extends StatelessWidget {
   Widget _buildCover(bool isDark) {
     final image = event.image;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(imageRadius),
       child: SizedBox.square(
-        dimension: _imageSize,
+        dimension: imageSize,
         child:
             image != null && !image.isEmpty
                 ? ResponsiveCoverImage(image: image, fit: BoxFit.cover)
@@ -254,9 +259,10 @@ class GroupEventListTile extends StatelessWidget {
 
 final _tibetanScript = RegExp(r'[\u0F00-\u0FFF]');
 
-/// The app's Tibetan height in Tibetan. In other languages the lines sit
+/// The height of [text]'s lines beside a cover, on event cards and on Home's
+/// practices: the app's Tibetan height in Tibetan. In other languages the lines sit
 /// close, as in the design, but a Tibetan name keeps room for its stacks.
-double _lineHeight(BuildContext context, String text) {
+double coverCardLineHeight(BuildContext context, String text) {
   if (context.isTibetanLocale) return AppFontConfig.tibetanContentLineHeight;
   return _tibetanScript.hasMatch(text)
       ? AppFontConfig.tibetanCompactLineHeight
@@ -352,7 +358,7 @@ class _PlaceChip extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: color,
-                height: _lineHeight(context, name),
+                height: coverCardLineHeight(context, name),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
