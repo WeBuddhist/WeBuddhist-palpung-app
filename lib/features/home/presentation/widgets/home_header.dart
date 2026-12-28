@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/config/router/shell_push.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/constants/app_config.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
@@ -15,7 +16,6 @@ import 'package:flutter_pecha/features/more/presentation/widgets/streak_share_sh
 import 'package:flutter_pecha/shared/utils/helper_functions.dart';
 import 'package:flutter_pecha/shared/widgets/main_tab_app_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// Home tab app bar with greeting and quick actions.
 class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -173,7 +173,7 @@ class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
           _pinToFirstLine(
             context,
             IconButton(
-              onPressed: () => context.push(AppRoutes.calendar),
+              onPressed: () => context.pushInShell(AppRoutes.calendar),
               icon: Icon(
                 AppAssets.calendarDots,
                 size: 24,

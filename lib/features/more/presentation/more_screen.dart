@@ -4,6 +4,7 @@ import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/config/locale/content_language_analytics.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/config/router/shell_push.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/di/core_providers.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
@@ -87,13 +88,13 @@ class MoreScreen extends ConsumerWidget {
               context,
               icon: AppAssets.about,
               title: localizations.about_title,
-              onTap: () => context.push(AppRoutes.about),
+              onTap: () => context.pushInShell(AppRoutes.about),
             ),
             _buildSettingsRow(
               context,
               icon: AppAssets.legal,
               title: localizations.legal_title,
-              onTap: () => context.push(AppRoutes.legal),
+              onTap: () => context.pushInShell(AppRoutes.legal),
             ),
             _buildSettingsRow(
               context,
@@ -182,7 +183,7 @@ class MoreScreen extends ConsumerWidget {
       context,
       icon: AppAssets.notification,
       title: localizations.settings_notification_row,
-      onTap: () => context.push(NotificationSettingsScreen.routeName),
+      onTap: () => context.pushInShell(NotificationSettingsScreen.routeName),
     );
   }
 
