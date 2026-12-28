@@ -3365,28 +3365,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get group_tab_events => '活動';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => '學習';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => '尚無短片';
 
   @override
-  String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+  String get group_learn_empty_message => '此社群發布的短片與圖輯會顯示於此';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error => '無法載入短片，請再試一次';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => '短片';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return '$count 次觀看';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => '剛剛觀看';
 
   @override
   String get group_posts_empty_title => '尚無貼文';
@@ -4858,8 +4857,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+  String get reader_transliteration_stale => '此音譯可能已過時。';
 
   @override
   String reader_show_script_in(String language) {
@@ -5690,21 +5688,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learn_caption_more => '更多';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => '出處';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return '出處：$title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => '開啟說明';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => '關閉說明';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => '按讚';
 
   @override
   String get learn_join => '加入';
@@ -5754,8 +5752,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learn_comment_delete => '刪除留言';
 
   @override
-  String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+  String get learn_comment_delete_not_yours => '您只能刪除自己的留言';
 
   @override
   String get learn_not_interested => '不感興趣';
@@ -5796,7 +5793,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => '顯示貼文詳情與按鈕';
 
   @override
   String get plan_audio_seek_label => '播放位置';

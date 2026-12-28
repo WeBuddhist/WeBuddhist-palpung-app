@@ -526,7 +526,7 @@
   "share_this_streak": "Chia sẻ chuỗi ngày của tôi",
   "me_streak_share_error": "Không thể chia sẻ chuỗi ngày. Vui lòng thử lại",
   "me_my_practice": "Pháp tu của tôi",
-  "me_days_in_all": "{count, plural, =1 {Tổng cộng 1 ngày} other {Tổng cộng {count} ngày}}",
+  "me_days_in_all": "{count, plural,\n=1 {Tổng cộng 1 ngày}\nother {Tổng cộng {count} ngày}\n}",
   "me_come_back_tomorrow": "Hãy quay lại vào ngày mai cho ngày thứ 2",
   "me_mantras_counted": "Số thần chú đã đếm",
   "me_meditation_time": "Thời gian thiền",
@@ -542,7 +542,7 @@
   "me_milestones": "Cột mốc",
   "me_milestone_reached": "Đã đạt",
   "me_milestone_to_go": "Còn {amount}",
-  "me_milestone_hours": "{count, plural, =1 {1 giờ thiền} other {{count} giờ thiền}}",
+  "me_milestone_hours": "{count, plural,\n=1 {1 giờ thiền}\nother {{count} giờ thiền}\n}",
   "delete_account_title": "Xóa tài khoản",
   "delete_account_description": "Nếu bạn xóa tài khoản, toàn bộ thông tin, lịch sử và cài đặt cá nhân của bạn trên WeBuddhist sẽ bị xóa vĩnh viễn. Lưu ý rằng thao tác này không thể hoàn tác. Để tiếp tục, hãy nhấn nút bên dưới.",
   "delete_account_button": "Xóa tài khoản",
@@ -2132,5 +2132,75 @@
   "onboarding_event_over": "Sự kiện này đã kết thúc.",
   "event_room_plan": "Lộ trình",
   "event_room_chants_missing": "Không thể tải một số bài tụng",
-  "event_room_day_empty": "Không có gì trong ngày này"
+  "event_room_day_empty": "Không có gì trong ngày này",
+  "group_tab_learn": "Học",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "Chưa có video ngắn",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "Video ngắn và bộ ảnh nhóm này đăng sẽ hiển thị tại đây",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "Không thể tải video ngắn. Vui lòng thử lại",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "Video ngắn",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "{count} lượt xem",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "Vừa xem",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "Bản chuyển tự này có thể đã cũ.",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "Nguồn",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "Nguồn: {title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "Mở phần mô tả",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "Đóng mô tả",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "Lượt thích",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "Bạn chỉ có thể xóa bình luận của chính mình",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "Hiện chi tiết bài đăng và các nút",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  }
 }

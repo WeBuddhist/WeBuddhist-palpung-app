@@ -1067,13 +1067,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String connect_event_participants_attending(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count participants',
-      one: '1 participant',
-    );
-    return '$_temp0';
+    return '$count participants';
   }
 
   @override
@@ -1944,13 +1938,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String me_best_streak(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Longest streak: $count days',
-      one: 'Longest streak: 1 day',
-    );
-    return '$_temp0';
+    return 'Longest streak: $count days';
   }
 
   @override
@@ -1985,13 +1973,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String me_streak_days_count(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count days',
-      one: '1 day',
-    );
-    return '$_temp0';
+    return '$count days';
   }
 
   @override
@@ -2699,13 +2681,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String group_accumulator_participants(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count participants',
-      one: '1 participant',
-    );
-    return '$_temp0';
+    return '$count participants';
   }
 
   @override
@@ -3725,7 +3701,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get event_puja_not_started => 'Puja not started yet';
 
   @override
-  String get event_prayer_requests => 'Blessing request';
+  String get event_prayer_requests => 'Prayer request';
 
   @override
   String event_prayer_request_count(int count) {
@@ -3746,10 +3722,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your request and your space\'s requests will appear here';
 
   @override
-  String get event_prayer_add => 'Add a blessing request';
+  String get event_prayer_add => 'Add a prayer request';
 
   @override
-  String get event_prayer_hint => 'Share a blessing request';
+  String get event_prayer_hint => 'Share a prayer request';
 
   @override
   String event_prayer_hint_intention(String topics) {
@@ -3772,7 +3748,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'It will be removed for everyone in this space.';
 
   @override
-  String get event_prayer_pray => 'Blessing';
+  String get event_prayer_pray => 'Pray';
 
   @override
   String event_prayer_my_count(int count) {
@@ -3780,7 +3756,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get event_prayer_new_request => 'New blessing request';
+  String get event_prayer_new_request => 'New prayer request';
 
   @override
   String get event_prayer_edit_request => 'Edit prayer request';
@@ -3803,7 +3779,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get event_prayer_intentions_failed => 'Intentions couldn\'t be loaded';
 
   @override
-  String get event_prayer_request_button => 'Request blessing';
+  String get event_prayer_request_button => 'Request prayers';
 
   @override
   String get event_prayer_you => 'You';

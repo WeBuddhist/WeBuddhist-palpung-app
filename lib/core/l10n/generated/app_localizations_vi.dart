@@ -3534,28 +3534,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get group_tab_events => 'Sự kiện';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'Học';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'Chưa có video ngắn';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'Video ngắn và bộ ảnh nhóm này đăng sẽ hiển thị tại đây';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error =>
+      'Không thể tải video ngắn. Vui lòng thử lại';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'Video ngắn';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return '$count lượt xem';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'Vừa xem';
 
   @override
   String get group_posts_empty_title => 'Chưa có bài đăng nào';
@@ -5104,8 +5105,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+  String get reader_transliteration_stale => 'Bản chuyển tự này có thể đã cũ.';
 
   @override
   String reader_show_script_in(String language) {
@@ -5975,21 +5975,21 @@ class AppLocalizationsVi extends AppLocalizations {
   String get learn_caption_more => 'thêm';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'Nguồn';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'Nguồn: $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'Mở phần mô tả';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'Đóng mô tả';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'Lượt thích';
 
   @override
   String get learn_join => 'Tham gia';
@@ -6044,7 +6044,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'Bạn chỉ có thể xóa bình luận của chính mình';
 
   @override
   String get learn_not_interested => 'Không quan tâm';
@@ -6088,7 +6088,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => 'Hiện chi tiết bài đăng và các nút';
 
   @override
   String get plan_audio_seek_label => 'Vị trí phát';

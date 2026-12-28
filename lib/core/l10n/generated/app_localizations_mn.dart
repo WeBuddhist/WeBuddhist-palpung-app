@@ -3561,28 +3561,29 @@ class AppLocalizationsMn extends AppLocalizations {
   String get group_tab_events => 'Арга хэмжээ';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'Суралцах';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'Одоогоор богино бичлэг алга';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'Энэ бүлгийн нийтэлсэн богино бичлэг, зургийн цомгууд энд харагдана';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error =>
+      'Богино бичлэгүүдийг ачаалж чадсангүй. Дахин оролдоно уу';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'Богино бичлэг';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return '$count үзэлт';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'Саяхан үзсэн';
 
   @override
   String get group_posts_empty_title => 'Одоогоор нийтлэл алга';
@@ -5151,7 +5152,7 @@ class AppLocalizationsMn extends AppLocalizations {
 
   @override
   String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+      'Энэ галиглал хуучирсан байж магадгүй.';
 
   @override
   String reader_show_script_in(String language) {
@@ -6022,21 +6023,21 @@ class AppLocalizationsMn extends AppLocalizations {
   String get learn_caption_more => 'цааш';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'Эх сурвалж';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'Эх сурвалж: $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'Тайлбарыг нээнэ';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'Тайлбарыг хаах';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'Таалагдсан';
 
   @override
   String get learn_join => 'Нэгдэх';
@@ -6091,7 +6092,7 @@ class AppLocalizationsMn extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'Та зөвхөн өөрийн сэтгэгдлийг устгах боломжтой';
 
   @override
   String get learn_not_interested => 'Сонирхохгүй байна';
@@ -6135,7 +6136,8 @@ class AppLocalizationsMn extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit =>
+      'Нийтлэлийн дэлгэрэнгүй ба товчлууруудыг харуулах';
 
   @override
   String get plan_audio_seek_label => 'Тоглуулах байрлал';
