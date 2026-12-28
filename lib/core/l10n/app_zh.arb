@@ -2730,5 +2730,6 @@
   "onboarding_event_over": "此活動已結束。",
   "event_room_plan": "計劃",
   "event_room_chants_missing": "部分持誦無法載入",
-  "event_room_day_empty": "這一天沒有內容"
+  "event_room_day_empty": "這一天沒有內容",
+  "home_practice_start": "開始"
 }

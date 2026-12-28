@@ -13,17 +13,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// what is live now. With an event live that the user is part of
 /// ([homeOwnLiveNowProvider]), the live carousel leads:
 ///
-/// Live Events → Verse of the day → shortcuts → My practices → Events
+/// Live Events → Today's practice → Verse of the day → shortcuts → Events
 ///
 /// With only others' events live, the carousel comes after what is the
 /// user's own:
 ///
-/// Verse of the day → shortcuts → My practices → Live Events → Events
+/// Today's practice → Verse of the day → shortcuts → Live Events → Events
 ///
-/// With none, the same without Live Events.
+/// With none, the same without Live Events. Someone with no routine has no
+/// Today's practice: the My practices pill follows the shortcuts instead.
 ///
-/// Until Home knows whether a session is live ([homeLiveSettledProvider], or
-/// [homeLiveSettleTimeout] at most), a placeholder the verse's size leads, so
+/// Until Home knows whether a session is live ([homeLiveSettledProvider]) and
+/// whether there is a routine ([practicesSettled]), or for
+/// [homeLiveSettleTimeout] at most, a placeholder the verse's size leads, so
 /// the verse never shows on top and then moves down.
 ///
 /// The verse keeps its state (the page the user swiped to) when it moves,
@@ -38,12 +40,20 @@ class HomeLeadSections extends ConsumerStatefulWidget {
   const HomeLeadSections({
     super.key,
     required this.verseOfDay,
+    this.todaysPractice,
+    this.practicesSettled = true,
     required this.shortcuts,
     required this.myPractices,
     required this.myEvents,
   });
 
   final Widget verseOfDay;
+
+  /// The user's own practices for today; null without a routine.
+  final Widget? todaysPractice;
+
+  /// Whether Home knows yet if the user has a routine.
+  final bool practicesSettled;
   final Widget? shortcuts;
   final Widget? myPractices;
   final Widget? myEvents;
@@ -92,11 +102,13 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
   Widget build(BuildContext context) {
     // Without spaces there is no live session to wait for.
     if (!_settled &&
+        widget.practicesSettled &&
         (!Brand.featureSpaces || ref.watch(homeLiveSettledProvider))) {
       _settled = true;
       _settleTimeout?.cancel();
     }
     const gap = SizedBox(height: HomeScreenConstants.cardSpacing);
+    final todaysPractice = widget.todaysPractice;
     final shortcuts = widget.shortcuts;
     final myPractices = widget.myPractices;
     final myEvents = widget.myEvents;
@@ -107,7 +119,12 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
           const VerseOfDaySkeleton(),
           gap,
           if (shortcuts != null) ...[shortcuts, gap],
-          if (myPractices != null) ...[myPractices, gap],
+          // Someone with a routine does not get the pill: not until it is
+          // known, else it shows and goes.
+          if (myPractices != null && widget.practicesSettled) ...[
+            myPractices,
+            gap,
+          ],
           if (myEvents != null) myEvents,
         ],
       );
@@ -127,6 +144,7 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (leadsWithLive) liveEvents,
+        if (todaysPractice != null) ...[todaysPractice, gap],
         verseOfDay,
         gap,
         if (shortcuts != null) ...[shortcuts, gap],

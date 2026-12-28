@@ -2132,5 +2132,6 @@
   "onboarding_event_over": "กิจกรรมนี้สิ้นสุดแล้ว",
   "event_room_plan": "แผนการปฏิบัติ",
   "event_room_chants_missing": "ไม่สามารถโหลดบทสวดบางบทได้",
-  "event_room_day_empty": "ไม่มีรายการในวันนี้"
+  "event_room_day_empty": "ไม่มีรายการในวันนี้",
+  "home_practice_start": "เริ่ม"
 }

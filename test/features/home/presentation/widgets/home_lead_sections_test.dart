@@ -15,16 +15,14 @@ final _liveNow = StateProvider<List<GroupEvent>>((ref) => const []);
 /// What [homeLiveSettledProvider] gives: known at once unless a test says.
 final _settled = StateProvider<bool>((ref) => true);
 
+/// Whether Home knows if there is a routine.
+final _practicesSettled = StateProvider<bool>((ref) => true);
+
 /// How often today's live events were read.
 var _liveReads = 0;
 
 const _live = [
-  GroupEvent(
-    id: 'e1',
-    groupId: 'g1',
-    title: 'Morning prayers',
-    isJoined: true,
-  ),
+  GroupEvent(id: 'e1', groupId: 'g1', title: 'Morning prayers', isJoined: true),
 ];
 
 /// Live, but the user is part of none of it.
@@ -45,7 +43,12 @@ class _VersePager extends StatelessWidget {
 void main() {
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester, {bool settled = true}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool settled = true,
+    bool routine = false,
+    bool practicesSettled = true,
+  }) async {
     container = ProviderContainer(
       overrides: [
         homeLiveNowProvider.overrideWith((ref) => ref.watch(_liveNow)),
@@ -58,22 +61,31 @@ void main() {
           return const <GroupEvent>[];
         }),
         _settled.overrideWith((ref) => settled),
+        _practicesSettled.overrideWith((ref) => practicesSettled),
       ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
+        child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: HomeLeadSections(
-                verseOfDay: _VersePager(),
-                shortcuts: Text('Shortcuts'),
-                myPractices: Text('My practices'),
-                myEvents: Text('Events'),
+              child: Consumer(
+                builder: (context, ref, _) {
+                  final known = ref.watch(_practicesSettled);
+                  final hasRoutine = routine && known;
+                  return HomeLeadSections(
+                    verseOfDay: const _VersePager(),
+                    todaysPractice: hasRoutine ? const Text('Today') : null,
+                    practicesSettled: known,
+                    shortcuts: const Text('Shortcuts'),
+                    myPractices: hasRoutine ? null : const Text('My practices'),
+                    myEvents: const Text('Events'),
+                  );
+                },
               ),
             ),
           ),
@@ -151,6 +163,59 @@ void main() {
       ]),
       ['Verse 0', 'Shortcuts', 'My practices', 'Live Events', 'Events'],
     );
+  });
+
+  group('with a routine', () {
+    const sections = ['Events', 'Verse 0', 'Today', 'Shortcuts'];
+
+    testWidgets('Today\'s practice leads, above the verse', (tester) async {
+      await pump(tester, routine: true);
+      expect(order(tester, sections), [
+        'Today',
+        'Verse 0',
+        'Shortcuts',
+        'Events',
+      ]);
+    });
+
+    testWidgets('an own event live stays above it', (tester) async {
+      await pump(tester, routine: true);
+      await setLive(tester, _live);
+      expect(order(tester, [...sections, 'Live Events']), [
+        'Live Events',
+        'Today',
+        'Verse 0',
+        'Shortcuts',
+        'Events',
+      ]);
+    });
+
+    testWidgets('others\' events live stay below the shortcuts', (
+      tester,
+    ) async {
+      await pump(tester, routine: true);
+      await setLive(tester, _othersLive);
+      expect(order(tester, [...sections, 'Live Events']), [
+        'Today',
+        'Verse 0',
+        'Shortcuts',
+        'Live Events',
+        'Events',
+      ]);
+    });
+  });
+
+  testWidgets('waits to know of a routine, and shows no pill meanwhile', (
+    tester,
+  ) async {
+    await pump(tester, routine: true, practicesSettled: false);
+    expect(find.byType(VerseOfDaySkeleton), findsOneWidget);
+    expect(find.text('My practices'), findsNothing);
+
+    container.read(_practicesSettled.notifier).state = true;
+    await tester.pump();
+    expect(find.byType(VerseOfDaySkeleton), findsNothing);
+    expect(order(tester, ['Verse 0', 'Today']), ['Today', 'Verse 0']);
   });
 
   testWidgets('the carousel moves up with its card and sound as it was', (

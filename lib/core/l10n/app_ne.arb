@@ -2747,5 +2747,6 @@
   "onboarding_event_over": "यो कार्यक्रम समाप्त भएको छ।",
   "event_room_plan": "योजना",
   "event_room_chants_missing": "केही पाठहरू लोड गर्न सकिएन",
-  "event_room_day_empty": "यस दिन केही छैन"
+  "event_room_day_empty": "यस दिन केही छैन",
+  "home_practice_start": "सुरु गर्नुहोस्"
 }

@@ -6085,6 +6085,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get event_join_hint =>
       'Join to keep this event on your Home and be counted as a participant.';
+
+  @override
+  String get home_todays_practice => 'Today\'s practice';
+
+  @override
+  String get home_practice_start => '開始';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11901,4 +11907,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get event_room_day_empty => '这一天没有内容';
+
+  @override
+  String get home_practice_start => '开始';
 }

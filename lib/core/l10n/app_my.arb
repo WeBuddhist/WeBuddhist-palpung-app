@@ -2132,5 +2132,6 @@
   "onboarding_event_over": "ဤပွဲ ပြီးဆုံးသွားပါပြီ။",
   "event_room_plan": "သင်ခန်းစာအစီအစဉ်",
   "event_room_chants_missing": "ရွတ်ဆိုရန်စာအချို့ကို ဖွင့်၍ မရပါ",
-  "event_room_day_empty": "ဤရက်တွင် ဘာမျှမရှိပါ"
+  "event_room_day_empty": "ဤရက်တွင် ဘာမျှမရှိပါ",
+  "home_practice_start": "စတင်ရန်"
 }

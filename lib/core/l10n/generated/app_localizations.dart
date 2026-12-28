@@ -10884,6 +10884,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Join to keep this event on your Home and be counted as a participant.'**
   String get event_join_hint;
+
+  /// Heading on Home above the practices of the person's own routine for today
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s practice'**
+  String get home_todays_practice;
+
+  /// Button on Home that opens a practice of the person's routine
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get home_practice_start;
 }
 
 class _AppLocalizationsDelegate

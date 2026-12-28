@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
-import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_events_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_event_card.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/home/domain/utils/home_event_groups.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_event_groups_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
+import 'package:flutter_pecha/features/home/presentation/widgets/home_section_heading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -83,9 +83,8 @@ class _HomeMyEventsSectionState extends ConsumerState<HomeMyEventsSection> {
   }
 
   List<Widget> _group(String title, List<GroupEvent> events) => [
-    if (events.isNotEmpty) _GroupHeading(title: title, onSeeAll: _seeAll),
-    for (final (index, event)
-        in events.take(homeEventsShownCount).indexed) ...[
+    if (events.isNotEmpty) HomeSectionHeading(title: title, onSeeAll: _seeAll),
+    for (final (index, event) in events.take(homeEventsShownCount).indexed) ...[
       if (index > 0) const SizedBox(height: _betweenCards),
       ConnectEventCard(
         key: ValueKey(event.id),
@@ -102,61 +101,4 @@ class _HomeMyEventsSectionState extends ConsumerState<HomeMyEventsSection> {
       ),
     ],
   ];
-}
-
-/// A group's title, in the style of "Live Events", with "See all" at the end.
-class _GroupHeading extends StatelessWidget {
-  const _GroupHeading({required this.title, required this.onSeeAll});
-
-  final String title;
-  final VoidCallback onSeeAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final seeAllColor =
-        isDark ? AppColors.textTertiaryDark : AppColors.textSecondary;
-    final seeAll = context.l10n.see_all;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                strutStyle: context.tibetanStrutStyle(18, compact: true),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  height: 22 / 18,
-                ),
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: onSeeAll,
-            style: TextButton.styleFrom(
-              foregroundColor: seeAllColor,
-              padding: const EdgeInsets.only(left: 16),
-              minimumSize: const Size(44, 40),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              alignment: Alignment.centerRight,
-            ),
-            child: Text(
-              seeAll,
-              semanticsLabel: '$seeAll, $title',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: seeAllColor,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

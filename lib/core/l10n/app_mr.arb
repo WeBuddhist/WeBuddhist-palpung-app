@@ -3367,5 +3367,6 @@
   "onboarding_event_over": "हा कार्यक्रम संपला आहे.",
   "event_room_plan": "योजना",
   "event_room_chants_missing": "काही पठणे लोड करता आली नाहीत",
-  "event_room_day_empty": "या दिवशी काही नाही"
+  "event_room_day_empty": "या दिवशी काही नाही",
+  "home_practice_start": "सुरू करा"
 }

@@ -2132,5 +2132,6 @@
   "onboarding_event_over": "Sự kiện này đã kết thúc.",
   "event_room_plan": "Lộ trình",
   "event_room_chants_missing": "Không thể tải một số bài tụng",
-  "event_room_day_empty": "Không có gì trong ngày này"
+  "event_room_day_empty": "Không có gì trong ngày này",
+  "home_practice_start": "Bắt đầu"
 }
