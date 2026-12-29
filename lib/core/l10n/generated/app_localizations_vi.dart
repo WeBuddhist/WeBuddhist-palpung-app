@@ -995,7 +995,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get connect_online => 'Trực tuyến';
 
   @override
-  String get connect_in_person_and_online => 'In person and online';
+  String get connect_in_person_and_online => 'Trực tiếp và trực tuyến';
 
   @override
   String get connect_ended => 'Đã kết thúc';
@@ -6099,15 +6099,15 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get notification_routine_fallback_body => 'Check your daily routine';
+  String get notification_routine_fallback_body =>
+      'Xem thời khóa hằng ngày của bạn';
 
   @override
   String notification_recitation_body_more(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$title and $count others',
-      one: '$title and 1 other',
+      other: '$title và $count mục khác',
     );
     return '$_temp0';
   }
@@ -6117,9 +6117,8 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your mala practice and $count more',
-      one: 'Time for your mala practice and 1 more',
-      zero: 'Time for your mala practice',
+      other: 'Đã đến giờ lần chuỗi hạt và $count mục khác',
+      zero: 'Đã đến giờ lần chuỗi hạt',
     );
     return '$_temp0';
   }
@@ -6129,19 +6128,18 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your group accumulation and $count more',
-      one: 'Time for your group accumulation and 1 more',
-      zero: 'Time for your group accumulation',
+      other: 'Đã đến giờ tích lũy của nhóm và $count mục khác',
+      zero: 'Đã đến giờ tích lũy của nhóm',
     );
     return '$_temp0';
   }
 
   @override
-  String get notification_chant_practice_body => 'Time for your chant practice';
+  String get notification_chant_practice_body => 'Đã đến giờ tụng niệm';
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'You\'ve set a timer for $duration, Press here to start.';
+    return 'Bạn đã hẹn giờ $duration. Nhấn vào đây để bắt đầu.';
   }
 
   @override
@@ -6149,8 +6147,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count giờ',
     );
     return '$_temp0';
   }
@@ -6160,8 +6157,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count phút',
     );
     return '$_temp0';
   }
@@ -6238,46 +6234,44 @@ class AppLocalizationsVi extends AppLocalizations {
   String get event_room_day_empty => 'Không có gì trong ngày này';
 
   @override
-  String get home_ongoing_events => 'Ongoing Events';
+  String get home_ongoing_events => 'Sự kiện đang diễn ra';
 
   @override
-  String get home_upcoming_events => 'Upcoming Events';
+  String get home_upcoming_events => 'Sự kiện sắp tới';
 
   @override
-  String get events_section_ongoing => 'Ongoing';
+  String get events_section_ongoing => 'Đang diễn ra';
 
   @override
-  String get events_section_upcoming => 'Upcoming';
+  String get events_section_upcoming => 'Sắp tới';
 
   @override
   String event_status_day_of(int day, int total) {
-    return 'Day $day of $total';
+    return 'Ngày $day/$total';
   }
 
   @override
-  String get event_status_ongoing => 'Ongoing';
+  String get event_status_ongoing => 'Đang diễn ra';
 
   @override
   String event_status_in_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'In $count days',
-      one: 'In 1 day',
+      other: 'Còn $count ngày',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_tomorrow => 'Tomorrow';
+  String get event_status_tomorrow => 'Ngày mai';
 
   @override
   String event_status_in_hours(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count hours',
-      one: 'Starts in 1 hour',
+      other: 'Bắt đầu sau $count giờ',
     );
     return '$_temp0';
   }
@@ -6287,8 +6281,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count minutes',
-      one: 'Starts in 1 minute',
+      other: 'Bắt đầu sau $count phút',
     );
     return '$_temp0';
   }
@@ -6298,8 +6291,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count hours ago',
-      one: 'Ended 1 hour ago',
+      other: 'Đã kết thúc $count giờ trước',
     );
     return '$_temp0';
   }
@@ -6309,22 +6301,20 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$formatted plays',
-      one: '1 play',
+      other: '$formatted lượt phát',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_ended_just_now => 'Ended just now';
+  String get event_status_ended_just_now => 'Vừa kết thúc';
 
   @override
   String event_status_ended_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count days ago',
-      one: 'Ended 1 day ago',
+      other: 'Đã kết thúc $count ngày trước',
     );
     return '$_temp0';
   }
@@ -6334,8 +6324,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count weeks ago',
-      one: 'Ended 1 week ago',
+      other: 'Đã kết thúc $count tuần trước',
     );
     return '$_temp0';
   }
@@ -6345,8 +6334,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count months ago',
-      one: 'Ended 1 month ago',
+      other: 'Đã kết thúc $count tháng trước',
     );
     return '$_temp0';
   }
@@ -6356,33 +6344,32 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count years ago',
-      one: 'Ended 1 year ago',
+      other: 'Đã kết thúc $count năm trước',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_info_button => 'About this event';
+  String get event_info_button => 'Về sự kiện này';
 
   @override
-  String get event_info_when => 'When';
+  String get event_info_when => 'Thời gian';
 
   @override
-  String get event_info_where => 'Where';
+  String get event_info_where => 'Địa điểm';
 
   @override
-  String get event_info_your_time => 'your time';
+  String get event_info_your_time => 'giờ của bạn';
 
   @override
-  String get event_info_share => 'Share event';
+  String get event_info_share => 'Chia sẻ sự kiện';
 
   @override
   String get event_join_hint =>
-      'Join to keep this event on your Home and be counted as a participant.';
+      'Tham gia để giữ sự kiện này trên Trang chủ và được tính là người tham gia.';
 
   @override
-  String get home_todays_practice => 'Today\'s practice';
+  String get home_todays_practice => 'Tu tập hôm nay';
 
   @override
   String get home_practice_start => 'Bắt đầu';

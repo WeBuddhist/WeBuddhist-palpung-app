@@ -1002,7 +1002,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get connect_online => 'Online';
 
   @override
-  String get connect_in_person_and_online => 'In person and online';
+  String get connect_in_person_and_online => 'Di persona e online';
 
   @override
   String get connect_ended => 'Terminato';
@@ -6178,15 +6178,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get notification_routine_fallback_body => 'Check your daily routine';
+  String get notification_routine_fallback_body =>
+      'Controlla la tua routine quotidiana';
 
   @override
   String notification_recitation_body_more(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$title and $count others',
-      one: '$title and 1 other',
+      other: '$title e altri $count',
+      one: '$title e 1 altro',
     );
     return '$_temp0';
   }
@@ -6196,9 +6197,9 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your mala practice and $count more',
-      one: 'Time for your mala practice and 1 more',
-      zero: 'Time for your mala practice',
+      other: 'È ora della tua pratica con il mala e di altre $count',
+      one: 'È ora della tua pratica con il mala e di un\'altra',
+      zero: 'È ora della tua pratica con il mala',
     );
     return '$_temp0';
   }
@@ -6208,19 +6209,20 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your group accumulation and $count more',
-      one: 'Time for your group accumulation and 1 more',
-      zero: 'Time for your group accumulation',
+      other: 'È ora dell\'accumulo del tuo spazio e di altri $count',
+      one: 'È ora dell\'accumulo del tuo spazio e di un altro',
+      zero: 'È ora dell\'accumulo del tuo spazio',
     );
     return '$_temp0';
   }
 
   @override
-  String get notification_chant_practice_body => 'Time for your chant practice';
+  String get notification_chant_practice_body =>
+      'È ora della tua pratica di canto';
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'You\'ve set a timer for $duration, Press here to start.';
+    return 'Hai impostato un timer di $duration. Premi qui per iniziare.';
   }
 
   @override
@@ -6228,8 +6230,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count ore',
+      one: '1 ora',
     );
     return '$_temp0';
   }
@@ -6239,8 +6241,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count minuti',
+      one: '1 minuto',
     );
     return '$_temp0';
   }
@@ -6318,46 +6320,46 @@ class AppLocalizationsIt extends AppLocalizations {
   String get event_room_day_empty => 'Niente in questo giorno';
 
   @override
-  String get home_ongoing_events => 'Ongoing Events';
+  String get home_ongoing_events => 'Eventi in corso';
 
   @override
-  String get home_upcoming_events => 'Upcoming Events';
+  String get home_upcoming_events => 'Eventi in programma';
 
   @override
-  String get events_section_ongoing => 'Ongoing';
+  String get events_section_ongoing => 'In corso';
 
   @override
-  String get events_section_upcoming => 'Upcoming';
+  String get events_section_upcoming => 'In programma';
 
   @override
   String event_status_day_of(int day, int total) {
-    return 'Day $day of $total';
+    return 'Giorno $day di $total';
   }
 
   @override
-  String get event_status_ongoing => 'Ongoing';
+  String get event_status_ongoing => 'In corso';
 
   @override
   String event_status_in_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'In $count days',
-      one: 'In 1 day',
+      other: 'Tra $count giorni',
+      one: 'Tra 1 giorno',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_tomorrow => 'Tomorrow';
+  String get event_status_tomorrow => 'Domani';
 
   @override
   String event_status_in_hours(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count hours',
-      one: 'Starts in 1 hour',
+      other: 'Inizia tra $count ore',
+      one: 'Inizia tra 1 ora',
     );
     return '$_temp0';
   }
@@ -6367,8 +6369,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count minutes',
-      one: 'Starts in 1 minute',
+      other: 'Inizia tra $count minuti',
+      one: 'Inizia tra 1 minuto',
     );
     return '$_temp0';
   }
@@ -6378,8 +6380,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count hours ago',
-      one: 'Ended 1 hour ago',
+      other: 'Terminato $count ore fa',
+      one: 'Terminato 1 ora fa',
     );
     return '$_temp0';
   }
@@ -6389,22 +6391,22 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$formatted plays',
-      one: '1 play',
+      other: '$formatted riproduzioni',
+      one: '1 riproduzione',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_ended_just_now => 'Ended just now';
+  String get event_status_ended_just_now => 'Appena terminato';
 
   @override
   String event_status_ended_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count days ago',
-      one: 'Ended 1 day ago',
+      other: 'Terminato $count giorni fa',
+      one: 'Terminato 1 giorno fa',
     );
     return '$_temp0';
   }
@@ -6414,8 +6416,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count weeks ago',
-      one: 'Ended 1 week ago',
+      other: 'Terminato $count settimane fa',
+      one: 'Terminato 1 settimana fa',
     );
     return '$_temp0';
   }
@@ -6425,8 +6427,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count months ago',
-      one: 'Ended 1 month ago',
+      other: 'Terminato $count mesi fa',
+      one: 'Terminato 1 mese fa',
     );
     return '$_temp0';
   }
@@ -6436,33 +6438,33 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count years ago',
-      one: 'Ended 1 year ago',
+      other: 'Terminato $count anni fa',
+      one: 'Terminato 1 anno fa',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_info_button => 'About this event';
+  String get event_info_button => 'Info su questo evento';
 
   @override
-  String get event_info_when => 'When';
+  String get event_info_when => 'Quando';
 
   @override
-  String get event_info_where => 'Where';
+  String get event_info_where => 'Dove';
 
   @override
-  String get event_info_your_time => 'your time';
+  String get event_info_your_time => 'ora locale';
 
   @override
-  String get event_info_share => 'Share event';
+  String get event_info_share => 'Condividi l\'evento';
 
   @override
   String get event_join_hint =>
-      'Join to keep this event on your Home and be counted as a participant.';
+      'Unisciti per tenere questo evento nella tua Home ed essere contato tra i partecipanti.';
 
   @override
-  String get home_todays_practice => 'Today\'s practice';
+  String get home_todays_practice => 'Pratica di oggi';
 
   @override
   String get home_practice_start => 'Inizia';

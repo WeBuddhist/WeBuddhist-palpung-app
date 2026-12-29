@@ -151,6 +151,9 @@ Future<void> main(List<String> arguments) async {
       case 'push':
         _validateFlags(flags, const <String>{'--dry-run'});
         await _runPush(root, dryRun: flags.contains('--dry-run'));
+      case 'fill':
+        _validateFlags(flags, const <String>{'--dry-run'});
+        await _runFill(root, dryRun: flags.contains('--dry-run'));
       case 'intentions':
         _validateFlags(flags, const <String>{'--dry-run'});
         await _runIntentions(dryRun: flags.contains('--dry-run'));
@@ -189,19 +192,23 @@ void _printUsage() {
 Usage:
   dart run tool/tolgee_sync.dart pull [--dry-run]
   dart run tool/tolgee_sync.dart push [--dry-run]
+  dart run tool/tolgee_sync.dart fill [--dry-run]
   dart run tool/tolgee_sync.dart intentions [--dry-run]
   dart run tool/tolgee_sync.dart doctor [--remote]
 
 Commands:
   pull        Refresh the bundled ARBs from Tolgee.
   push        Create Tolgee keys for app_en.arb keys it lacks.
+  fill        Send the ARBs' translations for keys Tolgee has but leaves
+              empty in a language. Never changes a text Tolgee holds.
   intentions  Create prayer_intention_{slug}_label / _description keys for
               the intentions GET /intentions returns, seeded with the
               backend English. Reports keys the API no longer backs.
   doctor      Check ARB consistency; --remote also compares with Tolgee.
 
 Environment:
-  TOLGEE_SYNC_API_KEY  Required for pull, push, intentions, and doctor --remote.
+  TOLGEE_SYNC_API_KEY  Required for pull, push, fill, intentions, and
+                       doctor --remote.
   WEBUDDHIST_API_BASE  Optional API base for intentions
                        (default $webuddhistApiBase).
 ''');
@@ -343,6 +350,50 @@ Future<void> _runPush(Directory root, {required bool dryRun}) async {
     stdout.writeln(
       'Publish Tolgee Content Delivery when the new keys are ready.',
     );
+  } finally {
+    api.close();
+  }
+}
+
+Future<void> _runFill(Directory root, {required bool dryRun}) async {
+  final TolgeeApi api = TolgeeApi.fromEnvironment();
+  try {
+    final int projectId = await api.resolveProjectId();
+    final RemoteCatalog catalog = await api.fetchCatalog(projectId);
+    final ArbDocument template = ArbDocument.read(_arbFile(root, 'en'));
+    final Map<String, Map<String, String>> empty = translationsToFill(
+      localTranslations(
+        root,
+        template.messageKeys.where(catalog.names.contains),
+      ),
+      catalog,
+    );
+
+    stdout.writeln('Tolgee project: $projectId');
+    for (final String tag in untranslatedTags(catalog)) {
+      stdout.writeln(
+        'Skipped $tag: Tolgee holds no text in it. Add the language there and '
+        'import its ARB first.',
+      );
+    }
+    stdout.writeln('Empty in Tolgee but translated here: ${empty.length}');
+    empty.forEach((String key, Map<String, String> values) {
+      stdout.writeln('  $key: ${values.keys.join(', ')}');
+    });
+    if (empty.isEmpty) {
+      stdout.writeln('Nothing to fill.');
+      return;
+    }
+    if (dryRun) {
+      stdout.writeln('Dry run: no translations were sent.');
+      return;
+    }
+
+    for (final MapEntry<String, Map<String, String>> entry in empty.entries) {
+      await api.setTranslations(projectId, entry.key, entry.value);
+    }
+    stdout.writeln('Filled ${empty.length} key(s).');
+    stdout.writeln('Publish Tolgee Content Delivery to send them to the app.');
   } finally {
     api.close();
   }
@@ -543,6 +594,33 @@ Map<String, Map<String, String>> localTranslations(
       (result[key] ??= <String, String>{})[locale.value] = value;
     }
   }
+  return result;
+}
+
+/// Languages other than English that have no text at all in Tolgee: the project
+/// most likely lacks them, and it refuses a text in a language it lacks.
+Set<String> untranslatedTags(RemoteCatalog catalog) => <String>{
+  for (final String tag in tolgeeSyncLanguageTags.values)
+    if (tag != 'en' && (catalog.translations[tag]?.isEmpty ?? true)) tag,
+};
+
+/// The part of [local] (by key, then Tolgee language tag) that [catalog] has
+/// the key for but no text. A text Tolgee holds is never in the result.
+Map<String, Map<String, String>> translationsToFill(
+  Map<String, Map<String, String>> local,
+  RemoteCatalog catalog,
+) {
+  final Set<String> skipped = untranslatedTags(catalog);
+  final Map<String, Map<String, String>> result =
+      <String, Map<String, String>>{};
+  local.forEach((String key, Map<String, String> values) {
+    if (!catalog.names.contains(key)) return;
+    values.forEach((String tag, String value) {
+      if (skipped.contains(tag)) return;
+      if (catalog.translations[tag]?[key] != null) return;
+      (result[key] ??= <String, String>{})[tag] = value;
+    });
+  });
   return result;
 }
 
@@ -1001,6 +1079,24 @@ class TolgeeApi {
       );
       stdout.writeln('  imported ${chunk.length} key(s)');
     }
+  }
+
+  /// Sets [translations] (by Tolgee language tag) on the existing [key]. Other
+  /// languages keep their text. Needs the `translations.edit` scope.
+  Future<void> setTranslations(
+    int projectId,
+    String key,
+    Map<String, String> translations,
+  ) async {
+    await _requestJson(
+      'PUT',
+      _apiUri('/v2/projects/$projectId/translations'),
+      body: <String, Object>{
+        'key': key,
+        'namespace': tolgeeNamespace,
+        'translations': translations,
+      },
+    );
   }
 
   /// GETs a public JSON document (the WeBuddhist intentions list) without

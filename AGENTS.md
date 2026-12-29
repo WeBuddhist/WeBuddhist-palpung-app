@@ -32,7 +32,7 @@ The WeBuddhist app, in Flutter, and the mother app for community apps. A communi
 - A switch removes only the feature's ways in: its tabs, buttons, tiles, rows and feed sections. A link into a feature that's off opens Home. No user ever sees a "not available" screen.
 
 ## Translations
-Every app shares one Tolgee project. Add new keys as `docs/tolgee.md` says, and leave the wording of existing keys to the mother app.
+Every app shares one Tolgee project. A change that adds a text adds it in every language, in all thirteen ARBs (`test/core/l10n/arb_complete_test.dart` fails otherwise), and it goes to Tolgee with that release. Add new keys as `docs/tolgee.md` says, and leave the wording of existing keys to the mother app.
 
 ## Secrets
 Never print, paste or commit the values in `.env*` files. Name keys only.
