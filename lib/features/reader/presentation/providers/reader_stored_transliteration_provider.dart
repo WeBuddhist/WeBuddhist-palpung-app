@@ -65,16 +65,35 @@ final readerStoredTransliterationsProvider = FutureProvider.autoDispose
       final source = transliterationsSource(ref, editionId);
       final stored = source.read();
       if (stored != null) {
-        // Shown at once; a list that changed since is read again.
+        // Shown at once; a list that changed since is read again, and a
+        // refresh that failed is asked again like any other request here.
+        final failures = ref.watch(_failuresProvider('list:$editionId'));
+        Timer? retry;
         var disposed = false;
-        ref.onDispose(() => disposed = true);
+        ref.onDispose(() {
+          disposed = true;
+          retry?.cancel();
+        });
         unawaited(
           source.refresh().then((result) {
-            final changed = result.fold(
-              (_) => false,
-              (list) => !listEquals(list, stored),
+            if (disposed) return;
+            result.fold(
+              (_) {
+                final delay =
+                    readerStoredRetryDelay * (1 << math.min(failures.count, 4));
+                failures.count++;
+                retry = Timer(
+                  delay > readerStoredRetryMaxDelay
+                      ? readerStoredRetryMaxDelay
+                      : delay,
+                  ref.invalidateSelf,
+                );
+              },
+              (list) {
+                failures.count = 0;
+                if (!listEquals(list, stored)) ref.invalidateSelf();
+              },
             );
-            if (changed && !disposed) ref.invalidateSelf();
           }),
         );
         return stored;
@@ -154,8 +173,6 @@ Future<void> _keep(
   final textFetched = store.entry(editionId ?? key.editionId)?.lastChecked;
   final compared = store.entry(key.transliterationId)?.linesChecked;
   final isBehind =
-      compared != null &&
-      textFetched != null &&
-      compared.isBefore(textFetched);
+      compared != null && textFetched != null && compared.isBefore(textFetched);
   await saver.keep(key.transliterationId, recheckNow: isBehind);
 }
