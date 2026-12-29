@@ -39,4 +39,27 @@ void main() {
       'over',
     ]);
   });
+
+  test('with nothing running, the one that starts soonest is first', () {
+    final ordered = inOrderOfUse([
+      _practice('ended first', DateTime(2026, 2)),
+      _practice('ended last', DateTime(2026, 4)),
+      _practice('later', DateTime(2026, 7)),
+      _practice('soon', DateTime(2026, 6)),
+    ], DateTime(2026, 5, 15));
+    expect(ordered.map((p) => p.planId), [
+      'soon',
+      'later',
+      'ended last',
+      'ended first',
+    ]);
+  });
+
+  test('a one-day practice runs for that day only', () {
+    final oneDay = _practice('one day', DateTime(2026, 5, 10), days: 1);
+    expect(oneDay.isBeforeStart(DateTime(2026, 5, 9)), isTrue);
+    expect(oneDay.isRunning(DateTime(2026, 5, 10, 23, 59)), isTrue);
+    expect(oneDay.dayOn(DateTime(2026, 5, 10)), 1);
+    expect(oneDay.isOver(DateTime(2026, 5, 11)), isTrue);
+  });
 }
