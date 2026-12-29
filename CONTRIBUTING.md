@@ -54,7 +54,9 @@ its entry file (always `--flavor prod`):
 The release does not touch the preview images. To change them, commit the new
 ones to a branch and run **🖼️ Store images** (`.github/workflows/store-images.yml`)
 from that branch before pushing the tag, with the version about to be released:
-first as a dry run, then with "Only check the images" off.
+first as a dry run, then with "Only check the images" off. While an older
+version is still in App Store review the job stops: wait for it, or remove it
+from review in App Store Connect.
 
 - App Store: `ci/store_images/ios/en-US/*.jpg`. Apple tells iPhone and iPad
   apart by the size: 1320x2868 and 1206x2622 for iPhone, 2064x2752 for iPad.
