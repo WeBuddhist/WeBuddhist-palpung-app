@@ -29,7 +29,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// the verse never shows on top and then moves down.
 ///
 /// The verse keeps its state (the page the user swiped to) when it moves,
-/// and so does the live carousel (the stream playing).
+/// and so do Today's practice and the live carousel (the stream playing).
 ///
 /// Coming back to the app, Home reads its events again: streams start and
 /// stop while it is away.
@@ -63,8 +63,9 @@ class HomeLeadSections extends ConsumerStatefulWidget {
 }
 
 class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
-  /// Move the verse and the live carousel with their state, rather than
-  /// building them afresh, when a session starts or ends.
+  /// Move the sections with their state, rather than building them afresh,
+  /// when a session starts or ends.
+  final _todaysPracticeKey = GlobalKey();
   final _verseOfDayKey = GlobalKey();
   final _liveEventsKey = GlobalKey();
 
@@ -144,7 +145,10 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (leadsWithLive) liveEvents,
-        if (todaysPractice != null) ...[todaysPractice, gap],
+        if (todaysPractice != null) ...[
+          KeyedSubtree(key: _todaysPracticeKey, child: todaysPractice),
+          gap,
+        ],
         verseOfDay,
         gap,
         if (shortcuts != null) ...[shortcuts, gap],

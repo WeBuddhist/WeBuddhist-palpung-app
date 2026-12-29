@@ -218,6 +218,16 @@ void main() {
     expect(order(tester, ['Verse 0', 'Today']), ['Today', 'Verse 0']);
   });
 
+  testWidgets('Today\'s practice keeps its page as a session starts', (
+    tester,
+  ) async {
+    await pump(tester, routine: true);
+    final before = tester.element(find.text('Today'));
+    await setLive(tester, _live);
+    expect(order(tester, ['Today', 'Live Events']), ['Live Events', 'Today']);
+    expect(tester.element(find.text('Today')), same(before));
+  });
+
   testWidgets('the carousel moves up with its card and sound as it was', (
     tester,
   ) async {
