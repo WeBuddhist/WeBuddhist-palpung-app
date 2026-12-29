@@ -48,3 +48,20 @@ its entry file (always `--flavor prod`):
    and released automatically once Apple approves it, and goes to Google Play
    production for 100% of users. An older version still in App Store review is
    withdrawn, and this one takes its place.
+
+### Store preview images
+
+The release does not touch the preview images. To change them, commit the new
+ones to a branch and run **🖼️ Store images** (`.github/workflows/store-images.yml`)
+from that branch before pushing the tag, with the version about to be released:
+first as a dry run, then with "Only check the images" off. While an older
+version is still in App Store review the job stops: wait for it, or remove it
+from review in App Store Connect.
+
+- App Store: `ci/store_images/ios/en-US/*.jpg`. Apple tells iPhone and iPad
+  apart by the size: 1320x2868 and 1206x2622 for iPhone, 2064x2752 for iPad.
+- Google Play: `ci/store_images/android/en-US/images/phoneScreenshots/`,
+  `sevenInchScreenshots/` and `tenInchScreenshots/`.
+
+They show in the order of their names. The App Store's go live with the
+release; Google Play's as soon as Google has checked them.
