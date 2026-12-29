@@ -77,9 +77,21 @@ class TextsRepository {
   /// Refreshes stored copies one at a time, after the screen has them: a
   /// collection opens dozens at once, and encoding them all again together
   /// would hold the app up just as its page slides in.
+  ///
+  /// A copy already waiting its turn is not queued again: reading it twice
+  /// would otherwise download it twice, one after the other.
   void _refreshLater(ScreenCacheSource<Object> source) {
-    _refreshes = _refreshes.then((_) => source.refresh()).then((_) {});
+    if (!_refreshing.add(source.key)) return;
+    _refreshes = _refreshes.then((_) async {
+      try {
+        await source.refresh();
+      } finally {
+        _refreshing.remove(source.key);
+      }
+    });
   }
+
+  final Set<String> _refreshing = {};
 
   ReaderResponse? _legacyPage({
     required String textId,

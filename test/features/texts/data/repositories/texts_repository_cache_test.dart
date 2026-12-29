@@ -247,4 +247,23 @@ void main() {
     await pumpEventQueue();
     expect(remote.calls, 3);
   });
+
+  test('a stored page read again while it waits is refreshed once', () async {
+    remote.page = _page('a');
+    await repo.fetchTextDetails(textId: 'E1');
+    remote
+      ..calls = 0
+      ..gate = Completer<void>();
+    for (var i = 0; i < 3; i++) {
+      await repo.fetchTextDetails(textId: 'E1');
+    }
+    remote.gate!.complete();
+    await pumpEventQueue();
+    expect(remote.calls, 1);
+
+    // Once that refresh is done, a later read refreshes it again.
+    await repo.fetchTextDetails(textId: 'E1');
+    await pumpEventQueue();
+    expect(remote.calls, 2);
+  });
 }
