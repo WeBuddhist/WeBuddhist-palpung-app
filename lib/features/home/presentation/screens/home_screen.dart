@@ -30,6 +30,7 @@ import 'package:flutter_pecha/features/connect/presentation/providers/connect_ev
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_event_filter_utils.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/my_practices_stats_card.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/my_practices_stats_card_skeleton.dart';
+import 'package:flutter_pecha/features/home/presentation/widgets/todays_practice_section.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_carousel.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_skeleton.dart';
 import 'package:flutter_pecha/features/mala/presentation/utils/mala_analytics.dart';
@@ -37,7 +38,9 @@ import 'package:flutter_pecha/features/notifications/application/notification_sy
 import 'package:flutter_pecha/features/onboarding/presentation/providers/user_tradition_codes_provider.dart';
 import 'package:flutter_pecha/features/plans/data/utils/plan_utils.dart';
 import 'package:flutter_pecha/features/plans/presentation/providers/user_plans_provider.dart';
+import 'package:flutter_pecha/features/practice/presentation/providers/routine_api_providers.dart';
 import 'package:flutter_pecha/features/practice/presentation/providers/routine_provider.dart';
+import 'package:flutter_pecha/features/practice/presentation/utils/todays_practices.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
@@ -289,6 +292,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             .refresh(),
       ],
       ref.read(routineInfoDomainRepositoryProvider).refreshRoutineInfo(),
+      if (Brand.featurePractice && ref.read(authProvider).hasSession)
+        ref
+            .read(routineApiRepositoryProvider)
+            .refreshUserRoutine(language: language),
       ref.read(streakDomainRepositoryProvider).refreshStreak(),
     ]);
   }
@@ -409,6 +416,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildBody(BuildContext context, AppLocalizations localizations) {
+    final routineAsync =
+        Brand.featurePractice ? ref.watch(userRoutineProvider) : null;
+    final routine = routineAsync?.valueOrNull;
+    final hasPractices = routine != null && hasPracticesToOpen(routine);
     return Expanded(
       child: RefreshIndicator(
         onRefresh: _onRefresh,
@@ -422,6 +433,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 // Live Events first or further down, as sessions come and go.
                 child: HomeLeadSections(
                   verseOfDay: _buildVerseOfDaySection(),
+                  todaysPractice:
+                      hasPractices
+                          ? TodaysPracticeSection(routine: routine)
+                          : null,
+                  // A read that failed is an answer too.
+                  practicesSettled:
+                      routineAsync == null ||
+                      routineAsync.hasValue ||
+                      routineAsync.hasError,
                   shortcuts:
                       HomeShortcutsRow.hasShortcuts
                           ? HomeShortcutsRow(
@@ -439,7 +459,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           )
                           : null,
                   myPractices:
-                      Brand.featurePractice ? _buildMyPracticesSection() : null,
+                      Brand.featurePractice && !hasPractices
+                          ? _buildMyPracticesSection()
+                          : null,
                   myEvents:
                       Brand.featureSpaces ? const HomeMyEventsSection() : null,
                 ),

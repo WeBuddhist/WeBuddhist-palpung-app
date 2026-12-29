@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/widgets/live_indicators.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_space_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_live_events_section.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_carousel.dart';
 import 'package:flutter_pecha/shared/widgets/reusable_youtube_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import '../../../../core/analytics/recording_analytics_service.dart';
 import '../../../group_profile/presentation/widgets/fake_in_app_webview_platform.dart';
 
 Future<void> _pump(WidgetTester tester, AsyncValue<List<GroupEvent>> events) {
@@ -98,12 +103,14 @@ void main() {
   group('as the events change', () {
     // Else its timer outlives the test.
     setUp(
-      () => VisibilityDetectorController.instance.updateInterval =
-          Duration.zero,
+      () =>
+          VisibilityDetectorController.instance.updateInterval = Duration.zero,
     );
     tearDown(
-      () => VisibilityDetectorController.instance.updateInterval =
-          const Duration(milliseconds: 500),
+      () =>
+          VisibilityDetectorController.instance.updateInterval = const Duration(
+            milliseconds: 500,
+          ),
     );
 
     final shown = StateProvider<List<GroupEvent>>((ref) => const []);
@@ -295,6 +302,56 @@ void main() {
       expect(taps, 0);
     });
 
+    testWidgets('has one button: Join, or Continue once joined', (
+      tester,
+    ) async {
+      var taps = 0;
+      var actions = 0;
+      var spaceTaps = 0;
+      Future<void> show({required bool joined}) => pumpCard(
+        tester,
+        HomeLiveEventCard(
+          event: GroupEvent(
+            id: 'e5',
+            groupId: 'g1',
+            title: 'Tara puja',
+            isJoined: joined,
+          ),
+          onTap: () => taps++,
+          onAction: () => actions++,
+          onSpaceTap: () => spaceTaps++,
+        ),
+      );
+
+      await show(joined: false);
+      expect(find.text('Continue'), findsNothing);
+      await tester.tap(find.text('Join'));
+
+      await show(joined: true);
+      expect(find.text('Join'), findsNothing);
+      await tester.tap(find.text('Continue'));
+
+      expect((actions, taps, spaceTaps), (2, 0, 0));
+    });
+
+    testWidgets('the button can be reached and pressed with the keyboard', (
+      tester,
+    ) async {
+      var actions = 0;
+      await pumpCard(
+        tester,
+        HomeLiveEventCard(
+          event: const GroupEvent(id: 'e6', groupId: 'g1', title: 'Tara puja'),
+          onAction: () => actions++,
+        ),
+      );
+      // Nothing else on the card can be pressed here.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(actions, 1);
+    });
+
     testWidgets('the stream keeps its height when the page has room left', (
       tester,
     ) async {
@@ -337,6 +394,65 @@ void main() {
     expect(pages, greaterThan(HomeLiveEventsSection.cardHeight + 8 + 28));
     expect(tester.takeException(), isNull);
   });
+
+  for (final (joined, label) in const [(false, 'Join'), (true, 'Continue')]) {
+    testWidgets('$label opens the event${joined ? '' : ', joining it'}', (
+      tester,
+    ) async {
+      Object? extra;
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder:
+                (_, _) => const Scaffold(
+                  body: SingleChildScrollView(child: HomeLiveEventsSection()),
+                ),
+          ),
+          GoRoute(
+            path: '/home/events/:id',
+            builder: (_, state) {
+              extra = state.extra;
+              return Text('Event ${state.pathParameters['id']}');
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            analyticsServiceProvider.overrideWithValue(
+              RecordingAnalyticsService(),
+            ),
+            homeLiveEventsProvider.overrideWith(
+              (ref) => AsyncValue.data([
+                GroupEvent(
+                  id: 'e1',
+                  groupId: 'g1',
+                  title: 'Tara puja',
+                  isJoined: joined,
+                ),
+              ]),
+            ),
+            joinedSpacesProvider.overrideWith(
+              (ref) => const JoinedSpaces(spaces: [], isLoading: false),
+            ),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.tap(find.text(label));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Event e1'), findsOneWidget);
+      expect(extra, joined ? isNull : isA<JoinEventOnOpen>());
+    });
+  }
 
   testWidgets('the live dot holds still when motion is reduced', (
     tester,

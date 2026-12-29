@@ -534,6 +534,7 @@ Future<_Page> _pump(
   AuthState auth = _signedIn,
   bool overHome = true,
   bool openPrayerRequests = false,
+  bool joinOnOpen = false,
   String? source,
   SpaceEntryLink? spaceEntry,
   Map<String, String> stored = const {},
@@ -574,6 +575,7 @@ Future<_Page> _pump(
             (context, state) => GroupEventScreen(
               eventId: _eventId,
               openPrayerRequests: openPrayerRequests,
+              joinOnOpen: joinOnOpen,
               source: source,
             ),
       ),
@@ -1132,6 +1134,43 @@ void main() {
       gate.complete();
       await _settle(tester);
       expect(_joinBar, findsNothing);
+    });
+
+    testWidgets('pressed on the way in, they are joined once it is open', (
+      tester,
+    ) async {
+      final backend = _Backend(_event('series'));
+      await _pump(tester, backend, joinOnOpen: true);
+      expect(backend.joins, hasLength(1));
+      expect(_room(tester).joined, isTrue);
+      expect(_joinBar, findsNothing);
+    });
+
+    testWidgets('pressed on the way in, someone already in it is not joined '
+        'again', (tester) async {
+      final backend = _Backend(_event('series'))..setJoined(true);
+      await _pump(tester, backend, joinOnOpen: true);
+      expect(backend.joins, isEmpty);
+      expect(_room(tester).joined, isTrue);
+    });
+
+    testWidgets('pressed on the way in and refused, Join is there to press', (
+      tester,
+    ) async {
+      final backend = _Backend(_event('series'))
+        ..joinFails = const NetworkFailure('offline');
+      await _pump(tester, backend, joinOnOpen: true);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Join'), findsOneWidget);
+    });
+
+    testWidgets('pressed on the way in, a guest is asked to sign in', (
+      tester,
+    ) async {
+      final backend = _Backend(_event('series'));
+      await _pump(tester, backend, auth: _guest, joinOnOpen: true);
+      expect(find.byType(LoginDrawer), findsOneWidget);
+      expect(backend.joins, isEmpty);
     });
 
     testWidgets('when it fails it says so, and can be pressed again', (

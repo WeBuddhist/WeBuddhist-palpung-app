@@ -57,6 +57,7 @@ class GroupEventScreen extends ConsumerStatefulWidget {
     super.key,
     required this.eventId,
     this.openPrayerRequests = false,
+    this.joinOnOpen = false,
     this.source,
   });
 
@@ -65,6 +66,10 @@ class GroupEventScreen extends ConsumerStatefulWidget {
   /// Shows the event's prayer requests once it is open. Set from a
   /// prayer-request notification tap.
   final bool openPrayerRequests;
+
+  /// The person pressed Join where they opened the event from: they are
+  /// joined once it has opened.
+  final bool joinOnOpen;
 
   /// Where the event was opened from, carried on `group_event_viewed`.
   final String? source;
@@ -116,6 +121,7 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
   final Map<String, ProviderSubscription<Object?>> _completions = {};
 
   bool _isJoining = false;
+  late bool _joinWanted = widget.joinOnOpen;
   bool _viewTracked = false;
   bool _collectionsFetchedAhead = false;
   bool _spaceEntryPrompted = false;
@@ -353,6 +359,10 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
     });
     if (joined) _onTakingPart(event, opening);
     unawaited(_followJoined());
+    if (_joinWanted) {
+      _joinWanted = false;
+      if (!_isJoined) unawaited(_join());
+    }
   }
 
   /// The person is in the event now, whether it opened so or they just joined.

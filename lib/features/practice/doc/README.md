@@ -35,6 +35,8 @@ practice/
 | My Practices | `screens/practice_screen.dart`, `widgets/routine_filled_state.dart` |
 | Routine (local) | `providers/routine_provider.dart` (`routineProvider` / `RoutineNotifier`) |
 | Routine (server) | `providers/routine_api_providers.dart` (`userRoutineProvider`, time-block use cases), `data/utils/routine_api_mapper.dart` |
+| Opening a routine item | `utils/routine_item_opener.dart` (`RoutineItemOpener`: every item type, from My Practices, the Practice tab and Home) |
+| Today's practice on Home | `utils/todays_practices.dart` (which practices show), home `widgets/todays_practice_section.dart` |
 | Edit routine | `screens/edit_routine_screen.dart`, `widgets/routine_time_block.dart` |
 | Session picker | `screens/select_session_screen.dart`, `data/models/session_selection.dart` |
 | Local storage | `data/datasource/routine_local_storage.dart` (Hive box `routine_data`); provider `routineLocalStorageProvider` in `providers/practice_providers.dart` — **must be overridden in `main.dart`** |

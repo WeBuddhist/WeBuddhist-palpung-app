@@ -12542,4 +12542,18 @@ class TolgeeAppLocalizations extends AppLocalizations {
     'event_join_hint',
     () => _fallback.event_join_hint,
   );
+
+  @override
+  String get home_todays_practice => TolgeeBridge.get(
+    localeName,
+    'home_todays_practice',
+    () => _fallback.home_todays_practice,
+  );
+
+  @override
+  String get home_practice_start => TolgeeBridge.get(
+    localeName,
+    'home_practice_start',
+    () => _fallback.home_practice_start,
+  );
 }

@@ -9,13 +9,24 @@ import 'package:go_router/go_router.dart';
 
 /// Opens [eventId]: the event itself, or what it is about when there is
 /// nothing to read or watch in it. [source] names the entry point for
-/// `group_event_viewed`.
+/// `group_event_viewed`. With [join], the person pressed Join on the way in:
+/// the event joins them once it is open, as its own Join does.
 void enterGroupEvent(
   BuildContext context,
   String eventId, {
   required String source,
+  bool join = false,
 }) {
-  context.push(AppRoutes.groupEventPath(eventId, source: source));
+  context.push(
+    AppRoutes.groupEventPath(eventId, source: source),
+    extra: join ? const JoinEventOnOpen() : null,
+  );
+}
+
+/// Sent along as the route's `extra`, not in its address: a link must never
+/// join anyone.
+class JoinEventOnOpen {
+  const JoinEventOnOpen();
 }
 
 /// Where the live recitation of [eventId] is now, or null when it has not

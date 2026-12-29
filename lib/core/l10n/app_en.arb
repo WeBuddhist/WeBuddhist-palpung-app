@@ -3862,5 +3862,13 @@
   "event_join_hint": "Join to keep this event on your Home and be counted as a participant.",
   "@event_join_hint": {
     "description": "Above the Join button at the bottom of an event the person has not joined"
+  },
+  "home_todays_practice": "Today's practice",
+  "@home_todays_practice": {
+    "description": "Heading on Home above the practices of the person's own routine for today"
+  },
+  "home_practice_start": "Start",
+  "@home_practice_start": {
+    "description": "Button on Home that opens a practice of the person's routine"
   }
 }

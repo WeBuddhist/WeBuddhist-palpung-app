@@ -2488,5 +2488,6 @@
   "onboarding_event_over": "此活动已结束。",
   "event_room_plan": "计划",
   "event_room_chants_missing": "部分持诵无法加载",
-  "event_room_day_empty": "这一天没有内容"
+  "event_room_day_empty": "这一天没有内容",
+  "home_practice_start": "开始"
 }

@@ -22,6 +22,7 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_pract
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_profile.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_accumulator_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_screen.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/feedback/domain/entities/help_topic.dart';
 import 'package:flutter_pecha/features/feedback/presentation/screens/help_contact_screen.dart';
 import 'package:flutter_pecha/features/group_chat/data/models/chat_room_dto.dart';
@@ -480,6 +481,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     key: ValueKey(eventId),
                     eventId: eventId,
                     openPrayerRequests: openPrayerRequests,
+                    joinOnOpen: state.extra is JoinEventOnOpen,
                     source:
                         state.uri.queryParameters[AppRoutes.eventSourceQuery],
                   );

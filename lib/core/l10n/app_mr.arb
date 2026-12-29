@@ -3437,5 +3437,6 @@
   "learn_clean_view_exit": "पोस्टचा तपशील आणि बटणे दाखवा",
   "@learn_clean_view_exit": {
     "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
-  }
+  },
+  "home_practice_start": "सुरू करा"
 }

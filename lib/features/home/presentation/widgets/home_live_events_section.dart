@@ -16,6 +16,7 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/group_ev
 import 'package:flutter_pecha/features/home/presentation/home_screen_constants.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
+import 'package:flutter_pecha/features/home/presentation/widgets/home_pill_label.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_carousel.dart';
 import 'package:flutter_pecha/shared/widgets/reusable_youtube_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,7 +30,8 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 /// a tap opens the event, straight at the user's last view of it (text,
 /// video or audio) when they have joined it. Under each stream,
 /// as under a YouTube video, sit the space's avatar and the event's title
-/// ([HomeLiveEventInfo]); a tap there opens the space instead.
+/// ([HomeLiveEventInfo]); a tap there opens the space instead. At its end is
+/// one button: Join, or Continue for whoever has joined the event.
 class HomeLiveEventsSection extends ConsumerStatefulWidget {
   const HomeLiveEventsSection({super.key});
 
@@ -63,7 +65,7 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
     super.dispose();
   }
 
-  void _open(GroupEvent event, int position) {
+  void _open(GroupEvent event, int position, {bool join = false}) {
     ref
         .read(homeAnalyticsProvider)
         .cardTapped(
@@ -71,7 +73,7 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
           targetId: event.id,
           position: position,
         );
-    enterGroupEvent(context, event.id, source: 'home_banner');
+    enterGroupEvent(context, event.id, source: 'home_banner', join: join);
   }
 
   void _openSpace(GroupEvent event) {
@@ -194,6 +196,12 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
                             onMutedChanged:
                                 (muted) => setState(() => _muted = muted),
                             onTap: () => _open(events[index], index),
+                            onAction:
+                                () => _open(
+                                  events[index],
+                                  index,
+                                  join: !events[index].isJoined,
+                                ),
                             onSpaceTap: () => _openSpace(events[index]),
                           ),
                         ),
@@ -222,6 +230,7 @@ class HomeLiveEventCard extends StatefulWidget {
     super.key,
     required this.event,
     this.onTap,
+    this.onAction,
     this.onSpaceTap,
     this.playing = false,
     this.muted = true,
@@ -230,6 +239,9 @@ class HomeLiveEventCard extends StatefulWidget {
 
   final GroupEvent event;
   final VoidCallback? onTap;
+
+  /// Join or Continue, under the stream.
+  final VoidCallback? onAction;
 
   /// Opens the event's space, from the avatar and title under the stream.
   final VoidCallback? onSpaceTap;
@@ -331,6 +343,11 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard>
   void _open() {
     if (_player?.value.isReady ?? false) _player!.pause();
     widget.onTap?.call();
+  }
+
+  void _act() {
+    if (_player?.value.isReady ?? false) _player!.pause();
+    widget.onAction?.call();
   }
 
   /// The space page does not play the stream, but the card is covered all
@@ -452,6 +469,7 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard>
         HomeLiveEventInfo(
           event: widget.event,
           onTap: widget.onSpaceTap == null ? null : _openSpace,
+          onAction: widget.onAction == null ? null : _act,
         ),
       ],
     );
@@ -480,12 +498,19 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard>
 
 /// The line under a live stream, as under a YouTube video: the space's
 /// avatar and the event's title, at most two lines. A tap calls [onTap],
-/// which opens the event's space.
+/// which opens the event's space. The button at the end calls [onAction]: it
+/// says Join, or Continue once the user has joined the event.
 class HomeLiveEventInfo extends StatelessWidget {
-  const HomeLiveEventInfo({super.key, required this.event, this.onTap});
+  const HomeLiveEventInfo({
+    super.key,
+    required this.event,
+    this.onTap,
+    this.onAction,
+  });
 
   final GroupEvent event;
   final VoidCallback? onTap;
+  final VoidCallback? onAction;
 
   // A caption tucked under the stream, smaller than the section's own
   // "Live Events" heading (18), so it reads as part of the card.
@@ -502,11 +527,18 @@ class HomeLiveEventInfo extends StatelessWidget {
     Iterable<GroupEvent> events, {
     required double width,
   }) {
-    final textWidth = math.max(0.0, width - _avatarSize - _avatarGap);
     final style = _titleStyle(context);
     final strut = context.tibetanStrutStyle(_titleSize, compact: true);
     var tallest = _avatarSize;
     for (final event in events) {
+      final button = HomePillLabel.sizeOf(
+        context,
+        _actionLabel(context, event),
+      );
+      final textWidth = math.max(
+        0.0,
+        width - _avatarSize - 2 * _avatarGap - button.width,
+      );
       final painter = TextPainter(
         text: TextSpan(text: event.title, style: style),
         strutStyle: strut,
@@ -516,11 +548,14 @@ class HomeLiveEventInfo extends StatelessWidget {
         textScaler: MediaQuery.textScalerOf(context),
         locale: Localizations.maybeLocaleOf(context),
       )..layout(maxWidth: textWidth);
-      tallest = math.max(tallest, painter.height);
+      tallest = math.max(tallest, math.max(painter.height, button.height));
       painter.dispose();
     }
     return _top + tallest;
   }
+
+  static String _actionLabel(BuildContext context, GroupEvent event) =>
+      event.isJoined ? context.l10n.group_event_continue : context.l10n.join;
 
   static TextStyle _titleStyle(BuildContext context) =>
       DefaultTextStyle.of(context).style.merge(
@@ -564,6 +599,31 @@ class HomeLiveEventInfo extends StatelessWidget {
                     compact: true,
                   ),
                   style: _titleStyle(context),
+                ),
+              ),
+              const SizedBox(width: _avatarGap),
+              Semantics(
+                container: true,
+                button: true,
+                label: '${_actionLabel(context, event)}, ${event.title}',
+                excludeSemantics: true,
+                onTap: onAction,
+                // On top of the pill, so that its press and keyboard focus
+                // show.
+                child: Stack(
+                  children: [
+                    HomePillLabel(_actionLabel(context, event)),
+                    Positioned.fill(
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: onAction,
+                          customBorder: const StadiumBorder(),
+                          focusColor: Colors.white24,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
