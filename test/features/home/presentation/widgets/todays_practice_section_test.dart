@@ -3,6 +3,7 @@ import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/todays_practice_section.dart';
+import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_carousel.dart';
 import 'package:flutter_pecha/features/practice/data/models/routine_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,10 +113,10 @@ void main() {
     ]);
     expect(find.text("Today's practice"), findsOneWidget);
     expect(find.text('Praise to Tara'), findsOneWidget);
-    expect(find.text('7:00 am'), findsNWidgets(2));
+    expect(find.text('7:00 AM'), findsNWidgets(2));
     expect(find.text('Start'), findsNWidgets(2));
     expect(
-      find.bySemanticsLabel('Start, Praise to Tara, 7:00 am'),
+      find.bySemanticsLabel('Start, Praise to Tara, 7:00 AM'),
       findsOneWidget,
     );
   });
@@ -154,18 +155,92 @@ void main() {
     expect(find.text('Opened my practices'), findsOneWidget);
   });
 
-  testWidgets('moves on as the next session starts', (tester) async {
-    await pump(tester, [
-      for (final hour in const [7, 12, 16, 20])
-        _block(hour, [_item(RoutineItemType.recitation, title: 'At $hour')]),
-    ]);
-    expect(find.text('At 7'), findsOneWidget);
-    expect(find.text('At 16'), findsNothing);
+  /// One practice at each hour, named after it.
+  List<RoutineBlock> at(List<int> hours) => [
+    for (final hour in hours)
+      _block(hour, [_item(RoutineItemType.recitation, title: 'At $hour')]),
+  ];
 
+  /// Those in view, not only built.
+  List<String> shown(WidgetTester tester) => [
+    for (final element in find.textContaining('At ').evaluate())
+      if (find.byWidget(element.widget).hitTestable().evaluate().isNotEmpty)
+        (element.widget as Text).data!,
+  ];
+
+  Future<void> swipe(WidgetTester tester, double dx) async {
+    await tester.fling(
+      find.byType(SingleChildScrollView).last,
+      Offset(dx, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a swipe moves two practices together', (tester) async {
+    await pump(tester, at(const [7, 12, 16, 20, 21]));
+    expect(shown(tester), ['At 7', 'At 12']);
+    await swipe(tester, -150);
+    expect(shown(tester), ['At 16', 'At 20']);
+    // An odd one out is alone, in a box as tall as the others.
+    await swipe(tester, -150);
+    expect(shown(tester), ['At 21']);
+    await swipe(tester, 150);
+    expect(shown(tester), ['At 16', 'At 20']);
+
+    await tester.tap(find.text('Start').hitTestable().last);
+    await tester.pumpAndSettle();
+    expect(analytics.events.first.properties['position'], 3);
+  });
+
+  testWidgets('two practices need no dots', (tester) async {
+    await pump(tester, at(const [7, 12]));
+    expect(find.byType(VerseOfDayPageDots), findsNothing);
+  });
+
+  testWidgets('dots show with more than two', (tester) async {
+    await pump(tester, at(const [7, 12, 16]));
+    final dots = tester.widget<VerseOfDayPageDots>(
+      find.byType(VerseOfDayPageDots),
+    );
+    expect((dots.count, dots.current), (2, 0));
+  });
+
+  testWidgets('opens at the session on now, and goes on to the next', (
+    tester,
+  ) async {
+    await pump(tester, at(const [5, 6, 7, 12, 16, 20]));
+    expect(shown(tester), ['At 7', 'At 12']);
+
+    // Still the same two: it stays where the user swiped to.
+    await swipe(tester, 150);
+    expect(shown(tester), ['At 5', 'At 6']);
     container.read(_now.notifier).state = DateTime(2026, 12, 28, 12);
-    await tester.pump();
-    expect(find.text('At 7'), findsNothing);
-    expect(find.text('At 16'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(shown(tester), ['At 5', 'At 6']);
+
+    container.read(_now.notifier).state = DateTime(2026, 12, 28, 16);
+    await tester.pumpAndSettle();
+    expect(shown(tester), ['At 16', 'At 20']);
+    expect(
+      tester
+          .widget<VerseOfDayPageDots>(find.byType(VerseOfDayPageDots))
+          .current,
+      2,
+    );
+  });
+
+  testWidgets('keeps to a page that is left when the routine gets shorter', (
+    tester,
+  ) async {
+    final blocks = at(const [5, 6, 7, 12]);
+    await pump(tester, blocks);
+    expect(shown(tester), ['At 7', 'At 12']);
+    blocks.removeRange(2, 4);
+    container.read(_now.notifier).state = DateTime(2026, 12, 28, 7, 31);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(shown(tester), ['At 5', 'At 6']);
   });
 
   testWidgets('a long name in large text fits, Start with it', (tester) async {

@@ -24,43 +24,35 @@ void main() {
     ],
   );
 
-  List<String> at(int hour, [int minute = 0, RoutineData? data]) => [
-    for (final practice in todaysPractices(
-      data ?? routine,
-      DateTime(2026, 12, 28, hour, minute),
-      limit: 3,
-    ))
-      practice.item.id,
+  List<String> ids(RoutineData data) => [
+    for (final practice in todaysPractices(data)) practice.item.id,
   ];
 
-  test('before the first session, starts from it', () {
-    expect(at(5), ['sit', 'tara', 'mani']);
+  /// The practice the session on now starts with.
+  String at(int hour, [int minute = 0]) {
+    final practices = todaysPractices(routine);
+    final now = DateTime(2026, 12, 28, hour, minute);
+    return practices[currentPracticeIndex(practices, now)].item.id;
+  }
+
+  test('are all of today, in the order of their time', () {
+    expect(ids(routine), ['sit', 'tara', 'mani', 'walk', 'night']);
+  });
+
+  test('before the first session, the first is next', () {
+    expect(at(5), 'sit');
   });
 
   test('a session stays until the next one starts', () {
-    expect(at(7), ['sit', 'tara', 'mani']);
-    expect(at(15, 59), ['sit', 'tara', 'mani']);
-    expect(at(16), ['mani', 'walk', 'night']);
-  });
-
-  test('late in the day, fills up with earlier ones of today', () {
-    expect(at(22), ['mani', 'walk', 'night']);
-  });
-
-  test('a short routine shows whole, whatever the time', () {
-    final short = RoutineData(
-      blocks: [
-        _block(20, ['night']),
-        _block(7, ['sit']),
-      ],
-    );
-    expect(at(5, 0, short), ['sit', 'night']);
-    expect(at(23, 0, short), ['sit', 'night']);
+    expect(at(7), 'sit');
+    // The one at 12 has nothing in it.
+    expect(at(15, 59), 'sit');
+    expect(at(16), 'mani');
+    expect(at(23), 'night');
   });
 
   test('gives each its session and place in the sorted routine', () {
-    final last =
-        todaysPractices(routine, DateTime(2026, 12, 28, 22), limit: 3).last;
+    final last = todaysPractices(routine).last;
     expect(last.block.id, 'block-20');
     expect(last.blockIndex, 3);
   });
@@ -72,7 +64,7 @@ void main() {
       ],
     );
     expect(hasPracticesToOpen(newer), isFalse);
-    expect(at(8, 0, newer), isEmpty);
+    expect(ids(newer), isEmpty);
     expect(hasPracticesToOpen(routine), isTrue);
   });
 }
