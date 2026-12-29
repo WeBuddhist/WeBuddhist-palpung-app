@@ -87,8 +87,6 @@ final _logger = AppLogger('Main');
 /// Hive boxes filled from the server or holding work queued for it, removed
 /// when the app starts against another server (see [ServerSwitchCleanup]).
 /// A new box of server data opened below belongs here too.
-/// `NotificationLocalDataSource`'s box is left out: it holds the device's
-/// notification switches.
 const serverDataBoxes = <String>[
   CacheConfig.collectionListBox,
   CacheConfig.workListBox,

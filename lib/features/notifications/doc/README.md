@@ -21,10 +21,9 @@ App-level notification toggles, OS permission status, **local scheduling** for r
 ```
 notifications/
 ├── application/    notification_sync_engine, notification_sync_bootstrap
-├── data/           channels, local datasource, models, repository, services
-├── domain/         entities, repositories, usecases (`NotificationsRepository` + `notifications_usecases.dart` are currently unreferenced)
-├── presentation/   notification_provider, settings screen
-└── notifications.dart
+├── data/           channels, remote datasource, models, repository, services
+├── domain/         entities, repositories
+└── presentation/   notification_provider, settings screen
 ```
 
 ## Key files
@@ -40,7 +39,6 @@ notifications/
 | Notification IDs / channels | `data/notification_id_scheme.dart`, `data/channels/notification_channels.dart` |
 | Settings UI | `presentation/notification_settings_screen.dart`, `presentation/widgets/notification_switch_row.dart` |
 | Analytics | `presentation/utils/notification_settings_analytics.dart`; `data/services/notification_permission_prompt.dart` decides when a permission request counts as a real prompt, for this feature and for push |
-| Barrel | `notifications.dart` |
 
 ## State management
 
@@ -83,7 +81,6 @@ notifications/
 
 - Add new local-only notification types through sync engine + ID scheme
 - Reconcile on login/logout via bootstrap
-- Export shared services through barrel when practice needs them
 
 ### Don't
 
@@ -95,7 +92,7 @@ notifications/
 
 | Task | Where to start |
 |------|----------------|
-| New toggle | `NotificationSettings` entity, notifier, settings screen, sync engine |
+| New toggle | `NotificationState`, notifier, settings screen, sync engine |
 | Routine time change | practice `routineProvider` → sync engine trigger |
 | Deep link on tap | `notification_nav` model, push feature navigator |
 | Permission UX | `NotificationNotifier.refreshStatus` |
