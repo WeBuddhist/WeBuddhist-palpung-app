@@ -218,12 +218,17 @@ void main() {
     expect(order(tester, ['Verse 0', 'Today']), ['Today', 'Verse 0']);
   });
 
-  testWidgets('Today\'s practice keeps its page as a session starts', (
+  testWidgets('Today\'s practice keeps its page as Live Events move above it', (
     tester,
   ) async {
     await pump(tester, routine: true);
+    await setLive(tester, _othersLive);
     final before = tester.element(find.text('Today'));
-    await setLive(tester, _live);
+
+    // The user joined the event: it is theirs now.
+    await setLive(tester, const [
+      GroupEvent(id: 'e2', groupId: 'g2', title: 'Tara puja', isJoined: true),
+    ]);
     expect(order(tester, ['Today', 'Live Events']), ['Live Events', 'Today']);
     expect(tester.element(find.text('Today')), same(before));
   });
