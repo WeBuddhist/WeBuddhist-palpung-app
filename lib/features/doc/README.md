@@ -24,6 +24,7 @@ Read both doc/README.md files, then …
 |---------|-----|----------|-------|
 | [auth](../auth/doc/README.md) | Auth0 + profile | App-critical | Consumed everywhere |
 | [calendar](../calendar/doc/README.md) | Tibetan calendar | Production | Hybrid offline engine |
+| [community_home](../community_home/doc/README.md) | Community and practice first on Home | Production | Behind `BRAND_FEATURE_COMMUNITY_HOME` |
 | [connect](../connect/doc/README.md) | Social hub tab | Production | Minimal barrel |
 | [feedback](../feedback/doc/README.md) | Help & contact form | Production | Backend posts into the Team chat |
 | [group_chat](../group_chat/doc/README.md) | Group chat | Production | |
