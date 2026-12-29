@@ -16,6 +16,7 @@ implementation (paths/APIs may be gone); *proposal* = not implemented yet.
 | [docs/USER_CONSTITUTION.md](./USER_CONSTITUTION.md) | Palpung Academy: who we serve, their jobs, and how we measure success | current (first draft) |
 | [docs/tolgee.md](./tolgee.md) | Tolgee OTA translations and ARB sync | current |
 | [brand/README.md](../brand/README.md) | Brands: each app's name, look, languages and feature switches | current |
+| [brand/palpungacademy/README.md](../brand/palpungacademy/README.md) | Palpung Academy: making an Android release | current |
 | [GOOGLE_LOGIN_FIX.md](../GOOGLE_LOGIN_FIX.md) | One-off Auth0 Google callback URL fix guide | historical |
 | [documentation/chat-message-deletion-api.md](../documentation/chat-message-deletion-api.md) | Chat message deletion today + proposed bulk endpoint | proposal |
 
