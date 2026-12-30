@@ -6352,4 +6352,46 @@ class AppLocalizationsBo extends AppLocalizations {
   @override
   String get simple_practice_load_failed =>
       'ཉམས་ལེན་ཁ་ཕྱེ་མ་ཐུབ། དྲ་རྒྱ་ཞིབ་བཤེར་བྱེད་རོགས།';
+
+  @override
+  String get help_contact_footer_no_chat =>
+      'ཁྱེད་ཀྱི་འཕྲིན་ WeBuddhist ཚོགས་པར་འགྲོ་གི་རེད།';
+
+  @override
+  String get help_contact_sent_body_no_chat =>
+      'ཐུགས་རྗེ་ཆེ། WeBuddhist ཚོགས་པར་ཁྱེད་ཀྱི་འཕྲིན་འབྱོར་སོང་།';
+
+  @override
+  String help_contact_reply_email(String email) {
+    return 'ལན་དགོས་ན། $email ལ་འབྲི་རོགས།';
+  }
+
+  @override
+  String get comment_block => 'མི་འདི་བཀག་པ།';
+
+  @override
+  String comment_block_title(String name) {
+    return '$name བཀག་དགོས་སམ།';
+  }
+
+  @override
+  String get comment_block_message =>
+      'ཁོང་གི་བསམ་ཚུལ་ཁ་པར་འདིར་མཐོང་གི་མ་རེད། ཁོང་ལ་བརྡ་གཏོང་གི་མ་རེད།';
+
+  @override
+  String get comment_block_confirm => 'བཀག་པ།';
+
+  @override
+  String comment_blocked(String name) {
+    return '$name བཀག་ཟིན།';
+  }
+
+  @override
+  String get blocked_people_title => 'བཀག་པའི་མི།';
+
+  @override
+  String get blocked_people_empty => 'ཁྱེད་ཀྱིས་སུ་ཡང་བཀག་མེད།';
+
+  @override
+  String get blocked_people_unblock => 'བཀག་པ་གྲོལ་བ།';
 }

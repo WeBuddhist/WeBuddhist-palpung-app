@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:intl/intl.dart' show Intl, NumberFormat;
 import 'package:intl/message_format.dart';
 
@@ -60,7 +61,7 @@ class TolgeeBridge {
 
   /// Resolves a translation with no placeholders.
   static String get(String localeName, String key, String Function() fallback) {
-    return _raw(localeName, key) ?? fallback();
+    return Brand.nameInText(key, _raw(localeName, key) ?? fallback());
   }
 
   /// Resolves a translation containing ICU placeholders or plurals.
@@ -74,17 +75,23 @@ class TolgeeBridge {
     Map<String, Object> args,
     String Function() fallback,
   ) {
+    // The app's name in the text is this app's; one in a person's or a
+    // community's own words is theirs.
+    String named(String text) =>
+        args.values.any((value) => '$value'.contains('WeBuddhist'))
+            ? text
+            : Brand.nameInText(key, text);
     final String? raw = _raw(localeName, key);
     if (raw == null || !raw.contains('{')) {
-      return fallback();
+      return named(fallback());
     }
     try {
       return MessageFormat(
-        _normalizeIcu(raw),
+        _normalizeIcu(Brand.nameInText(key, raw)),
         locale: _formatLocale(localeName),
       ).format(args);
     } catch (_) {
-      return fallback();
+      return named(fallback());
     }
   }
 

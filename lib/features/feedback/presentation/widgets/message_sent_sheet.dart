@@ -7,6 +7,7 @@ import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/feedback/domain/entities/help_topic.dart';
+import 'package:flutter_pecha/features/feedback/presentation/utils/help_reply_note.dart';
 import 'package:flutter_pecha/features/feedback/presentation/utils/help_topic_l10n.dart';
 import 'package:flutter_pecha/features/feedback/presentation/widgets/help_topic_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -108,7 +109,9 @@ class MessageSentSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                firstName.isEmpty
+                !Brand.featureChat
+                    ? helpSentNote(l10n)
+                    : firstName.isEmpty
                     ? l10n.help_contact_sent_body
                     : l10n.help_contact_sent_body_named(firstName),
                 textAlign: TextAlign.center,

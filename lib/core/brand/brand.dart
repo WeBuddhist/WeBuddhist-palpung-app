@@ -33,6 +33,27 @@ abstract final class Brand {
     defaultValue: 'assets/images/webuddhist_logo.png',
   );
 
+  // Where people get this app. Empty until it is listed there: the app then
+  // never asks for an update from that store.
+  static const String shareUrl = String.fromEnvironment(
+    'BRAND_SHARE_URL',
+    defaultValue: 'https://join.webuddhist.com/get-app',
+  );
+  static const String appStoreUrl = String.fromEnvironment(
+    'BRAND_APP_STORE_URL',
+    defaultValue: 'https://apps.apple.com/app/webuddhist/id6745810914',
+  );
+  static const String playStoreUrl = String.fromEnvironment(
+    'BRAND_PLAY_STORE_URL',
+    defaultValue: 'https://play.google.com/store/apps/details?id=org.pecha.app',
+  );
+
+  /// Where to write for a reply when Chat is off, since replies to Help &
+  /// contact arrive there. Empty: the app promises no reply.
+  static const String supportEmail = String.fromEnvironment(
+    'BRAND_SUPPORT_EMAIL',
+  );
+
   /// Interface languages, comma-separated language tags.
   static const String languagesSetting = String.fromEnvironment(
     'BRAND_LANGUAGES',
@@ -63,6 +84,43 @@ abstract final class Brand {
   /// community app shows its own name.
   static String displayName(String translatedTitle) =>
       id == 'webuddhist' ? translatedTitle : appName;
+
+  /// Texts that call the app itself WeBuddhist. The others that do mean the
+  /// shared account or the WeBuddhist team, which stay as they are.
+  static const Set<String> _textsNamingTheApp = {
+    'chant_book_share_message',
+    'day_completion_share_message',
+    'group_accumulator_session_share_message',
+    'group_accumulator_session_share_message_no_group',
+    'group_accumulator_share_message',
+    'group_accumulator_share_message_no_group',
+    'group_event_live_link_custom_help',
+    'group_event_live_link_youtube_help',
+    'group_recitation_collection_share_message',
+    'group_recitation_collection_share_message_no_group',
+    'help_contact_hint_idea_feedback',
+    'home_widget_open_app',
+    'me_streak_share_quote',
+    'notification_allow_subtitle_on',
+    'profile_default_bio',
+    'series_share_message',
+    'share_chant_message',
+    'share_group_invite_message',
+    'share_mala_message',
+    'share_passage_message',
+    'share_plan_message',
+    'share_plan_subject',
+    'share_poem_message',
+    'share_quote_message',
+    'share_streak_message',
+    'share_timer_message',
+  };
+
+  /// The translated [text] of [key] with this app's own name in it.
+  static String nameInText(String key, String text, {String name = appName}) =>
+      name != 'WeBuddhist' && _textsNamingTheApp.contains(key)
+          ? text.replaceAll('WeBuddhist', name)
+          : text;
 
   /// The language a fresh install starts in, when the brand names one.
   static const String defaultLanguageSetting = String.fromEnvironment(
@@ -247,6 +305,11 @@ abstract final class Brand {
     'BRAND_FEATURE_COMMUNITY_HOME',
   );
 
+  /// Report and Block on other people's comments, and Report on posts.
+  static const bool featureCommentSafety = bool.fromEnvironment(
+    'BRAND_FEATURE_COMMENT_SAFETY',
+  );
+
   static bool isEnabled(BrandFeature feature) => switch (feature) {
     BrandFeature.connect => featureConnect,
     BrandFeature.spaces => featureSpaces,
@@ -261,6 +324,7 @@ abstract final class Brand {
     BrandFeature.poems => featurePoems,
     BrandFeature.learn => featureLearn,
     BrandFeature.communityHome => featureCommunityHome,
+    BrandFeature.commentSafety => featureCommentSafety,
   };
 
   /// Every setting by its key, as compiled into this build. Tests compare it
@@ -272,6 +336,10 @@ abstract final class Brand {
     'BRAND_WORDMARK_FIRST': wordmarkFirst,
     'BRAND_WORDMARK_SECOND': wordmarkSecond,
     'BRAND_LOGO_ASSET': logoAsset,
+    'BRAND_SHARE_URL': shareUrl,
+    'BRAND_APP_STORE_URL': appStoreUrl,
+    'BRAND_PLAY_STORE_URL': playStoreUrl,
+    'BRAND_SUPPORT_EMAIL': supportEmail,
     'BRAND_LANGUAGES': languagesSetting,
     'BRAND_DEFAULT_LANGUAGE': defaultLanguageSetting,
     'BRAND_SPACE_ID': spaceId,
@@ -310,6 +378,7 @@ abstract final class Brand {
     'BRAND_FEATURE_POEMS': featurePoems,
     'BRAND_FEATURE_LEARN': featureLearn,
     'BRAND_FEATURE_COMMUNITY_HOME': featureCommunityHome,
+    'BRAND_FEATURE_COMMENT_SAFETY': featureCommentSafety,
   };
 }
 
@@ -330,4 +399,5 @@ enum BrandFeature {
   poems,
   learn,
   communityHome,
+  commentSafety,
 }

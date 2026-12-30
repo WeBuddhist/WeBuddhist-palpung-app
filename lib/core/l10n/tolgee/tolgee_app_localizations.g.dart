@@ -12515,4 +12515,84 @@ class TolgeeAppLocalizations extends AppLocalizations {
     'simple_practice_load_failed',
     () => _fallback.simple_practice_load_failed,
   );
+
+  @override
+  String get help_contact_footer_no_chat => TolgeeBridge.get(
+    localeName,
+    'help_contact_footer_no_chat',
+    () => _fallback.help_contact_footer_no_chat,
+  );
+
+  @override
+  String get help_contact_sent_body_no_chat => TolgeeBridge.get(
+    localeName,
+    'help_contact_sent_body_no_chat',
+    () => _fallback.help_contact_sent_body_no_chat,
+  );
+
+  @override
+  String help_contact_reply_email(String email) => TolgeeBridge.format(
+    localeName,
+    'help_contact_reply_email',
+    <String, Object>{'email': email},
+    () => _fallback.help_contact_reply_email(email),
+  );
+
+  @override
+  String get comment_block => TolgeeBridge.get(
+    localeName,
+    'comment_block',
+    () => _fallback.comment_block,
+  );
+
+  @override
+  String comment_block_title(String name) => TolgeeBridge.format(
+    localeName,
+    'comment_block_title',
+    <String, Object>{'name': name},
+    () => _fallback.comment_block_title(name),
+  );
+
+  @override
+  String get comment_block_message => TolgeeBridge.get(
+    localeName,
+    'comment_block_message',
+    () => _fallback.comment_block_message,
+  );
+
+  @override
+  String get comment_block_confirm => TolgeeBridge.get(
+    localeName,
+    'comment_block_confirm',
+    () => _fallback.comment_block_confirm,
+  );
+
+  @override
+  String comment_blocked(String name) => TolgeeBridge.format(
+    localeName,
+    'comment_blocked',
+    <String, Object>{'name': name},
+    () => _fallback.comment_blocked(name),
+  );
+
+  @override
+  String get blocked_people_title => TolgeeBridge.get(
+    localeName,
+    'blocked_people_title',
+    () => _fallback.blocked_people_title,
+  );
+
+  @override
+  String get blocked_people_empty => TolgeeBridge.get(
+    localeName,
+    'blocked_people_empty',
+    () => _fallback.blocked_people_empty,
+  );
+
+  @override
+  String get blocked_people_unblock => TolgeeBridge.get(
+    localeName,
+    'blocked_people_unblock',
+    () => _fallback.blocked_people_unblock,
+  );
 }

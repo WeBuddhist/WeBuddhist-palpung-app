@@ -23,6 +23,9 @@ All keys are flat in `brand.json`. Text and colours are JSON strings, colours as
 | `BRAND_PACKAGE_NAME` | The Android package name, which the Play Store and Firebase use to tell apps apart |
 | `BRAND_WORDMARK_FIRST`, `BRAND_WORDMARK_SECOND` | The two words of the splash screen wordmark; the second may be empty |
 | `BRAND_LOGO_ASSET` | The logo image, in a folder `pubspec.yaml` lists under `assets:` ([Images](#images)). Empty: the app's first letter in a circle |
+| `BRAND_SHARE_URL` | The link in "Share the app". Empty: the message goes without a link |
+| `BRAND_APP_STORE_URL`, `BRAND_PLAY_STORE_URL` | The app's own store pages, where "Update" leads. Empty: the app never asks for an update from that store |
+| `BRAND_SUPPORT_EMAIL` | Where people write for a reply when `CHAT` is off. Empty: Help promises no reply |
 | `BRAND_LANGUAGES` | Interface languages, comma-separated: any of `en,zh,zh-Hans,bo,hi,mr,mn,ne,th,my,vi,si,it` |
 | `BRAND_DEFAULT_LANGUAGE` | The language a fresh install starts in. Empty: English when offered, else the first in `BRAND_LANGUAGES` |
 | `BRAND_SPACE_ID` | The one space the app is for, used by the `COMMUNITY_HOME` switch. Empty: many spaces |
@@ -42,6 +45,8 @@ A switch that's `false` removes the feature's own ways in: its tabs, tiles, butt
 
 Switches: `CONNECT`, `SPACES`, `PRACTICE`, `PLANS`, `READER`, `CHAT`, `PRAYER_REQUESTS`, `MALA`, `CALENDAR`, `TIMER`, `POEMS`, `LEARN`. Sign-in, onboarding, notifications, Home and Me have none.
 
-One switch adds something instead, and is off for `webuddhist` and `template`: `COMMUNITY_HOME` puts the practice of `BRAND_SPACE_ID` first on Home, and makes the text and buttons of the plan player larger.
+Two switches add something instead, and are off for `webuddhist` and `template`:
+- `COMMUNITY_HOME` puts the practice of `BRAND_SPACE_ID` first on Home, and makes the text and buttons of the plan player larger.
+- `COMMENT_SAFETY` adds Report and Block to other people's comments, Report to posts, and "Blocked people" to Settings.
 
 A new feature in a community app goes behind a new switch, off for `webuddhist` and `template`, so it can be offered to the mother app.

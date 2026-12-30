@@ -1,6 +1,6 @@
 library;
 
-import 'package:flutter_pecha/core/constants/app_config.dart';
+import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/services/share_url/share_url_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,8 +10,13 @@ class AppShareService {
 
   final ShareUrlService _shareUrlService;
 
-  Future<String> buildShareMessage(String localizedMessage) async {
-    final link = await _shareUrlService.shorten(AppConfig.airbridgeTrackingLink);
+  /// [localizedMessage] with the link to this app, when it has one.
+  Future<String> buildShareMessage(
+    String localizedMessage, {
+    String url = Brand.shareUrl,
+  }) async {
+    if (url.isEmpty) return localizedMessage;
+    final link = await _shareUrlService.shorten(url);
     return '$localizedMessage\n\n$link';
   }
 }

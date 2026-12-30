@@ -1,7 +1,7 @@
 import 'package:flutter_pecha/core/platform/platform_info.dart';
 import 'dart:ui' as ui;
 
-import 'package:flutter_pecha/core/constants/app_config.dart';
+import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:upgrader/upgrader.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -59,6 +59,8 @@ class AppUpgradeService {
   /// frequency bookkeeping: the update is mandatory, so it stays required
   /// until the installed version matches the store version.
   static bool isUpdateAvailable() {
+    // Nowhere to update from: a prompt could never be got past.
+    if (storeUrl.isEmpty) return false;
     if (!_isInitialized || _upgrader == null) {
       _logger.warning('AppUpgradeService not initialized');
       return false;
@@ -74,16 +76,19 @@ class AppUpgradeService {
     }
   }
 
-  /// Open the WeBuddhist listing in the App Store (iOS) or Play Store
+  /// This app's own page in the phone's store; empty until it is listed.
+  static String get storeUrl =>
+      PlatformInfo.isIOS ? Brand.appStoreUrl : Brand.playStoreUrl;
+
+  /// Open this app's listing in the App Store (iOS) or Play Store
   /// (Android).
   ///
-  /// Uses the fixed store URLs from [AppConfig] rather than
+  /// Uses the brand's own store URLs rather than
   /// `Upgrader.sendUserToAppStore`, which silently does nothing when the store
   /// lookup returned no listing URL and, on Android 11+, when `canLaunchUrl`
   /// is blocked by package visibility rules.
   static Future<void> openAppStore() async {
-    final url =
-        PlatformInfo.isIOS ? AppConfig.appStoreUrl : AppConfig.playStoreUrl;
+    final url = storeUrl;
 
     try {
       final launched = await launchUrl(

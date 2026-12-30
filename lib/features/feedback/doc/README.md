@@ -14,6 +14,8 @@ One form for reporting a problem, sharing an idea, suggesting content, or offeri
 - Localized error messages: offline, rate-limited, images too large, service unavailable, generic failure
 - Team chat shows the backend's "Sent from Help & contact · {topic} · {n} photos" context line translated (parsed by `parseHelpContext`)
 
+Without Chat (`BRAND_FEATURE_CHAT` off) replies cannot be read, so the screen and the sheet name `BRAND_SUPPORT_EMAIL` instead, or promise no reply when it is empty (`help_reply_note.dart`).
+
 ## Architecture
 
 ```

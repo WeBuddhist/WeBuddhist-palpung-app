@@ -10866,6 +10866,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the practice. Please check your internet.'**
   String get simple_practice_load_failed;
+
+  /// No description provided for @help_contact_footer_no_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message goes to the WeBuddhist Team.'**
+  String get help_contact_footer_no_chat;
+
+  /// No description provided for @help_contact_sent_body_no_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. The WeBuddhist Team has your message.'**
+  String get help_contact_sent_body_no_chat;
+
+  /// No description provided for @help_contact_reply_email.
+  ///
+  /// In en, this message translates to:
+  /// **'If you need a reply, write to {email}.'**
+  String help_contact_reply_email(String email);
+
+  /// No description provided for @comment_block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this person'**
+  String get comment_block;
+
+  /// No description provided for @comment_block_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String comment_block_title(String name);
+
+  /// No description provided for @comment_block_message.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t see their comments on this phone. They won\'t be told.'**
+  String get comment_block_message;
+
+  /// No description provided for @comment_block_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get comment_block_confirm;
+
+  /// No description provided for @comment_blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked'**
+  String comment_blocked(String name);
+
+  /// No description provided for @blocked_people_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blocked_people_title;
+
+  /// No description provided for @blocked_people_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t blocked anyone.'**
+  String get blocked_people_empty;
+
+  /// No description provided for @blocked_people_unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get blocked_people_unblock;
 }
 
 class _AppLocalizationsDelegate

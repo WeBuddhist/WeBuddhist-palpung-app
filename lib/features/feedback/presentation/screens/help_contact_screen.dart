@@ -14,6 +14,7 @@ import 'package:flutter_pecha/features/feedback/domain/entities/help_topic.dart'
 import 'package:flutter_pecha/features/feedback/presentation/providers/feedback_providers.dart';
 import 'package:flutter_pecha/features/feedback/presentation/utils/feedback_failure_message.dart';
 import 'package:flutter_pecha/features/feedback/presentation/utils/help_contact_analytics.dart';
+import 'package:flutter_pecha/features/feedback/presentation/utils/help_reply_note.dart';
 import 'package:flutter_pecha/features/feedback/presentation/utils/help_topic_l10n.dart';
 import 'package:flutter_pecha/features/feedback/presentation/widgets/feedback_image_tiles.dart';
 import 'package:flutter_pecha/features/feedback/presentation/widgets/help_topic_chip.dart';
@@ -254,7 +255,7 @@ class _HelpContactScreenState extends ConsumerState<HelpContactScreen> {
                     _muted(
                       context,
                       isDark,
-                      context.l10n.help_contact_footer,
+                      helpReplyNote(context.l10n),
                       12,
                     ),
                   ],

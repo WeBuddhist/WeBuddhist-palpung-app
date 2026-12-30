@@ -2757,5 +2757,16 @@
   "simple_practice_empty": "ད་ལྟ་ཉམས་ལེན་མི་འདུག",
   "simple_practice_nothing": "ཉིན་འདིར་ཉམས་ལེན་མི་འདུག",
   "simple_practice_locked": "ཉིན་འདི་ད་དུང་ཕྱེ་མི་འདུག",
-  "simple_practice_load_failed": "ཉམས་ལེན་ཁ་ཕྱེ་མ་ཐུབ། དྲ་རྒྱ་ཞིབ་བཤེར་བྱེད་རོགས།"
+  "simple_practice_load_failed": "ཉམས་ལེན་ཁ་ཕྱེ་མ་ཐུབ། དྲ་རྒྱ་ཞིབ་བཤེར་བྱེད་རོགས།",
+  "help_contact_footer_no_chat": "ཁྱེད་ཀྱི་འཕྲིན་ WeBuddhist ཚོགས་པར་འགྲོ་གི་རེད།",
+  "help_contact_sent_body_no_chat": "ཐུགས་རྗེ་ཆེ། WeBuddhist ཚོགས་པར་ཁྱེད་ཀྱི་འཕྲིན་འབྱོར་སོང་།",
+  "help_contact_reply_email": "ལན་དགོས་ན། {email} ལ་འབྲི་རོགས།",
+  "comment_block": "མི་འདི་བཀག་པ།",
+  "comment_block_title": "{name} བཀག་དགོས་སམ།",
+  "comment_block_message": "ཁོང་གི་བསམ་ཚུལ་ཁ་པར་འདིར་མཐོང་གི་མ་རེད། ཁོང་ལ་བརྡ་གཏོང་གི་མ་རེད།",
+  "comment_block_confirm": "བཀག་པ།",
+  "comment_blocked": "{name} བཀག་ཟིན།",
+  "blocked_people_title": "བཀག་པའི་མི།",
+  "blocked_people_empty": "ཁྱེད་ཀྱིས་སུ་ཡང་བཀག་མེད།",
+  "blocked_people_unblock": "བཀག་པ་གྲོལ་བ།"
 }

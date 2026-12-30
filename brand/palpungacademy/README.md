@@ -33,6 +33,5 @@ Google signs the app again with its own key. Add the SHA-1 and SHA-256 of Play's
 - [ ] The icon in `icon/` is no longer the template's
 - [ ] At least one practice is published in the community
 - [ ] The library keys are set, so texts and chants load
-- [ ] Members can block another member
 - [ ] The privacy policy and account deletion page name this app
 - [ ] A fluent reader has checked the Tibetan wording

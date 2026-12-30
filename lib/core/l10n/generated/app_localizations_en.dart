@@ -6280,4 +6280,46 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get simple_practice_load_failed =>
       'Could not open the practice. Please check your internet.';
+
+  @override
+  String get help_contact_footer_no_chat =>
+      'Your message goes to the WeBuddhist Team.';
+
+  @override
+  String get help_contact_sent_body_no_chat =>
+      'Thanks. The WeBuddhist Team has your message.';
+
+  @override
+  String help_contact_reply_email(String email) {
+    return 'If you need a reply, write to $email.';
+  }
+
+  @override
+  String get comment_block => 'Block this person';
+
+  @override
+  String comment_block_title(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get comment_block_message =>
+      'You won\'t see their comments on this phone. They won\'t be told.';
+
+  @override
+  String get comment_block_confirm => 'Block';
+
+  @override
+  String comment_blocked(String name) {
+    return '$name is blocked';
+  }
+
+  @override
+  String get blocked_people_title => 'Blocked people';
+
+  @override
+  String get blocked_people_empty => 'You haven\'t blocked anyone.';
+
+  @override
+  String get blocked_people_unblock => 'Unblock';
 }

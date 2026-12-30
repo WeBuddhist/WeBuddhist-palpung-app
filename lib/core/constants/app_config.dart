@@ -3,19 +3,6 @@ import 'package:flutter_pecha/core/brand/brand.dart';
 class AppConfig {
   AppConfig._();
 
-  static const String appName = 'WeBuddhist';
-  static const String appPackageName = 'org.pecha.app';
-  
-  /// Airbridge tracking link that handles attribution and deep linking
-  /// Automatically redirects to the appropriate app store (iOS/Android)
-  static const String airbridgeTrackingLink = 'https://join.webuddhist.com/get-app';
-  
-  // Direct store URLs (kept for reference, use airbridgeTrackingLink for sharing)
-  static const String appStoreUrl =
-      'https://apps.apple.com/app/webuddhist/id6745810914';
-  static const String playStoreUrl =
-      'https://play.google.com/store/apps/details?id=org.pecha.app';
-
   // Font configuration
   static const String englishSystemFont = Brand.fontUi;
   static const String englishContentFont = Brand.fontContent;

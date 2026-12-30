@@ -5,6 +5,10 @@
   "BRAND_WORDMARK_FIRST": "palpung",
   "BRAND_WORDMARK_SECOND": "",
   "BRAND_LOGO_ASSET": "",
+  "BRAND_SHARE_URL": "https://play.google.com/store/apps/details?id=com.webuddhist.palpungacademy",
+  "BRAND_APP_STORE_URL": "",
+  "BRAND_PLAY_STORE_URL": "https://play.google.com/store/apps/details?id=com.webuddhist.palpungacademy",
+  "BRAND_SUPPORT_EMAIL": "jampa@webuddhist.com",
   "BRAND_LANGUAGES": "en,bo",
   "BRAND_DEFAULT_LANGUAGE": "bo",
   "BRAND_SPACE_ID": "529f1132-6b0b-4451-8a7a-1c6fe5c71c86",
@@ -42,5 +46,6 @@
   "BRAND_FEATURE_TIMER": false,
   "BRAND_FEATURE_POEMS": false,
   "BRAND_FEATURE_LEARN": false,
-  "BRAND_FEATURE_COMMUNITY_HOME": true
+  "BRAND_FEATURE_COMMUNITY_HOME": true,
+  "BRAND_FEATURE_COMMENT_SAFETY": true
 }

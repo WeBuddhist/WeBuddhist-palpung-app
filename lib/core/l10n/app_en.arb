@@ -3762,5 +3762,37 @@
   "simple_practice_empty": "There is no practice yet.",
   "simple_practice_nothing": "There is nothing to do on this day.",
   "simple_practice_locked": "This day is not open yet.",
-  "simple_practice_load_failed": "Could not open the practice. Please check your internet."
+  "simple_practice_load_failed": "Could not open the practice. Please check your internet.",
+  "help_contact_footer_no_chat": "Your message goes to the WeBuddhist Team.",
+  "help_contact_sent_body_no_chat": "Thanks. The WeBuddhist Team has your message.",
+  "help_contact_reply_email": "If you need a reply, write to {email}.",
+  "@help_contact_reply_email": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_block": "Block this person",
+  "comment_block_title": "Block {name}?",
+  "@comment_block_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_block_message": "You won't see their comments on this phone. They won't be told.",
+  "comment_block_confirm": "Block",
+  "comment_blocked": "{name} is blocked",
+  "@comment_blocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blocked_people_title": "Blocked people",
+  "blocked_people_empty": "You haven't blocked anyone.",
+  "blocked_people_unblock": "Unblock"
 }
