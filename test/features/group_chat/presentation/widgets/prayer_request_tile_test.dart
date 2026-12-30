@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
+import 'package:flutter_pecha/core/constants/app_config.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/features/group_chat/data/models/chat_message_dto.dart';
@@ -514,6 +515,52 @@ void main() {
     await tester.pump();
     expect(find.text('Om Tare Tuttare Ture Soha'), findsOneWidget);
     expect(find.text('Om Mani Padme Hum'), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a room mantra in its own script floats in the Tibetan font, '
+      'whatever the app language', (tester) async {
+    const script = 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།';
+    await _pump(
+      tester,
+      count: 0,
+      prayedByMe: false,
+      onPray: () {},
+      mantra: script,
+    );
+    await tester.tap(find.text('Pray'));
+    await tester.pump();
+    final text = tester.widget<Text>(find.text(script));
+    expect(text.style?.fontFamily, AppConfig.tibetanSystemFont);
+    expect(text.strutStyle, isNotNull);
+    expect(find.text('Om Mani Padme Hum'), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a long room mantra stays inside the screen as it rises', (
+    tester,
+  ) async {
+    final mantra = 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ། ' * 12;
+    await _pump(
+      tester,
+      count: 0,
+      prayedByMe: false,
+      onPray: () {},
+      mantra: mantra,
+    );
+    await tester.tap(find.text('Pray'));
+    await tester.pump();
+    final pill = find.ancestor(
+      of: find.text(mantra.trim()),
+      matching: find.byType(Material),
+    );
+    final width = tester.getSize(find.byType(MaterialApp)).width;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final rect = tester.getRect(pill.first);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(width));
+    }
     await tester.pumpAndSettle();
   });
 

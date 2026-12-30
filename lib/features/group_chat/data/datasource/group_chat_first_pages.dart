@@ -11,22 +11,35 @@ import 'package:flutter_pecha/features/group_chat/domain/prayer_room_scope.dart'
 import 'package:flutter_pecha/features/group_chat/domain/repositories/group_chat_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
-/// A prayer room's id and first page, stored together so the sheet opens
-/// without waiting for the room to resolve.
+/// A prayer room's id, mantra and first page, stored together so the sheet
+/// opens without waiting for the room to resolve.
 class PrayerRoomSnapshot {
-  const PrayerRoomSnapshot({required this.roomId, required this.page});
+  const PrayerRoomSnapshot({
+    required this.roomId,
+    required this.page,
+    this.mantra,
+  });
 
   final String roomId;
+
+  /// What floated up on a prayer when this was stored, so a prayer made
+  /// before the room resolves shows it too; null when the room had none.
+  final String? mantra;
   final ChatMessagesPage page;
 
   factory PrayerRoomSnapshot.fromJson(Map<String, dynamic> json) {
     return PrayerRoomSnapshot(
       roomId: json['room_id'] as String? ?? '',
+      mantra: json['mantra'] as String?,
       page: ChatMessagesPage.fromJson(json['page'] as Map<String, dynamic>),
     );
   }
 
-  Map<String, dynamic> toJson() => {'room_id': roomId, 'page': page.toJson()};
+  Map<String, dynamic> toJson() => {
+    'room_id': roomId,
+    if (mantra != null) 'mantra': mantra,
+    'page': page.toJson(),
+  };
 }
 
 /// Stored first pages for the chat lists; see ScreenCacheSource.
@@ -155,7 +168,11 @@ class GroupChatFirstPages {
                 translationLanguage: translationLanguage,
               ),
         );
-        return PrayerRoomSnapshot(roomId: room.id, page: page).toJson();
+        return PrayerRoomSnapshot(
+          roomId: room.id,
+          mantra: room.mantra?.prayerText,
+          page: page,
+        ).toJson();
       },
       fromJson:
           (json) => PrayerRoomSnapshot.fromJson(json as Map<String, dynamic>),

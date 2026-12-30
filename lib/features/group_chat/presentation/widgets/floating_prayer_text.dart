@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_pecha/core/extensions/context_ext.dart';
+import 'package:flutter_pecha/core/constants/app_config.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
+import 'package:flutter_pecha/core/theme/font_config.dart';
 import 'package:flutter_pecha/features/group_chat/presentation/utils/prayer_intention_tint.dart';
 
 /// Fallback mantra shown when the viewer prays, by app language, for a room
@@ -20,6 +21,8 @@ String prayerMantraForLocale(Locale locale) {
     _ => 'Om Mani Padme Hum',
   };
 }
+
+final _tibetanScript = RegExp(r'[\u0F00-\u0FFF]');
 
 /// Floats [text] up from [origin] and fades it out, like a tapped heart.
 /// Goes into the root overlay so it rises above bottom sheets too.
@@ -109,30 +112,35 @@ class _FloatingPrayerTextState extends State<_FloatingPrayerText>
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final totalRise = math.max(160.0, widget.origin.dy - topInset - _topMargin);
 
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          final t = _controller.value;
-          // Quick launch, then a long glide so it keeps moving as it fades.
-          final rise = Curves.easeOutQuad.transform(t) * totalRise;
-          final sway = math.sin(t * math.pi * 3) * _sway * (1 - t);
-          final scale =
-              0.7 + Curves.easeOutBack.transform(math.min(1, t * 3)) * 0.4;
-          final opacity =
-              t < 0.6 ? 1.0 : Curves.easeIn.transform((1 - t) / 0.4);
-          return Align(
-            alignment: alignment,
-            child: Transform.translate(
-              offset: Offset(sway, -rise),
-              child: Transform.scale(
-                scale: scale,
-                child: Opacity(opacity: opacity, child: child),
+    return Padding(
+      // Room for the sway and the scale (up to 1.14), so a long mantra, which
+      // takes the whole width, is not cut off at the edges.
+      padding: EdgeInsets.symmetric(horizontal: size.width * 0.07 + _sway),
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final t = _controller.value;
+            // Quick launch, then a long glide so it keeps moving as it fades.
+            final rise = Curves.easeOutQuad.transform(t) * totalRise;
+            final sway = math.sin(t * math.pi * 3) * _sway * (1 - t);
+            final scale =
+                0.7 + Curves.easeOutBack.transform(math.min(1, t * 3)) * 0.4;
+            final opacity =
+                t < 0.6 ? 1.0 : Curves.easeIn.transform((1 - t) / 0.4);
+            return Align(
+              alignment: alignment,
+              child: Transform.translate(
+                offset: Offset(sway, -rise),
+                child: Transform.scale(
+                  scale: scale,
+                  child: Opacity(opacity: opacity, child: child),
+                ),
               ),
-            ),
-          );
-        },
-        child: _buildPill(context),
+            );
+          },
+          child: _buildPill(context),
+        ),
       ),
     );
   }
@@ -144,6 +152,9 @@ class _FloatingPrayerTextState extends State<_FloatingPrayerText>
         prayerAccentNeedsBorder(accent, widget.isDark)
             ? (widget.isDark ? AppColors.cardBorderDark : AppColors.grey300)
             : accent;
+    // By the text, not the app language: a mantra without a pronunciation
+    // floats in its own script.
+    final isTibetan = _tibetanScript.hasMatch(widget.text);
     // Material gives the text its own style scope: an overlay entry has no
     // ancestor to inherit from, which is what draws the yellow debug lines.
     return Material(
@@ -156,8 +167,16 @@ class _FloatingPrayerTextState extends State<_FloatingPrayerText>
         child: Text(
           widget.text,
           textAlign: TextAlign.center,
-          strutStyle: context.tibetanStrutStyle(15, compact: true),
+          strutStyle:
+              isTibetan
+                  ? AppFontConfig.tibetanStrutStyle(
+                    AppConfig.tibetanLanguageCode,
+                    15,
+                    compact: true,
+                  )
+                  : null,
           style: TextStyle(
+            fontFamily: isTibetan ? AppConfig.tibetanSystemFont : null,
             fontSize: 15,
             fontWeight: FontWeight.w600,
             color: foreground,
