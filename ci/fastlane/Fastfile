@@ -10,14 +10,20 @@
 # around that. What keeps release builds off testers' phones is that no group
 # has "Automatic Distribution" on: only builds this lane adds reach testers.
 #
+# .github/workflows/store-images.yml runs the two store_images lanes, by hand:
+# they put the preview images in ci/store_images/ on the stores.
+#
 # Everything comes from the environment; nothing here is secret. fastlane
 # treats the API key as sensitive and does not print it.
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY  App Store Connect API key (role: App Manager or Admin)
 #   VERSION_NAME, BUILD_NUMBER          the build to submit, e.g. 2.48.0 / 153
 #   RELEASE_NOTES                       the release tag's message (submit_for_review)
 #   TESTFLIGHT_GROUPS                   comma-separated group names (distribute_to_testers)
+#   PLAY_SERVICE_ACCOUNT_JSON           Google Play service account key (android store_images)
+#   DRY_RUN                             "false" to change the stores (store_images)
 
 require "fileutils"
+require "deliver"
 require "spaceship"
 require "fastlane_core/build_watcher"
 
@@ -51,6 +57,22 @@ def wait_for_build(version:, build_number:)
   UI.user_error!("Apple did not accept build #{version} (#{build_number}): #{state}. See App Store Connect.")
 end
 
+# Preview images: ios/<language>/*.jpg, told apart by their size, and
+# android/<language>/images/{phone,sevenInch,tenInch}Screenshots/*.jpg. Shown
+# in the order of their names. fastlane runs lanes from ci/fastlane.
+STORE_IMAGES = File.expand_path("../store_images", __dir__)
+
+# Anything but an explicit "false" only checks.
+def dry_run?
+  ENV["DRY_RUN"] != "false"
+end
+
+def store_images_in(folder, pattern)
+  images = Dir.glob(File.join(STORE_IMAGES, folder, pattern)).sort
+  UI.user_error!("No images in ci/store_images/#{folder}") if images.empty?
+  images.each { |path| UI.message("Image: #{path.delete_prefix("#{STORE_IMAGES}/")}") }
+end
+
 def connect_api_key
   app_store_connect_api_key(
     key_id: ENV.fetch("ASC_KEY_ID"),
@@ -60,17 +82,20 @@ def connect_api_key
   )
 end
 
+# The version older than [version] that Apple is reviewing or about to, if any.
+def older_version_in_review(app, version)
+  versions = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
+  in_review = [versions::WAITING_FOR_REVIEW, versions::IN_REVIEW]
+  app.get_app_store_versions(filter: { appVersionState: in_review.join(","), platform: "IOS" })
+     .find { |v| Gem::Version.new(v.version_string) < Gem::Version.new(version) }
+end
+
 # Apple reviews one version at a time, and refuses a new one while an older one
 # waits. deliver's reject_if_possible comes too late for that: it withdraws
 # the old version after it has tried to create the new one.
 def withdraw_older_version_in_review(version:)
-  versions = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
-  in_review = [versions::WAITING_FOR_REVIEW, versions::IN_REVIEW]
   app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
-  older = lambda do
-    app.get_app_store_versions(filter: { appVersionState: in_review.join(","), platform: "IOS" })
-       .find { |v| Gem::Version.new(v.version_string) < Gem::Version.new(version) }
-  end
+  older = -> { older_version_in_review(app, version) }
 
   waiting = older.call
   return UI.message("No older version is in review") unless waiting
@@ -147,6 +172,59 @@ platform :ios do
       submit_for_review: true,
       automatic_release: true,
       force: true # no interactive preview on CI
+    )
+  end
+
+  desc "Put the images in ci/store_images/ios on App Store version VERSION_NAME"
+  lane :store_images do
+    store_images_in("ios", "*/*.{jpg,png}")
+    screenshots_path = File.join(STORE_IMAGES, "ios")
+    # Stops on an image of a size Apple does not take.
+    Deliver::Loader.load_app_screenshots(screenshots_path, false)
+    version = ENV["VERSION_NAME"].to_s
+    UI.user_error!("VERSION_NAME '#{version}' is not X.Y.Z") unless version.match?(/\A\d+\.\d+\.\d+\z/)
+    next UI.success("Dry run: the images are fine, nothing was changed") if dry_run?
+
+    api_key = connect_api_key
+    # Apple would refuse the new version. Withdrawing the old one is left to
+    # the release, or to a person: not something new images should do.
+    waiting = older_version_in_review(Spaceship::ConnectAPI::App.find(APP_IDENTIFIER), version)
+    if waiting
+      UI.user_error!("#{waiting.version_string} is still in review. Wait for it, or remove it " \
+                     "from review in App Store Connect, then run this again.")
+    end
+
+    deliver(
+      api_key: api_key,
+      app_identifier: APP_IDENTIFIER,
+      app_version: version, # created when it is not there yet
+      screenshots_path: screenshots_path,
+      overwrite_screenshots: true,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false,
+      submit_for_review: false,
+      force: true # no interactive preview on CI
+    )
+  end
+end
+
+platform :android do
+  desc "Put the images in ci/store_images/android on the Google Play listing"
+  lane :store_images do
+    store_images_in("android", "*/images/*Screenshots/*.{jpg,png}")
+
+    upload_to_play_store(
+      package_name: APP_IDENTIFIER,
+      json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
+      metadata_path: File.join(STORE_IMAGES, "android"),
+      validate_only: dry_run?,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true # the icon and the feature graphic
     )
   end
 end

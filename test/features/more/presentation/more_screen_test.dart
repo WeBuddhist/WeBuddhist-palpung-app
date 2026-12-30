@@ -40,12 +40,15 @@ Future<void> _pumpSettings(
   required AuthState auth,
   User? user,
   SignInAccount? account,
+  GoRouter? on,
 }) async {
-  final router = GoRouter(
-    routes: [
-      GoRoute(path: '/', builder: (context, state) => const MoreScreen()),
-    ],
-  );
+  final router =
+      on ??
+      GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const MoreScreen()),
+        ],
+      );
   addTearDown(router.dispose);
 
   await tester.pumpWidget(
@@ -129,5 +132,39 @@ void main() {
 
     expect(find.text('tenzin@example.com'), findsNothing);
     expect(find.text('Log out'), findsNothing);
+  });
+
+  // See shell_push_test.dart: two taps before the next frame.
+  testWidgets('a tap on Notifications while a page opens over the tabs does '
+      'not break the app', (tester) async {
+    final root = GlobalKey<NavigatorState>();
+    final router = GoRouter(
+      navigatorKey: root,
+      routes: [
+        ShellRoute(
+          navigatorKey: GlobalKey<NavigatorState>(),
+          builder: (context, state, child) => child,
+          routes: [
+            GoRoute(path: '/', builder: (context, state) => const MoreScreen()),
+            GoRoute(
+              path: '/notifications',
+              builder: (context, state) => const Text('notifications page'),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: '/help-contact',
+          builder: (context, state) => const Scaffold(body: Text('help page')),
+        ),
+      ],
+    );
+    await _pumpSettings(tester, auth: _signedIn, user: _tenzin, on: router);
+
+    router.push('/help-contact');
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('help page'), findsOneWidget);
   });
 }

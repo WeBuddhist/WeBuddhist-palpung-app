@@ -1799,6 +1799,12 @@ abstract class AppLocalizations {
   /// **'Online'**
   String get connect_online;
 
+  /// Under an event's place: people can come, or follow it online
+  ///
+  /// In en, this message translates to:
+  /// **'In person and online'**
+  String get connect_in_person_and_online;
+
   /// No description provided for @connect_ended.
   ///
   /// In en, this message translates to:
@@ -1934,7 +1940,7 @@ abstract class AppLocalizations {
   /// No description provided for @connect_event_participants_attending.
   ///
   /// In en, this message translates to:
-  /// **'{count} participants'**
+  /// **'{count, plural,\n=1 {1 participant}\nother {{count} participants}\n}'**
   String connect_event_participants_attending(int count);
 
   /// No description provided for @connect_event_participants_attended.
@@ -3470,7 +3476,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_best_streak.
   ///
   /// In en, this message translates to:
-  /// **'Longest streak: {count} days'**
+  /// **'{count, plural,\n=1 {Longest streak: 1 day}\nother {Longest streak: {count} days}\n}'**
   String me_best_streak(int count);
 
   /// No description provided for @accumulations.
@@ -3536,7 +3542,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_streak_days_count.
   ///
   /// In en, this message translates to:
-  /// **'{count} days'**
+  /// **'{count, plural,\n=1 {1 day}\nother {{count} days}\n}'**
   String me_streak_days_count(int count);
 
   /// No description provided for @share_this_streak.
@@ -3560,7 +3566,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_days_in_all.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1 {1 day in all} other {{count} days in all}}'**
+  /// **'{count, plural,\n=1 {1 day in all}\nother {{count} days in all}\n}'**
   String me_days_in_all(int count);
 
   /// No description provided for @me_come_back_tomorrow.
@@ -3656,7 +3662,7 @@ abstract class AppLocalizations {
   /// No description provided for @me_milestone_hours.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1 {1 hour of meditation} other {{count} hours of meditation}}'**
+  /// **'{count, plural,\n=1 {1 hour of meditation}\nother {{count} hours of meditation}\n}'**
   String me_milestone_hours(int count);
 
   /// No description provided for @delete_account_title.
@@ -4748,7 +4754,7 @@ abstract class AppLocalizations {
   /// No description provided for @group_accumulator_participants.
   ///
   /// In en, this message translates to:
-  /// **'{count} participants'**
+  /// **'{count, plural,\n=1 {1 participant}\nother {{count} participants}\n}'**
   String group_accumulator_participants(int count);
 
   /// No description provided for @group_accumulator_leaderboard.
@@ -6426,7 +6432,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_requests.
   ///
   /// In en, this message translates to:
-  /// **'Blessing request'**
+  /// **'Prayer request'**
   String get event_prayer_requests;
 
   /// No description provided for @event_prayer_request_count.
@@ -6450,13 +6456,13 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_add.
   ///
   /// In en, this message translates to:
-  /// **'Add a blessing request'**
+  /// **'Add a prayer request'**
   String get event_prayer_add;
 
   /// No description provided for @event_prayer_hint.
   ///
   /// In en, this message translates to:
-  /// **'Share a blessing request'**
+  /// **'Share a prayer request'**
   String get event_prayer_hint;
 
   /// No description provided for @event_prayer_hint_intention.
@@ -6492,7 +6498,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_pray.
   ///
   /// In en, this message translates to:
-  /// **'Blessing'**
+  /// **'Pray'**
   String get event_prayer_pray;
 
   /// No description provided for @event_prayer_my_count.
@@ -6504,7 +6510,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_new_request.
   ///
   /// In en, this message translates to:
-  /// **'New blessing request'**
+  /// **'New prayer request'**
   String get event_prayer_new_request;
 
   /// No description provided for @event_prayer_edit_request.
@@ -6546,7 +6552,7 @@ abstract class AppLocalizations {
   /// No description provided for @event_prayer_request_button.
   ///
   /// In en, this message translates to:
-  /// **'Request blessing'**
+  /// **'Request prayers'**
   String get event_prayer_request_button;
 
   /// No description provided for @event_prayer_you.
@@ -10582,19 +10588,19 @@ abstract class AppLocalizations {
   /// Body of a recitation reminder: the first item's title, then how many more items the routine block holds
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{title} and 1 other} other{{title} and {count} others}}'**
+  /// **'{count, plural,\n=1 {{title} and 1 other}\nother {{title} and {count} others}\n}'**
   String notification_recitation_body_more(int count, String title);
 
   /// Body of a daily mala reminder; count is how many more malas the routine block holds
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Time for your mala practice} =1{Time for your mala practice and 1 more} other{Time for your mala practice and {count} more}}'**
+  /// **'{count, plural,\n=0 {Time for your mala practice}\n=1 {Time for your mala practice and 1 more}\nother {Time for your mala practice and {count} more}\n}'**
   String notification_mala_body(int count);
 
   /// Body of a daily group accumulation reminder; count is how many more the routine block holds
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Time for your group accumulation} =1{Time for your group accumulation and 1 more} other{Time for your group accumulation and {count} more}}'**
+  /// **'{count, plural,\n=0 {Time for your group accumulation}\n=1 {Time for your group accumulation and 1 more}\nother {Time for your group accumulation and {count} more}\n}'**
   String notification_group_accumulation_body(int count);
 
   /// Body of a chant collection reminder when the chant count is unknown
@@ -10612,13 +10618,13 @@ abstract class AppLocalizations {
   /// Hours part of a timer duration in a reminder notification
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  /// **'{count, plural,\n=1 {1 hour}\nother {{count} hours}\n}'**
   String notification_duration_hours(int count);
 
   /// Minutes part of a timer duration in a reminder notification
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  /// **'{count, plural,\n=1 {1 minute}\nother {{count} minutes}\n}'**
   String notification_duration_minutes(int count);
 
   /// Home screen widget (outside the app): heading above the verse of the day
@@ -10740,6 +10746,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing on this day'**
   String get event_room_day_empty;
+
+  /// Heading on Home above events that have started and are not over
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing Events'**
+  String get home_ongoing_events;
+
+  /// Heading on Home above events that have not started
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Events'**
+  String get home_upcoming_events;
+
+  /// Heading above ongoing events in a space's Events tab
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get events_section_ongoing;
+
+  /// Heading above upcoming events in a space's Events tab
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get events_section_upcoming;
+
+  /// On an event card: which day of a multi-day event today is
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {total}'**
+  String event_status_day_of(int day, int total);
+
+  /// On the card of an event that is on, when it lasts one day
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get event_status_ongoing;
+
+  /// On an event card: how many days until it starts, 2 or more
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {In 1 day}\nother {In {count} days}\n}'**
+  String event_status_in_days(int count);
+
+  /// On the card of an event that starts tomorrow
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get event_status_tomorrow;
+
+  /// On the card of an event that starts today
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Starts in 1 hour}\nother {Starts in {count} hours}\n}'**
+  String event_status_in_hours(int count);
+
+  /// On the card of an event that starts within the hour
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Starts in 1 minute}\nother {Starts in {count} minutes}\n}'**
+  String event_status_in_minutes(int count);
+
+  /// On the card of an event that ended today
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 hour ago}\nother {Ended {count} hours ago}\n}'**
+  String event_status_ended_hours(int count);
+
+  /// On the card of an event that ended, and under its recording: how many times YouTube says it was played. {formatted} is the number, shortened, such as 1.2K
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {1 play}\nother {{formatted} plays}\n}'**
+  String event_plays(int count, String formatted);
+
+  /// On the card of an event that ended less than an hour ago
+  ///
+  /// In en, this message translates to:
+  /// **'Ended just now'**
+  String get event_status_ended_just_now;
+
+  /// On the card of an event that ended days ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 day ago}\nother {Ended {count} days ago}\n}'**
+  String event_status_ended_days(int count);
+
+  /// On the card of an event that ended weeks ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 week ago}\nother {Ended {count} weeks ago}\n}'**
+  String event_status_ended_weeks(int count);
+
+  /// On the card of an event that ended months ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 month ago}\nother {Ended {count} months ago}\n}'**
+  String event_status_ended_months(int count);
+
+  /// On the card of an event that ended years ago
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural,\n=1 {Ended 1 year ago}\nother {Ended {count} years ago}\n}'**
+  String event_status_ended_years(int count);
+
+  /// Tooltip and screen-reader label of the (i) button inside an event
+  ///
+  /// In en, this message translates to:
+  /// **'About this event'**
+  String get event_info_button;
+
+  /// Row label in an event's About: its dates and hours
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get event_info_when;
+
+  /// Row label in an event's About: its place
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get event_info_where;
+
+  /// After an event's hours, when they are shown in the reader's own time zone
+  ///
+  /// In en, this message translates to:
+  /// **'your time'**
+  String get event_info_your_time;
+
+  /// Row in an event's About
+  ///
+  /// In en, this message translates to:
+  /// **'Share event'**
+  String get event_info_share;
+
+  /// Above the Join button at the bottom of an event the person has not joined
+  ///
+  /// In en, this message translates to:
+  /// **'Join to keep this event on your Home and be counted as a participant.'**
+  String get event_join_hint;
+
+  /// Heading on Home above the practices of the person's own routine for today
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s practice'**
+  String get home_todays_practice;
+
+  /// Button on Home that opens a practice of the person's routine
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get home_practice_start;
 
   /// No description provided for @simple_practice_title.
   ///

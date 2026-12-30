@@ -32,6 +32,8 @@ class GroupEventLinkModel {
   final String? label;
   final String? language;
   final int displayOrder;
+  final int? viewCount;
+  final bool? liveNow;
 
   const GroupEventLinkModel({
     required this.id,
@@ -40,6 +42,8 @@ class GroupEventLinkModel {
     this.label,
     this.language,
     this.displayOrder = 0,
+    this.viewCount,
+    this.liveNow,
   });
 
   factory GroupEventLinkModel.fromJson(Map<String, dynamic> json) {
@@ -50,6 +54,8 @@ class GroupEventLinkModel {
       label: json['label'] as String?,
       language: json['language'] as String?,
       displayOrder: (json['display_order'] as num?)?.toInt() ?? 0,
+      viewCount: (json['view_count'] as num?)?.toInt(),
+      liveNow: json['live_now'] as bool?,
     );
   }
 
@@ -61,6 +67,8 @@ class GroupEventLinkModel {
       label: label,
       language: language,
       displayOrder: displayOrder,
+      viewCount: viewCount,
+      liveNow: liveNow,
     );
   }
 }
@@ -299,6 +307,7 @@ class GroupEventModel {
   final bool chatEnabled;
   final String? chatRoomId;
   final int prayerRequestCount;
+  final bool? liveNow;
   final String? traditionCode;
   final String? mainLanguage;
 
@@ -348,6 +357,7 @@ class GroupEventModel {
     this.chatEnabled = false,
     this.chatRoomId,
     this.prayerRequestCount = 0,
+    this.liveNow,
     this.traditionCode,
     this.mainLanguage,
     this.titles = const {},
@@ -426,6 +436,7 @@ class GroupEventModel {
       chatEnabled: json['chat_enabled'] as bool? ?? false,
       chatRoomId: json['chat_room_id'] as String?,
       prayerRequestCount: (json['prayer_request_count'] as num?)?.toInt() ?? 0,
+      liveNow: json['live_now'] as bool?,
       // `{"id", "code", "name"}`.
       traditionCode:
           (json['space_tradition'] as Map<String, dynamic>?)?['code']
@@ -484,6 +495,7 @@ class GroupEventModel {
       chatEnabled: chatEnabled,
       chatRoomId: chatRoomId,
       prayerRequestCount: prayerRequestCount,
+      liveNow: liveNow,
       traditionCode: traditionCode,
       mainLanguage: mainLanguage,
       titles: titles,

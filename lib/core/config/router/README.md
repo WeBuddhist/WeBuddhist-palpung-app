@@ -123,7 +123,7 @@ above the shell:
 | `/home/group/:groupId` | home-group-profile | `GroupProfileScreen` (`?prayers=1`, `?from=` a `GroupViewSource`) — root |
 | `/home/group-accumulator/:accumulatorId` | home-group-accumulator | `GroupAccumulatorScreen` — root |
 | `/home/group-events` | home-group-events | `GroupEventsScreen` — root |
-| `/home/events/:eventId` | home-group-event | `GroupEventDetailScreen` (`?prayers=1`, extra `EnterGroupEvent?`) — root |
+| `/home/events/:eventId` | home-group-event | `GroupEventScreen` (`?prayers=1`, `?from=` where it was opened from) — root |
 | `/home/poems` | home-poems | `PoemsViewerScreen` (`?poemId=` or extra `initialPoemId`) — root |
 | `/home/posts/:postId` | home-connect-post | `ConnectPostDetailScreen` — root |
 | `/home/timers` | home-timers | `PresetTimersScreen` |
@@ -154,6 +154,9 @@ parameters` / `Missing preset timer`) cannot be opened from a URL — only via
 3. Add the `GoRoute` in `app_router.dart`. Full-screen pages pushed from
    root-level routes should use `parentNavigatorKey: rootNavigatorKey` to avoid
    go_router inserting a second `/home` shell page (duplicate page keys).
+   Open a page that stays in the shell with `context.pushInShell(...)`
+   (`shell_push.dart`), which ignores a tap that comes while a page above the
+   shell is opening.
 4. If it calls authenticated APIs, add them to `core/config/protected_routes.dart`
    (`ProtectedRoutes.paths`) so the auth interceptor attaches the token.
 5. Update the table above.

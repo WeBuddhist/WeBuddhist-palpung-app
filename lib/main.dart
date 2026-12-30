@@ -87,8 +87,6 @@ final _logger = AppLogger('Main');
 /// Hive boxes filled from the server or holding work queued for it, removed
 /// when the app starts against another server (see [ServerSwitchCleanup]).
 /// A new box of server data opened below belongs here too.
-/// `NotificationLocalDataSource`'s box is left out: it holds the device's
-/// notification switches.
 const serverDataBoxes = <String>[
   CacheConfig.collectionListBox,
   CacheConfig.workListBox,
@@ -644,7 +642,11 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       ),
       child: PostHogAnalyticsService.wrap(
         MaterialApp.router(
-          title: Brand.appName,
+          // On web this is the tab title, which names the server.
+          title:
+              kIsWeb
+                  ? WebPhoneFrame.tabTitle(Brand.appName, Env.environment)
+                  : Brand.appName,
           theme: AppTheme.lightTheme(locale),
           darkTheme: AppTheme.darkTheme(locale),
           themeMode: themeMode,
@@ -665,7 +667,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
           routerConfig: router,
           builder: (context, child) {
             final Widget app = child ?? const SizedBox.shrink();
-            // The web preview always runs the latest develop: no store update
+            // The web previews always run the latest main: no store update
             // to force, and the gate reads dart:io Platform, which web lacks.
             if (kIsWeb) return WebPhoneFrame(child: app);
             return ForceUpdateGate(child: app);

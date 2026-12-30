@@ -50,7 +50,7 @@ server itself is "test" (it is what the testing TestFlight build uses).
 From the repository root:
 
 ```sh
-# Smoke test, session store + guest crawler (what to run before a release)
+# All of them (what to run before a release)
 ci/scripts/e2e.sh
 
 # The guest crawler only
@@ -68,7 +68,7 @@ ci/scripts/e2e.sh integration_test/smoke_test.dart
 The same commands with `--env dev`:
 
 ```sh
-# Smoke test, session store + guest crawler
+# All of them
 ci/scripts/e2e.sh --env dev
 
 # The guest crawler only

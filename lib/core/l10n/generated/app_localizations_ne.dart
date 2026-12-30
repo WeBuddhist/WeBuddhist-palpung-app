@@ -1003,6 +1003,9 @@ class AppLocalizationsNe extends AppLocalizations {
   String get connect_online => 'अनलाइन';
 
   @override
+  String get connect_in_person_and_online => 'प्रत्यक्ष र अनलाइन';
+
+  @override
   String get connect_ended => 'समाप्त भयो';
 
   @override
@@ -3561,28 +3564,29 @@ class AppLocalizationsNe extends AppLocalizations {
   String get group_tab_events => 'कार्यक्रम';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'सिक्नुहोस्';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'अहिलेसम्म कुनै रिल छैन';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'यो समूहले प्रकाशित गरेका छोटा भिडियो र क्यारोसेलहरू यहाँ देखिन्छन्';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error =>
+      'रिलहरू लोड गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'रिल';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return '$count पटक हेरिएको';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'भर्खरै हेरिएको';
 
   @override
   String get group_posts_empty_title => 'अहिलेसम्म कुनै पोस्ट छैन';
@@ -5136,8 +5140,7 @@ class AppLocalizationsNe extends AppLocalizations {
   }
 
   @override
-  String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+  String get reader_transliteration_stale => 'यो लिप्यन्तरण पुरानो हुन सक्छ।';
 
   @override
   String reader_show_script_in(String language) {
@@ -6008,21 +6011,21 @@ class AppLocalizationsNe extends AppLocalizations {
   String get learn_caption_more => 'थप';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'स्रोत';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'स्रोत: $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'विवरण खोल्छ';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'विवरण बन्द गर्नुहोस्';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'मन पराइएको';
 
   @override
   String get learn_join => 'सामेल हुनुहोस्';
@@ -6078,7 +6081,7 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'तपाईं आफ्नो टिप्पणी मात्र मेटाउन सक्नुहुन्छ';
 
   @override
   String get learn_not_interested => 'रुचि छैन';
@@ -6123,7 +6126,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => 'पोस्टको विवरण र बटनहरू देखाउनुहोस्';
 
   @override
   String get plan_audio_seek_label => 'प्लेब्याक स्थिति';
@@ -6134,15 +6137,15 @@ class AppLocalizationsNe extends AppLocalizations {
   }
 
   @override
-  String get notification_routine_fallback_body => 'Check your daily routine';
+  String get notification_routine_fallback_body =>
+      'आफ्नो दैनिक दिनचर्या हेर्नुहोस्';
 
   @override
   String notification_recitation_body_more(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$title and $count others',
-      one: '$title and 1 other',
+      other: '$title र अन्य $count',
     );
     return '$_temp0';
   }
@@ -6152,9 +6155,8 @@ class AppLocalizationsNe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your mala practice and $count more',
-      one: 'Time for your mala practice and 1 more',
-      zero: 'Time for your mala practice',
+      other: 'तपाईंको माला अभ्यास र थप $count को समय भयो',
+      zero: 'तपाईंको माला अभ्यासको समय भयो',
     );
     return '$_temp0';
   }
@@ -6164,19 +6166,18 @@ class AppLocalizationsNe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your group accumulation and $count more',
-      one: 'Time for your group accumulation and 1 more',
-      zero: 'Time for your group accumulation',
+      other: 'तपाईंको स्पेस संचय र थप $count को समय भयो',
+      zero: 'तपाईंको स्पेस संचयको समय भयो',
     );
     return '$_temp0';
   }
 
   @override
-  String get notification_chant_practice_body => 'Time for your chant practice';
+  String get notification_chant_practice_body => 'तपाईंको पाठ गर्ने समय भयो';
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'You\'ve set a timer for $duration, Press here to start.';
+    return 'तपाईंले टाइमर सेट गर्नुभएको छ ($duration), सुरु गर्न यहाँ थिच्नुहोस्।';
   }
 
   @override
@@ -6184,8 +6185,7 @@ class AppLocalizationsNe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count घण्टा',
     );
     return '$_temp0';
   }
@@ -6195,8 +6195,7 @@ class AppLocalizationsNe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count मिनेट',
     );
     return '$_temp0';
   }
@@ -6271,6 +6270,147 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get event_room_day_empty => 'यस दिन केही छैन';
+
+  @override
+  String get home_ongoing_events => 'जारी कार्यक्रमहरू';
+
+  @override
+  String get home_upcoming_events => 'आगामी कार्यक्रमहरू';
+
+  @override
+  String get events_section_ongoing => 'जारी';
+
+  @override
+  String get events_section_upcoming => 'आगामी';
+
+  @override
+  String event_status_day_of(int day, int total) {
+    return 'दिन $day / $total';
+  }
+
+  @override
+  String get event_status_ongoing => 'जारी';
+
+  @override
+  String event_status_in_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count दिनमा',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_tomorrow => 'भोलि';
+
+  @override
+  String event_status_in_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count घण्टामा सुरु हुन्छ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_in_minutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count मिनेटमा सुरु हुन्छ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count घण्टा अघि समाप्त भयो',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_plays(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted पटक प्ले गरियो',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_ended_just_now => 'भर्खरै समाप्त भयो';
+
+  @override
+  String event_status_ended_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count दिन अघि समाप्त भयो',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_weeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count हप्ता अघि समाप्त भयो',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_months(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count महिना अघि समाप्त भयो',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_years(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count वर्ष अघि समाप्त भयो',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_info_button => 'यो कार्यक्रमको बारेमा';
+
+  @override
+  String get event_info_when => 'कहिले';
+
+  @override
+  String get event_info_where => 'कहाँ';
+
+  @override
+  String get event_info_your_time => 'तपाईंको समय अनुसार';
+
+  @override
+  String get event_info_share => 'कार्यक्रम साझा गर्नुहोस्';
+
+  @override
+  String get event_join_hint =>
+      'सामेल हुनुहोस्, यो कार्यक्रम तपाईंको गृहमा रहनेछ र तपाईं सहभागीमा गनिनुहुनेछ।';
+
+  @override
+  String get home_todays_practice => 'आजको अभ्यास';
+
+  @override
+  String get home_practice_start => 'सुरु गर्नुहोस्';
 
   @override
   String get simple_practice_title => 'Practice';

@@ -15,7 +15,8 @@ class PrivacyPolicyScreen extends StatefulWidget {
 }
 
 class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
-  late final WebViewController controller;
+  // Not final: Retry makes a new one.
+  late WebViewController controller;
   bool isLoading = true;
   bool hasError = false;
   String? errorMessage;

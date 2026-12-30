@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/config/router/shell_push.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/error_message_mapper.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
@@ -21,7 +22,6 @@ import 'package:flutter_pecha/features/more/presentation/widgets/traditions_form
 import 'package:flutter_pecha/features/more/presentation/widgets/username_form_field.dart';
 import 'package:flutter_pecha/shared/domain/validators/person_name_validator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_pecha/core/cache/app_image_cache_manager.dart';
@@ -485,7 +485,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   void _showDeleteAccountDialog() {
-    context.push(AppRoutes.deleteAccount);
+    context.pushInShell(AppRoutes.deleteAccount);
   }
 
   Future<void> _showTraditionPicker() async {

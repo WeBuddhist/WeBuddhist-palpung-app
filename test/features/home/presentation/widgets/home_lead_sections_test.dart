@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
+import 'package:flutter_pecha/features/connect/presentation/providers/connect_space_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_lead_sections.dart';
@@ -14,7 +15,18 @@ final _liveNow = StateProvider<List<GroupEvent>>((ref) => const []);
 /// What [homeLiveSettledProvider] gives: known at once unless a test says.
 final _settled = StateProvider<bool>((ref) => true);
 
-const _live = [GroupEvent(id: 'e1', groupId: 'g1', title: 'Morning prayers')];
+/// Whether Home knows if there is a routine.
+final _practicesSettled = StateProvider<bool>((ref) => true);
+
+/// How often today's live events were read.
+var _liveReads = 0;
+
+const _live = [
+  GroupEvent(id: 'e1', groupId: 'g1', title: 'Morning prayers', isJoined: true),
+];
+
+/// Live, but the user is part of none of it.
+const _othersLive = [GroupEvent(id: 'e2', groupId: 'g2', title: 'Tara puja')];
 
 /// Stands in for the verse-of-the-day carousel: a pager whose page lives in
 /// its own state, as the carousel's does.
@@ -35,12 +47,22 @@ void main() {
     WidgetTester tester, {
     bool settled = true,
     Widget? community,
+    bool routine = false,
+    bool practicesSettled = true,
   }) async {
     container = ProviderContainer(
       overrides: [
         homeLiveNowProvider.overrideWith((ref) => ref.watch(_liveNow)),
         homeLiveSettledProvider.overrideWith((ref) => ref.watch(_settled)),
+        joinedSpacesProvider.overrideWith(
+          (ref) => const JoinedSpaces(spaces: [], isLoading: false),
+        ),
+        todayLiveEventsProvider.overrideWith((ref) {
+          _liveReads++;
+          return const <GroupEvent>[];
+        }),
         _settled.overrideWith((ref) => settled),
+        _practicesSettled.overrideWith((ref) => practicesSettled),
       ],
     );
     addTearDown(container.dispose);
@@ -52,12 +74,20 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: HomeLeadSections(
-                community: community,
-                verseOfDay: const _VersePager(),
-                shortcuts: const Text('Shortcuts'),
-                myPractices: const Text('My practices'),
-                myEvents: const Text('Events'),
+              child: Consumer(
+                builder: (context, ref, _) {
+                  final known = ref.watch(_practicesSettled);
+                  final hasRoutine = routine && known;
+                  return HomeLeadSections(
+                    community: community,
+                    verseOfDay: const _VersePager(),
+                    todaysPractice: hasRoutine ? const Text('Today') : null,
+                    practicesSettled: known,
+                    shortcuts: const Text('Shortcuts'),
+                    myPractices: hasRoutine ? null : const Text('My practices'),
+                    myEvents: const Text('Events'),
+                  );
+                },
               ),
             ),
           ),
@@ -121,7 +151,7 @@ void main() {
     ]);
   });
 
-  testWidgets('with a session live, it leads and the verse moves down', (
+  testWidgets('with an own event live, it leads, then the verse', (
     tester,
   ) async {
     await pump(tester);
@@ -135,8 +165,137 @@ void main() {
         'Shortcuts',
         'Live Events',
       ]),
-      ['Live Events', 'Shortcuts', 'My practices', 'Verse 0', 'Events'],
+      ['Live Events', 'Verse 0', 'Shortcuts', 'My practices', 'Events'],
     );
+  });
+
+  testWidgets('with only others\' events live, they come after My practices', (
+    tester,
+  ) async {
+    await pump(tester);
+    await setLive(tester, _othersLive);
+    expect(find.byType(HomeLiveEventCard), findsOneWidget);
+    expect(
+      order(tester, [
+        'Events',
+        'Verse 0',
+        'My practices',
+        'Shortcuts',
+        'Live Events',
+      ]),
+      ['Verse 0', 'Shortcuts', 'My practices', 'Live Events', 'Events'],
+    );
+  });
+
+  group('with a routine', () {
+    const sections = ['Events', 'Verse 0', 'Today', 'Shortcuts'];
+
+    testWidgets('Today\'s practice leads, above the verse', (tester) async {
+      await pump(tester, routine: true);
+      expect(order(tester, sections), [
+        'Today',
+        'Verse 0',
+        'Shortcuts',
+        'Events',
+      ]);
+    });
+
+    testWidgets('an own event live stays above it', (tester) async {
+      await pump(tester, routine: true);
+      await setLive(tester, _live);
+      expect(order(tester, [...sections, 'Live Events']), [
+        'Live Events',
+        'Today',
+        'Verse 0',
+        'Shortcuts',
+        'Events',
+      ]);
+    });
+
+    testWidgets('others\' events live stay below the shortcuts', (
+      tester,
+    ) async {
+      await pump(tester, routine: true);
+      await setLive(tester, _othersLive);
+      expect(order(tester, [...sections, 'Live Events']), [
+        'Today',
+        'Verse 0',
+        'Shortcuts',
+        'Live Events',
+        'Events',
+      ]);
+    });
+  });
+
+  testWidgets('waits to know of a routine, and shows no pill meanwhile', (
+    tester,
+  ) async {
+    await pump(tester, routine: true, practicesSettled: false);
+    expect(find.byType(VerseOfDaySkeleton), findsOneWidget);
+    expect(find.text('My practices'), findsNothing);
+
+    container.read(_practicesSettled.notifier).state = true;
+    await tester.pump();
+    expect(find.byType(VerseOfDaySkeleton), findsNothing);
+    expect(order(tester, ['Verse 0', 'Today']), ['Today', 'Verse 0']);
+  });
+
+  testWidgets('Today\'s practice keeps its page as Live Events move above it', (
+    tester,
+  ) async {
+    await pump(tester, routine: true);
+    await setLive(tester, _othersLive);
+    final before = tester.element(find.text('Today'));
+
+    // The user joined the event: it is theirs now.
+    await setLive(tester, const [
+      GroupEvent(id: 'e2', groupId: 'g2', title: 'Tara puja', isJoined: true),
+    ]);
+    expect(order(tester, ['Today', 'Live Events']), ['Live Events', 'Today']);
+    expect(tester.element(find.text('Today')), same(before));
+  });
+
+  testWidgets('the carousel moves up with its card and sound as it was', (
+    tester,
+  ) async {
+    await pump(tester);
+    await setLive(tester, _othersLive);
+    final section = tester.state(find.byType(HomeLiveEventsSection));
+    final card = tester.state(find.byType(HomeLiveEventCard));
+
+    // The user joined the event: it is theirs now.
+    await setLive(tester, const [
+      GroupEvent(id: 'e2', groupId: 'g2', title: 'Tara puja', isJoined: true),
+    ]);
+
+    expect(order(tester, ['Verse 0', 'Live Events']), [
+      'Live Events',
+      'Verse 0',
+    ]);
+    expect(tester.state(find.byType(HomeLiveEventsSection)), same(section));
+    expect(tester.state(find.byType(HomeLiveEventCard)), same(card));
+  });
+
+  testWidgets('coming back to the app reads the live events again', (
+    tester,
+  ) async {
+    await pump(tester);
+    container.listen(todayLiveEventsProvider, (_, _) {});
+    await tester.pump();
+    final before = _liveReads;
+
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect(_liveReads, before + 1);
   });
 
   testWidgets('the verse keeps its page as sessions start and end', (
@@ -150,8 +309,8 @@ void main() {
     expect(find.text('Verse 0'), findsNothing);
     expect(order(tester, ['Verse 2', 'My practices', 'Live Events']), [
       'Live Events',
-      'My practices',
       'Verse 2',
+      'My practices',
     ]);
 
     await setLive(tester, const []);
@@ -171,15 +330,15 @@ void main() {
       expect(find.byType(HomeLiveEventsSection), findsNothing);
 
       // A session turns out to be live: it leads, and the verse shows for
-      // the first time below My practices, without having been on top.
+      // the first time below it, without having been on top.
       container.read(_liveNow.notifier).state = _live;
       container.read(_settled.notifier).state = true;
       await tester.pump();
       expect(find.byType(VerseOfDaySkeleton), findsNothing);
       expect(order(tester, ['Verse 0', 'My practices', 'Live Events']), [
         'Live Events',
-        'My practices',
         'Verse 0',
+        'My practices',
       ]);
     });
 

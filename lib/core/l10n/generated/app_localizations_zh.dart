@@ -952,6 +952,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connect_online => '線上';
 
   @override
+  String get connect_in_person_and_online => '現場與線上';
+
+  @override
   String get connect_ended => '已結束';
 
   @override
@@ -3362,28 +3365,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get group_tab_events => '活動';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => '學習';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => '尚無短片';
 
   @override
-  String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+  String get group_learn_empty_message => '此社群發布的短片與圖輯會顯示於此';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error => '無法載入短片，請再試一次';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => '短片';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return '$count 次觀看';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => '剛剛觀看';
 
   @override
   String get group_posts_empty_title => '尚無貼文';
@@ -4855,8 +4857,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+  String get reader_transliteration_stale => '此音譯可能已過時。';
 
   @override
   String reader_show_script_in(String language) {
@@ -5687,21 +5688,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learn_caption_more => '更多';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => '出處';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return '出處：$title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => '開啟說明';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => '關閉說明';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => '按讚';
 
   @override
   String get learn_join => '加入';
@@ -5751,8 +5752,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learn_comment_delete => '刪除留言';
 
   @override
-  String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+  String get learn_comment_delete_not_yours => '您只能刪除自己的留言';
 
   @override
   String get learn_not_interested => '不感興趣';
@@ -5793,7 +5793,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit => '顯示貼文詳情與按鈕';
 
   @override
   String get plan_audio_seek_label => '播放位置';
@@ -5804,15 +5804,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get notification_routine_fallback_body => 'Check your daily routine';
+  String get notification_routine_fallback_body => '查看您的日常修持';
 
   @override
   String notification_recitation_body_more(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$title and $count others',
-      one: '$title and 1 other',
+      other: '$title及其他 $count 項',
     );
     return '$_temp0';
   }
@@ -5822,9 +5821,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your mala practice and $count more',
-      one: 'Time for your mala practice and 1 more',
-      zero: 'Time for your mala practice',
+      other: '念珠修持時間到了，還有 $count 項',
+      zero: '念珠修持時間到了',
     );
     return '$_temp0';
   }
@@ -5834,19 +5832,18 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your group accumulation and $count more',
-      one: 'Time for your group accumulation and 1 more',
-      zero: 'Time for your group accumulation',
+      other: '共修計數時間到了，還有 $count 項',
+      zero: '共修計數時間到了',
     );
     return '$_temp0';
   }
 
   @override
-  String get notification_chant_practice_body => 'Time for your chant practice';
+  String get notification_chant_practice_body => '持誦時間到了';
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'You\'ve set a timer for $duration, Press here to start.';
+    return '您已設定 $duration的計時，點按此處開始。';
   }
 
   @override
@@ -5854,8 +5851,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count 小時',
     );
     return '$_temp0';
   }
@@ -5865,8 +5861,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count 分鐘',
     );
     return '$_temp0';
   }
@@ -5938,6 +5933,146 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get event_room_day_empty => '這一天沒有內容';
+
+  @override
+  String get home_ongoing_events => '進行中的活動';
+
+  @override
+  String get home_upcoming_events => '即將舉行的活動';
+
+  @override
+  String get events_section_ongoing => '進行中';
+
+  @override
+  String get events_section_upcoming => '即將舉行';
+
+  @override
+  String event_status_day_of(int day, int total) {
+    return '第 $day 天，共 $total 天';
+  }
+
+  @override
+  String get event_status_ongoing => '進行中';
+
+  @override
+  String event_status_in_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天後',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_tomorrow => '明天';
+
+  @override
+  String event_status_in_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小時後開始',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_in_minutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分鐘後開始',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小時前結束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_plays(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted 次播放',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_ended_just_now => '剛剛結束';
+
+  @override
+  String event_status_ended_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天前結束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_weeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 週前結束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_months(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個月前結束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_years(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 年前結束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_info_button => '關於此活動';
+
+  @override
+  String get event_info_when => '時間';
+
+  @override
+  String get event_info_where => '地點';
+
+  @override
+  String get event_info_your_time => '您的當地時間';
+
+  @override
+  String get event_info_share => '分享活動';
+
+  @override
+  String get event_join_hint => '加入後，此活動會保留在您的首頁，您也會計入參與者。';
+
+  @override
+  String get home_todays_practice => '今日修持';
+
+  @override
+  String get home_practice_start => '開始';
 
   @override
   String get simple_practice_title => 'Practice';
@@ -7000,6 +7135,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get connect_online => '在线';
+
+  @override
+  String get connect_in_person_and_online => '现场与线上';
 
   @override
   String get connect_ended => '已结束';
@@ -9412,6 +9550,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get group_tab_events => '活动';
 
   @override
+  String get group_tab_learn => '学习';
+
+  @override
+  String get group_learn_empty_title => '暂无短视频';
+
+  @override
+  String get group_learn_empty_message => '此社群发布的短视频与图集会显示在这里';
+
+  @override
+  String get group_learn_load_error => '无法加载短视频，请重试';
+
+  @override
+  String get group_learn_reel => '短视频';
+
+  @override
+  String group_learn_views(String count) {
+    return '$count 次观看';
+  }
+
+  @override
+  String get learn_just_watched => '刚刚观看';
+
+  @override
   String get group_posts_empty_title => '尚无贴文';
 
   @override
@@ -10881,6 +11042,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get reader_transliteration_stale => '此音译可能已过时。';
+
+  @override
   String reader_show_script_in(String language) {
     return '$language显示方式';
   }
@@ -11709,6 +11873,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get learn_caption_more => '展开';
 
   @override
+  String get learn_source => '出处';
+
+  @override
+  String learn_source_named(String title) {
+    return '出处：$title';
+  }
+
+  @override
+  String get learn_description_open => '打开说明';
+
+  @override
+  String get learn_description_close => '关闭说明';
+
+  @override
+  String get learn_description_likes => '点赞';
+
+  @override
   String get learn_join => '加入';
 
   @override
@@ -11756,6 +11937,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get learn_comment_delete => '删除评论';
 
   @override
+  String get learn_comment_delete_not_yours => '您只能删除自己的评论';
+
+  @override
   String get learn_not_interested => '不感兴趣';
 
   @override
@@ -11794,11 +11978,77 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get learn_speed_2x => '2x';
 
   @override
+  String get learn_clean_view_exit => '显示帖子详情与按钮';
+
+  @override
   String get plan_audio_seek_label => '播放位置';
 
   @override
   String plan_audio_seek_value(String position, String duration) {
     return '$position，共 $duration';
+  }
+
+  @override
+  String get notification_routine_fallback_body => '查看您的日常修持';
+
+  @override
+  String notification_recitation_body_more(int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$title及其他 $count 项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notification_mala_body(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '念珠修持时间到了，还有 $count 项',
+      zero: '念珠修持时间到了',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notification_group_accumulation_body(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '共修计数时间到了，还有 $count 项',
+      zero: '共修计数时间到了',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notification_chant_practice_body => '持诵时间到了';
+
+  @override
+  String notification_timer_start_body(String duration) {
+    return '您已设置 $duration的计时，点按此处开始。';
+  }
+
+  @override
+  String notification_duration_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notification_duration_minutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -11868,4 +12118,144 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get event_room_day_empty => '这一天没有内容';
+
+  @override
+  String get home_ongoing_events => '进行中的活动';
+
+  @override
+  String get home_upcoming_events => '即将举行的活动';
+
+  @override
+  String get events_section_ongoing => '进行中';
+
+  @override
+  String get events_section_upcoming => '即将举行';
+
+  @override
+  String event_status_day_of(int day, int total) {
+    return '第 $day 天，共 $total 天';
+  }
+
+  @override
+  String get event_status_ongoing => '进行中';
+
+  @override
+  String event_status_in_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天后',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_tomorrow => '明天';
+
+  @override
+  String event_status_in_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小时后开始',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_in_minutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟后开始',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小时前结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_plays(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted 次播放',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_ended_just_now => '刚刚结束';
+
+  @override
+  String event_status_ended_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天前结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_weeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 周前结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_months(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个月前结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_years(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 年前结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_info_button => '关于此活动';
+
+  @override
+  String get event_info_when => '时间';
+
+  @override
+  String get event_info_where => '地点';
+
+  @override
+  String get event_info_your_time => '您的当地时间';
+
+  @override
+  String get event_info_share => '分享活动';
+
+  @override
+  String get event_join_hint => '加入后，此活动会保留在您的首页，您也会计入参与者。';
+
+  @override
+  String get home_todays_practice => '今日修持';
+
+  @override
+  String get home_practice_start => '开始';
 }

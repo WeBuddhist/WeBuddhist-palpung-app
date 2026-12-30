@@ -16,12 +16,13 @@ final libraryRemoteDatasourceProvider = Provider<LibraryRemoteDatasource>((
   return LibraryRemoteDatasource(dio: ref.watch(libraryDioProvider));
 });
 
-/// Texts opened in the reader, kept whole on the phone (issue #1376).
+/// Texts opened in the reader or fetched ahead for an event, kept whole on
+/// the phone (issues #1376 and #1467).
 final offlineTextStoreProvider = Provider<OfflineTextStore>((ref) {
   return OfflineTextStore();
 });
 
-/// Keeps each text the reader opens on the phone, in the background.
+/// Keeps each of those texts on the phone, in the background.
 final offlineTextSaverProvider = Provider<OfflineTextSaver>((ref) {
   return OfflineTextSaver(
     remote: ref.watch(libraryRemoteDatasourceProvider),

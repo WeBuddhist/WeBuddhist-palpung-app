@@ -336,6 +336,124 @@ void main() {
     });
   });
 
+  group('stored transliterations', () {
+    const transliteration = {
+      'id': 'r1',
+      'text_id': 't1',
+      'type': 'transliteration',
+      'script': 'Latn',
+      'phonetics_for': 'en',
+      'transliteration_of': {'edition_id': 'e1', 'stale': false},
+    };
+    Map<String, ResponseBody Function(Uri)> routes() => {
+      ..._routes(),
+      '/v2/editions/e1':
+          (_) => jsonBody({
+            'id': 'e1',
+            'text_id': 't1',
+            'transliterations': ['r1'],
+          }),
+      '/v2/editions/e1/transliterations': (_) => jsonBody([transliteration]),
+      '/v2/editions/r1': (_) => jsonBody(transliteration),
+      '/v2/editions/r1/segmentation/segments':
+          (_) => jsonBody(pageJson(threeVerses('r'))),
+      '/v2/editions/r1/content': (uri) => jsonBody(_slice('JKLMNOPQR', uri)),
+    };
+
+    test('its list and lines are read offline', () async {
+      final keeper = saver(LibraryTestServer(routes()), store());
+      await keeper.keep('e1');
+      await keeper.keep('r1');
+
+      final library = offlineRepository(store());
+      final listed = await library.getTransliterations('e1');
+      expect(listed.single.id, 'r1');
+      expect(await library.getTransliterationLines('e1', 'r1'), {
+        'a1': 'JKL',
+        'a2': 'MNO',
+        'a3': 'PQR',
+      });
+    });
+
+    test('a link to the text opens the text, not its transliteration, '
+        'opened last', () async {
+      final kept = store();
+      final keeper = saver(LibraryTestServer(routes()), kept);
+      await keeper.keep('e1');
+      now = now.add(const Duration(minutes: 1));
+      await keeper.keep('r1');
+      await kept.markOpened('r1');
+      expect(kept.editionOfText('t1'), 'e1');
+
+      final restarted = store();
+      await restarted.init();
+      expect(restarted.editionOfText('t1'), 'e1');
+      expect((await offlineRepository(restarted).resolveEdition('t1')).id, 'e1');
+    });
+
+    test('a pair added to a kept text leaves its list', () async {
+      final kept = store();
+      final keeper = saver(LibraryTestServer(routes()), kept);
+      await keeper.keep('e1');
+      await keeper.keep('e1', pairedWith: 'e2');
+      final read = (await store().read('e1'))!;
+      expect(read.alignments, isNotEmpty);
+      expect(read.transliterations, hasLength(1));
+    });
+
+    test('a copy kept before lists were kept asks the network', () async {
+      final kept = store();
+      final server = LibraryTestServer(routes());
+      await saver(server, kept).keep('e1');
+      final file = File('${directory.path}/e1.json.gz');
+      final json =
+          jsonDecode(utf8.decode(gzip.decode(await file.readAsBytes())))
+              as Map<String, dynamic>;
+      expect(json.remove('transliterations'), isNotNull);
+      await file.writeAsBytes(gzip.encode(utf8.encode(jsonEncode(json))));
+
+      final datasource = OfflineLibraryDatasource(
+        dio: server.dio(),
+        store: store(),
+      );
+      server.requests.clear();
+      expect((await datasource.fetchTransliterations('e1')).single.id, 'r1');
+      expect(server.count('/v2/editions/e1/transliterations'), 1);
+    });
+
+    test('a list that fails does not stop the text being kept', () async {
+      final down = LibraryTestServer({
+        ...routes(),
+        '/v2/editions/e1/transliterations':
+            (_) => jsonBody({'detail': 'down'}, statusCode: 500),
+      });
+      final kept = store();
+      await saver(down, kept).keep('e1');
+      expect((await kept.read('e1'))!.content, 'abcdefghi');
+      expect((await kept.read('e1'))!.transliterations, isNull);
+
+      // Brought in by the next check, and not lost when a later one fails.
+      now = now.add(const Duration(days: 1));
+      await saver(LibraryTestServer(routes()), kept).keep('e1');
+      expect((await kept.read('e1'))!.transliterations, hasLength(1));
+      now = now.add(const Duration(days: 1));
+      await saver(down, kept).keep('e1');
+      expect(kept.entry('e1')!.lastChecked, now);
+      expect((await kept.read('e1'))!.transliterations, hasLength(1));
+    });
+
+    test('a text that has none is kept exactly as before', () async {
+      final server = LibraryTestServer(_routes());
+      final kept = store();
+      await saver(server, kept).keep('e1');
+      expect(server.count('/v2/editions/e1/transliterations'), 0);
+      expect(
+        (await kept.read('e1'))!.toJson(),
+        isNot(contains('transliterations')),
+      );
+    });
+  });
+
   group('newer versions', () {
     test('a kept text is not fetched again within a day', () async {
       final server = LibraryTestServer(_routes());

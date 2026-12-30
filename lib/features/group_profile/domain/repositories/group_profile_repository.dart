@@ -58,6 +58,15 @@ abstract class GroupProfileRepositoryInterface {
     required String language,
   });
 
+  /// The page of a space's events after the first [skip]. Only the first page
+  /// ([groupEventsSource]) is stored.
+  Future<Either<Failure, GroupEventsPage>> getMoreGroupEvents(
+    String groupId, {
+    required String language,
+    required int skip,
+    required int limit,
+  });
+
   Stream<Either<Failure, GroupEvent>> watchGroupEventDetail(
     String eventId, {
     required String language,
@@ -189,9 +198,9 @@ abstract class GroupProfileRepositoryInterface {
     String? eventFormat,
   });
 
-  /// Events live at [now]: inside their dates and their daily window, from
-  /// public spaces as well as joined ones. Featured first, then the ones with
-  /// the most participants.
+  /// Today's events on air at [now] ([GroupEvent.isOnAirAt]), from public
+  /// spaces as well as joined ones. Featured first, then the ones with the
+  /// most participants.
   Future<Either<Failure, List<GroupEvent>>> getLiveEvents({
     required String language,
     DateTime? now,

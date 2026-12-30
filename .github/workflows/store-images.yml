@@ -1,0 +1,94 @@
+name: 🖼️ Store images
+
+# Puts the preview images in ci/store_images/ on the App Store and Google Play.
+# Run by hand, from the branch that holds the images, BEFORE pushing a release
+# tag: the release itself never touches the images (see ci/fastlane/Fastfile).
+#
+#   App Store     the images go on the version given here, which is created if
+#                 it is not there yet. The release tag then submits that same
+#                 version for review, and the images go live with it.
+#   Google Play   the listing changes as soon as Google has checked it; it is
+#                 not tied to a release.
+#
+# Each run replaces every image of the languages in the folder. A dry run (the
+# default) checks the images and changes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Which store
+        type: choice
+        options: [ both, app_store, google_play ]
+        default: both
+      version:
+        description: App Store version the images are for, e.g. 2.63.0
+        type: string
+        required: false
+      dry_run:
+        description: Only check the images; change nothing
+        type: boolean
+        default: true
+
+concurrency:
+  group: store-images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DRY_RUN: ${{ inputs.dry_run }}
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_HIDE_CHANGELOG: '1'
+
+jobs:
+  app_store:
+    name: 🍏 App Store
+    if: ${{ inputs.store != 'google_play' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 📂 Checkout
+        uses: actions/checkout@v4
+
+      - name: 💎 Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      # The version release-prod.yml uses.
+      - name: 📦 Install fastlane
+        run: gem install fastlane --version 2.241.2 --no-document
+
+      - name: 🖼️ Put the images on the version
+        working-directory: ci
+        env:
+          ASC_KEY_ID:    ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY:       ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          VERSION_NAME:  ${{ inputs.version }}
+        run: fastlane ios store_images
+
+  google_play:
+    name: 🤖 Google Play
+    if: ${{ inputs.store != 'app_store' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 📂 Checkout
+        uses: actions/checkout@v4
+
+      - name: 💎 Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: 📦 Install fastlane
+        run: gem install fastlane --version 2.241.2 --no-document
+
+      - name: 🖼️ Put the images on the listing
+        working-directory: ci
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: fastlane android store_images

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter_pecha/core/analytics/clarity/clarity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/config/router/shell_push.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
@@ -31,7 +32,6 @@ import 'package:flutter_pecha/features/more/presentation/widgets/me_practice_sec
 import 'package:flutter_pecha/features/more/presentation/widgets/me_profile_header.dart';
 import 'package:flutter_pecha/features/onboarding/presentation/utils/tradition_l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
@@ -74,7 +74,7 @@ class MeScreen extends ConsumerWidget {
             ),
             onPressed: () {
               ref.read(meAnalyticsProvider).itemTapped(MeItem.settings);
-              context.push('/home/settings');
+              context.pushInShell('/home/settings');
             },
           ),
           // Lines the gear up with the page's 20 px edge.
@@ -186,7 +186,7 @@ class _LoggedInProfileState extends ConsumerState<_LoggedInProfile>
                       ref
                           .read(meAnalyticsProvider)
                           .itemTapped(MeItem.editProfile);
-                      context.push(AppRoutes.profile);
+                      context.pushInShell(AppRoutes.profile);
                     },
                   ),
                   const MeLogInButton(),

@@ -34,6 +34,7 @@ class _FakeRepository extends Fake implements GroupChatRepository {
   List<ChatPrayerIntentionDTO> intentions = const [];
   final intentionQueries = <({String? eventId, String? spaceId})>[];
   Failure? failure;
+  Map<String, dynamic>? mantra;
   int calls = 0;
 
   @override
@@ -78,7 +79,7 @@ class _FakeRepository extends Fake implements GroupChatRepository {
     calls++;
     final f = failure;
     if (f != null) return Left(f);
-    return Right(_room('room-1'));
+    return Right(_room('room-1', mantra: mantra));
   }
 
   @override
@@ -143,13 +144,18 @@ class _SilentPushes extends Fake implements PushMessagingRepository {
   Stream<PushMessage> get onForegroundMessage => const Stream.empty();
 }
 
-ChatRoomDTO _room(String id, {int unread = 0}) => ChatRoomDTO.fromJson({
+ChatRoomDTO _room(
+  String id, {
+  int unread = 0,
+  Map<String, dynamic>? mantra,
+}) => ChatRoomDTO.fromJson({
   'id': id,
   'group_id': 'group-$id',
   'kind': 'GROUP',
   'name': 'Room $id',
   'updated_at': '2026-10-01T00:00:00Z',
   'unread_count': unread,
+  'mantra': mantra,
 });
 
 ChatMessageDTO _request(String id) => ChatMessageDTO.fromJson({
@@ -226,6 +232,39 @@ void main() {
       container.read(prayerRequestsProvider(scope)).requests.map((r) => r.id),
       ['a', 'b'],
     );
+  });
+
+  test('a reopened prayer sheet has the room mantra before the room loads, '
+      'and drops it once the room has none (#1489)', () async {
+    const scope = PrayerRoomScope.event('e1');
+    PrayerRequestsState open() {
+      container.listen(prayerRequestsProvider(scope), (_, __) {});
+      return container.read(prayerRequestsProvider(scope));
+    }
+
+    repository
+      ..mantra = {'id': 'm1', 'mantra': 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།'}
+      ..requests = [_request('a')];
+    expect(open().mantra, isNull);
+    await _settle();
+    expect(store.entries.values.single, contains('ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།'));
+
+    // Offline, the stored mantra is all there is.
+    repository.failure = const NetworkFailure('offline');
+    container.invalidate(prayerRequestsProvider(scope));
+    expect(open().mantra, 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།');
+    await _settle();
+    expect(open().requests, isNotEmpty);
+    expect(open().mantra, 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།');
+
+    repository
+      ..failure = null
+      ..mantra = null;
+    container.invalidate(prayerRequestsProvider(scope));
+    expect(open().mantra, 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།');
+    await _settle();
+    expect(open().mantra, isNull);
+    expect(store.entries.values.single, isNot(contains('mantra')));
   });
 
   test('a stored empty page publishes its count after creation', () async {

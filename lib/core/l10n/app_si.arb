@@ -33,7 +33,7 @@
       }
     }
   },
-  "home_practices_sessions": "{count, plural, =1 {සැසි {count}} other {සැසි {count}}}",
+  "home_practices_sessions": "{count, plural,\n=1 {සැසි {count}}\nother {සැසි {count}}\n}",
   "@home_practices_sessions": {
     "placeholders": {
       "count": {
@@ -642,7 +642,7 @@
   "connect_comment_delete_title": "අදහස මකන්නද?",
   "connect_comment_delete_message": "මෙම අදහස ස්ථිරවම ඉවත් කෙරේ",
   "connect_comment_delete_failed": "අදහස මැකීමට නොහැකි විය",
-  "connect_post_comments_count": "{count, plural, =1 {අදහස් {count}} other {අදහස් {count}}}",
+  "connect_post_comments_count": "{count, plural,\n=1 {අදහස් {count}}\nother {අදහස් {count}}\n}",
   "@connect_post_comments_count": {
     "placeholders": {
       "count": {
@@ -1108,7 +1108,7 @@
   "share_this_streak": "මගේ අඛණ්ඩ පුහුණුව බෙදාගන්න",
   "me_streak_share_error": "අඛණ්ඩ පුහුණුව බෙදාගත නොහැක. කරුණාකර නැවත උත්සාහ කරන්න",
   "me_my_practice": "මගේ පිළිවෙත",
-  "me_days_in_all": "{count, plural, =1 {මුළු දින {count}} other {මුළු දින {count}}}",
+  "me_days_in_all": "{count, plural,\n=1 {මුළු දින {count}}\nother {මුළු දින {count}}\n}",
   "me_come_back_tomorrow": "දෙවන දිනය සඳහා හෙට නැවත එන්න",
   "me_mantras_counted": "ගණන් කළ මන්ත්‍ර",
   "me_meditation_time": "භාවනා කාලය",
@@ -1124,7 +1124,7 @@
   "me_milestones": "සන්ධිස්ථාන",
   "me_milestone_reached": "ළඟා විය",
   "me_milestone_to_go": "තව {amount}",
-  "me_milestone_hours": "{count, plural, =1 {පැය {count}ක භාවනාව} other {පැය {count}ක භාවනාව}}",
+  "me_milestone_hours": "{count, plural,\n=1 {පැය {count}ක භාවනාව}\nother {පැය {count}ක භාවනාව}\n}",
   "delete_account_title": "ගිණුම මකන්න",
   "delete_account_description": "ඔබ ඔබේ ගිණුම මැකුවහොත්, WeBuddhist හි ඔබේ සියලු තොරතුරු, ඉතිහාසය සහ පුද්ගලික සැකසුම් ස්ථිරවම මැකී යනු ඇත. මෙය නැවත ආපසු හැරවිය නොහැකි බව සලකන්න. ඉදිරියට යාමට පහත බොත්තම ඔබන්න.",
   "delete_account_button": "ගිණුම මකන්න",
@@ -1301,7 +1301,7 @@
   "group_reports_section_posts": "සටහන්",
   "group_reports_section_comments": "අදහස්",
   "group_reports_section_messages": "පණිවිඩ",
-  "group_reports_count": "{count, plural, =1 {වාර්තා කිරීම {count}යි} other {වාර්තා කිරීම් {count}යි}}",
+  "group_reports_count": "{count, plural,\n=1 {වාර්තා කිරීම {count}යි}\nother {වාර්තා කිරීම් {count}යි}\n}",
   "@group_reports_count": {
     "placeholders": {
       "count": {
@@ -1492,7 +1492,7 @@
   "@group_accumulator_finish_without_counting": {
     "description": "Ends the chant session without counting the recitation just finished"
   },
-  "group_accumulator_recitations_counted": "{count, plural, =1 {සජ්ඣායනා {count}ක් ගණන් ගැනිණි} other {සජ්ඣායනා {count}ක් ගණන් ගැනිණි}}",
+  "group_accumulator_recitations_counted": "{count, plural,\n=1 {සජ්ඣායනා {count}ක් ගණන් ගැනිණි}\nother {සජ්ඣායනා {count}ක් ගණන් ගැනිණි}\n}",
   "@group_accumulator_recitations_counted": {
     "description": "Toast after Recite again; count is the recitations counted so far in this visit",
     "placeholders": {
@@ -1685,7 +1685,7 @@
   "session_no_malas": "ජපමාල කිසිවක් හමු නොවීය",
   "session_timers_load_error": "කාල ගණක පූරණය කළ නොහැකි විය",
   "session_no_timers": "කාල ගණක කිසිවක් හමු නොවීය",
-  "days_count": "{count, plural, =1 {දින {count}} other {දින {count}}}",
+  "days_count": "{count, plural,\n=1 {දින {count}}\nother {දින {count}}\n}",
   "@days_count": {
     "placeholders": {
       "count": {
@@ -1835,7 +1835,7 @@
   },
   "group_chat_message_deleted_by_sender": "මෙම පණිවිඩය මකා දමන ලදී",
   "group_chat_reaction_failed": "ඔබේ ප්‍රතිචාරය සුරැකීමට නොහැකි විය",
-  "group_chat_reactions_count": "{count, plural, =1 {ප්‍රතිචාර {count}} other {ප්‍රතිචාර {count}}}",
+  "group_chat_reactions_count": "{count, plural,\n=1 {ප්‍රතිචාර {count}}\nother {ප්‍රතිචාර {count}}\n}",
   "@group_chat_reactions_count": {
     "placeholders": {
       "count": {
@@ -1847,7 +1847,7 @@
   "group_chat_tap_to_remove": "ඉවත් කිරීමට තට්ටු කරන්න",
   "group_chat_reply_parent_gone": "එම පණිවිඩය තවදුරටත් නොමැති බැවින් උපුටා දැක්වීම ඉවත් කරන ලදී. ඔබේ පණිවිඩය පළ කිරීමට නැවත යවන්න",
   "group_chat_preview_photo": "ඡායාරූපය",
-  "group_chat_preview_photos": "{count, plural, =1 {ඡායාරූප {count}} other {ඡායාරූප {count}}}",
+  "group_chat_preview_photos": "{count, plural,\n=1 {ඡායාරූප {count}}\nother {ඡායාරූප {count}}\n}",
   "@group_chat_preview_photos": {
     "placeholders": {
       "count": {
@@ -1856,7 +1856,7 @@
     }
   },
   "group_chat_preview_video": "වීඩියෝව",
-  "group_chat_preview_videos": "{count, plural, =1 {වීඩියෝ {count}} other {වීඩියෝ {count}}}",
+  "group_chat_preview_videos": "{count, plural,\n=1 {වීඩියෝ {count}}\nother {වීඩියෝ {count}}\n}",
   "@group_chat_preview_videos": {
     "placeholders": {
       "count": {
@@ -2060,7 +2060,7 @@
   "event_puja_starts_in": "පූජාව ආරම්භ වීමට තව",
   "event_puja_not_started": "පූජාව තවම ආරම්භ වී නැත",
   "event_prayer_requests": "ආශිර්වාද ඉල්ලීම",
-  "event_prayer_request_count": "{count, plural, =1 {ඉල්ලීම් {count}} one {ඉල්ලීම් {count}} other {ඉල්ලීම් {count}}}",
+  "event_prayer_request_count": "{count, plural,\n=1 {ඉල්ලීම් {count}}\nother {ඉල්ලීම් {count}}\none {ඉල්ලීම් {count}}\n}",
   "@event_prayer_request_count": {
     "placeholders": {
       "count": {
@@ -2161,7 +2161,7 @@
   "event_prayer_random_empty_title": "සෙවීමට තවම ප්‍රාර්ථනා නොමැත",
   "event_prayer_random_empty_body": "තවම වෙනත් කිසිවෙකු මෙහි ඉල්ලීමක් පළ කර නැත",
   "event_prayer_random_failed": "ප්‍රාර්ථනාවක් සොයාගත නොහැකි විය",
-  "event_prayer_people_count": "{count, plural, =1 {{count} අයෙක්} other {{count} දෙනෙක්}}",
+  "event_prayer_people_count": "{count, plural,\n=1 {{count} අයෙක්}\nother {{count} දෙනෙක්}\n}",
   "@event_prayer_people_count": {
     "placeholders": {
       "count": {
@@ -2169,7 +2169,7 @@
       }
     }
   },
-  "event_prayer_prayers_count": "{count, plural, =1 {ප්‍රාර්ථනා {count}ක්} other {ප්‍රාර්ථනා {count}ක්}}",
+  "event_prayer_prayers_count": "{count, plural,\n=1 {ප්‍රාර්ථනා {count}ක්}\nother {ප්‍රාර්ථනා {count}ක්}\n}",
   "@event_prayer_prayers_count": {
     "placeholders": {
       "count": {
@@ -2228,7 +2228,7 @@
   "help_contact_your_request": "ඔබගේ ඉල්ලීම",
   "help_contact_open_chat": "සංවාදය විවෘත කරන්න",
   "help_context_sent_from": "උදව් සහ සම්බන්ධතා වෙතින් යවන ලදී",
-  "help_context_photos": "{count, plural, =1 {ඡායාරූප {count}ක්} other {ඡායාරූප {count}ක්}}",
+  "help_context_photos": "{count, plural,\n=1 {ඡායාරූප {count}ක්}\nother {ඡායාරූප {count}ක්}\n}",
   "@help_context_photos": {
     "placeholders": {
       "count": {
@@ -2326,7 +2326,7 @@
   "group_event_duration": "කාලසීමාව",
   "group_event_duration_decrease": "කාලසීමාව අඩු කරන්න",
   "group_event_duration_increase": "කාලසීමාව වැඩි කරන්න",
-  "group_event_duration_days": "{count, plural, =1 {දින {count}ක්} other {දින {count}ක්}}",
+  "group_event_duration_days": "{count, plural,\n=1 {දින {count}ක්}\nother {දින {count}ක්}\n}",
   "@group_event_duration_days": {
     "placeholders": {
       "count": {
@@ -2510,7 +2510,7 @@
   "group_event_notifications_on": "දැනුම්දීම් සක්‍රීයයි",
   "group_event_notifications_off": "දැනුම්දීම් අක්‍රීයයි",
   "group_event_all_intentions": "සියලු ප්‍රාර්ථනා",
-  "group_event_intentions_count": "{count, plural, =1 {ප්‍රාර්ථනා {count}ක්} other {ප්‍රාර්ථනා {count}ක්}}",
+  "group_event_intentions_count": "{count, plural,\n=1 {ප්‍රාර්ථනා {count}ක්}\nother {ප්‍රාර්ථනා {count}ක්}\n}",
   "@group_event_intentions_count": {
     "placeholders": {
       "count": {
@@ -3428,5 +3428,109 @@
   "onboarding_event_over": "මෙම වැඩසටහන අවසන් වී ඇත.",
   "event_room_plan": "සැලසුම",
   "event_room_chants_missing": "සමහර සජ්ඣායනා පූරණය කළ නොහැකි විය",
-  "event_room_day_empty": "මෙම දිනයේ කිසිවක් නැත"
+  "event_room_day_empty": "මෙම දිනයේ කිසිවක් නැත",
+  "group_tab_learn": "ඉගෙනුම",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "තවම කෙටි වීඩියෝ නැත",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "මෙම අවකාශය පළ කරන කෙටි වීඩියෝ සහ රූප පෙළ මෙහි දිස්වේ",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "කෙටි වීඩියෝ පූරණය කළ නොහැකි විය. කරුණාකර යළි උත්සාහ කරන්න",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "කෙටි වීඩියෝව",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "නැරඹුම් {count}",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "දැන් නැරඹූ",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "මෙම අක්ෂර පරිවර්තනය යාවත්කාලීන නොවිය හැක.",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "මූලාශ්‍රය",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "මූලාශ්‍රය: {title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "විස්තරය විවෘත කරයි",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "විස්තරය වසන්න",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "කැමැත්තන්",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "ඔබට මැකිය හැක්කේ ඔබේම අදහස් පමණි",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "පළ කිරීමේ විස්තර සහ බොත්තම් පෙන්වන්න",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  },
+  "home_practice_start": "අරඹන්න",
+  "home_todays_practice": "අද පිළිවෙත",
+  "connect_in_person_and_online": "ස්ථානීයව සහ මාර්ගගතව",
+  "notification_routine_fallback_body": "ඔබේ දිනචර්යාව බලන්න",
+  "notification_recitation_body_more": "{count, plural, other {{title} සහ තවත් {count}ක්}}",
+  "notification_mala_body": "{count, plural, =0 {ඔබේ ජපමාලා පිළිවෙතට වේලාවයි} other {ඔබේ ජපමාලා පිළිවෙතට සහ තවත් {count}කට වේලාවයි}}",
+  "notification_group_accumulation_body": "{count, plural, =0 {ඔබේ අවකාශ එකතු කිරීමට වේලාවයි} other {ඔබේ අවකාශ එකතු කිරීමට සහ තවත් {count}කට වේලාවයි}}",
+  "notification_chant_practice_body": "ඔබේ සජ්ඣායනයට වේලාවයි",
+  "notification_timer_start_body": "ඔබ {duration} කාල ගණකයක් සකසා ඇත. ආරම්භ කිරීමට මෙතැන ඔබන්න.",
+  "notification_duration_hours": "{count, plural, other {පැය {count}}}",
+  "notification_duration_minutes": "{count, plural, other {මිනිත්තු {count}}}",
+  "home_ongoing_events": "පවත්වමින් ඇති වැඩසටහන්",
+  "home_upcoming_events": "ඉදිරි වැඩසටහන්",
+  "events_section_ongoing": "පවත්වමින්",
+  "event_status_ongoing": "පවත්වමින්",
+  "events_section_upcoming": "ඉදිරියට",
+  "event_status_day_of": "දින {total}න් {day} වන දිනය",
+  "event_status_in_days": "{count, plural, other {තව දින {count}කින්}}",
+  "event_status_tomorrow": "හෙට",
+  "event_status_in_hours": "{count, plural, other {තව පැය {count}කින් ඇරඹේ}}",
+  "event_status_in_minutes": "{count, plural, other {තව මිනිත්තු {count}කින් ඇරඹේ}}",
+  "event_status_ended_hours": "{count, plural, other {පැය {count}කට පෙර අවසන් විය}}",
+  "event_status_ended_days": "{count, plural, other {දින {count}කට පෙර අවසන් විය}}",
+  "event_status_ended_weeks": "{count, plural, other {සති {count}කට පෙර අවසන් විය}}",
+  "event_status_ended_months": "{count, plural, other {මාස {count}කට පෙර අවසන් විය}}",
+  "event_status_ended_years": "{count, plural, other {වසර {count}කට පෙර අවසන් විය}}",
+  "event_plays": "{count, plural, other {ධාවන වාර {formatted}}}",
+  "event_status_ended_just_now": "දැන් අවසන් විය",
+  "event_info_button": "මෙම වැඩසටහන ගැන",
+  "event_info_when": "කවදාද",
+  "event_info_where": "කොතැනද",
+  "event_info_your_time": "ඔබේ වේලාවෙන්",
+  "event_info_share": "වැඩසටහන බෙදාගන්න",
+  "event_join_hint": "මෙම වැඩසටහන ඔබේ මුල් පිටුවේ තබා ගැනීමට සහ සහභාගිවන්නෙකු ලෙස ගණන් ගැනීමට එක්වන්න."
 }

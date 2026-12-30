@@ -10,6 +10,18 @@ class WebPhoneFrame extends StatelessWidget {
 
   static const Size phoneSize = Size(390, 844);
 
+  /// The browser tab's title. It names the server, so testers can tell
+  /// preview.webuddhist.com (testing server) from prod-preview.webuddhist.com
+  /// (prod server). [environment] is the `.env` file's `ENVIRONMENT`.
+  static String tabTitle(String appName, String environment) {
+    final String server = switch (environment) {
+      'production' => 'prod',
+      'staging' => 'test',
+      _ => 'dev',
+    };
+    return '$appName preview · $server server';
+  }
+
   final Widget child;
 
   @override

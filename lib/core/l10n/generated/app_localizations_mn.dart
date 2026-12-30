@@ -998,6 +998,9 @@ class AppLocalizationsMn extends AppLocalizations {
   String get connect_online => 'Онлайн';
 
   @override
+  String get connect_in_person_and_online => 'Биечлэн болон онлайн';
+
+  @override
   String get connect_ended => 'Дууссан';
 
   @override
@@ -3558,28 +3561,29 @@ class AppLocalizationsMn extends AppLocalizations {
   String get group_tab_events => 'Арга хэмжээ';
 
   @override
-  String get group_tab_learn => 'Learn';
+  String get group_tab_learn => 'Суралцах';
 
   @override
-  String get group_learn_empty_title => 'No reels yet';
+  String get group_learn_empty_title => 'Одоогоор богино бичлэг алга';
 
   @override
   String get group_learn_empty_message =>
-      'Short videos and carousels this space publishes appear here';
+      'Энэ бүлгийн нийтэлсэн богино бичлэг, зургийн цомгууд энд харагдана';
 
   @override
-  String get group_learn_load_error => 'Unable to load reels. Please try again';
+  String get group_learn_load_error =>
+      'Богино бичлэгүүдийг ачаалж чадсангүй. Дахин оролдоно уу';
 
   @override
-  String get group_learn_reel => 'Reel';
+  String get group_learn_reel => 'Богино бичлэг';
 
   @override
   String group_learn_views(String count) {
-    return '$count views';
+    return '$count үзэлт';
   }
 
   @override
-  String get learn_just_watched => 'Just watched';
+  String get learn_just_watched => 'Саяхан үзсэн';
 
   @override
   String get group_posts_empty_title => 'Одоогоор нийтлэл алга';
@@ -5148,7 +5152,7 @@ class AppLocalizationsMn extends AppLocalizations {
 
   @override
   String get reader_transliteration_stale =>
-      'This transliteration may be out of date.';
+      'Энэ галиглал хуучирсан байж магадгүй.';
 
   @override
   String reader_show_script_in(String language) {
@@ -6019,21 +6023,21 @@ class AppLocalizationsMn extends AppLocalizations {
   String get learn_caption_more => 'цааш';
 
   @override
-  String get learn_source => 'Source';
+  String get learn_source => 'Эх сурвалж';
 
   @override
   String learn_source_named(String title) {
-    return 'Source: $title';
+    return 'Эх сурвалж: $title';
   }
 
   @override
-  String get learn_description_open => 'Opens the description';
+  String get learn_description_open => 'Тайлбарыг нээнэ';
 
   @override
-  String get learn_description_close => 'Close description';
+  String get learn_description_close => 'Тайлбарыг хаах';
 
   @override
-  String get learn_description_likes => 'Likes';
+  String get learn_description_likes => 'Таалагдсан';
 
   @override
   String get learn_join => 'Нэгдэх';
@@ -6088,7 +6092,7 @@ class AppLocalizationsMn extends AppLocalizations {
 
   @override
   String get learn_comment_delete_not_yours =>
-      'You can only delete your own comments';
+      'Та зөвхөн өөрийн сэтгэгдлийг устгах боломжтой';
 
   @override
   String get learn_not_interested => 'Сонирхохгүй байна';
@@ -6132,7 +6136,8 @@ class AppLocalizationsMn extends AppLocalizations {
   String get learn_speed_2x => '2x';
 
   @override
-  String get learn_clean_view_exit => 'Show post details and buttons';
+  String get learn_clean_view_exit =>
+      'Нийтлэлийн дэлгэрэнгүй ба товчлууруудыг харуулах';
 
   @override
   String get plan_audio_seek_label => 'Тоглуулах байрлал';
@@ -6143,15 +6148,15 @@ class AppLocalizationsMn extends AppLocalizations {
   }
 
   @override
-  String get notification_routine_fallback_body => 'Check your daily routine';
+  String get notification_routine_fallback_body =>
+      'Өдөр тутмын хэвшлээ хараарай';
 
   @override
   String notification_recitation_body_more(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$title and $count others',
-      one: '$title and 1 other',
+      other: '$title болон бусад $count',
     );
     return '$_temp0';
   }
@@ -6161,9 +6166,8 @@ class AppLocalizationsMn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your mala practice and $count more',
-      one: 'Time for your mala practice and 1 more',
-      zero: 'Time for your mala practice',
+      other: 'Эрхийн дадлага болон өөр $count дадлагын цаг боллоо',
+      zero: 'Эрхийн дадлагын цаг боллоо',
     );
     return '$_temp0';
   }
@@ -6173,19 +6177,18 @@ class AppLocalizationsMn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your group accumulation and $count more',
-      one: 'Time for your group accumulation and 1 more',
-      zero: 'Time for your group accumulation',
+      other: 'Орон зайн хуримтлал болон өөр $count хуримтлалын цаг боллоо',
+      zero: 'Орон зайн хуримтлалын цаг боллоо',
     );
     return '$_temp0';
   }
 
   @override
-  String get notification_chant_practice_body => 'Time for your chant practice';
+  String get notification_chant_practice_body => 'Уншлагын цаг боллоо';
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'You\'ve set a timer for $duration, Press here to start.';
+    return 'Та $duration хугацаатай цаг хэмжигч тохируулсан. Эхлүүлэхийн тулд энд дарна уу.';
   }
 
   @override
@@ -6193,8 +6196,7 @@ class AppLocalizationsMn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count цаг',
     );
     return '$_temp0';
   }
@@ -6204,8 +6206,7 @@ class AppLocalizationsMn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count минут',
     );
     return '$_temp0';
   }
@@ -6280,6 +6281,147 @@ class AppLocalizationsMn extends AppLocalizations {
 
   @override
   String get event_room_day_empty => 'Энэ өдөр юу ч байхгүй';
+
+  @override
+  String get home_ongoing_events => 'Үргэлжилж буй арга хэмжээ';
+
+  @override
+  String get home_upcoming_events => 'Удахгүй болох арга хэмжээ';
+
+  @override
+  String get events_section_ongoing => 'Үргэлжилж байна';
+
+  @override
+  String get events_section_upcoming => 'Удахгүй';
+
+  @override
+  String event_status_day_of(int day, int total) {
+    return '$total өдрийн $day-р өдөр';
+  }
+
+  @override
+  String get event_status_ongoing => 'Үргэлжилж байна';
+
+  @override
+  String event_status_in_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count өдрийн дараа',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_tomorrow => 'Маргааш';
+
+  @override
+  String event_status_in_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count цагийн дараа эхэлнэ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_in_minutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count минутын дараа эхэлнэ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count цагийн өмнө дууссан',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_plays(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted удаа тоглуулсан',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_ended_just_now => 'Дөнгөж сая дууссан';
+
+  @override
+  String event_status_ended_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count өдрийн өмнө дууссан',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_weeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count долоо хоногийн өмнө дууссан',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_months(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count сарын өмнө дууссан',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_years(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count жилийн өмнө дууссан',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_info_button => 'Энэ арга хэмжээний тухай';
+
+  @override
+  String get event_info_when => 'Хэзээ';
+
+  @override
+  String get event_info_where => 'Хаана';
+
+  @override
+  String get event_info_your_time => 'таны цагаар';
+
+  @override
+  String get event_info_share => 'Арга хэмжээг хуваалцах';
+
+  @override
+  String get event_join_hint =>
+      'Нэгдвэл энэ арга хэмжээ таны Нүүр хэсэгт хадгалагдаж, та оролцогчоор тооцогдоно.';
+
+  @override
+  String get home_todays_practice => 'Өнөөдрийн дадлага';
+
+  @override
+  String get home_practice_start => 'Эхлэх';
 
   @override
   String get simple_practice_title => 'Practice';

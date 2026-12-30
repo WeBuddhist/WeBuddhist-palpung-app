@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  analyze-and-test:
-    name: Analyze & Test
+  checks:
+    name: Analyze & brand tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -48,11 +48,70 @@ jobs:
       - name: 🔍 Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: 🧪 Test
-        run: flutter test
-
       - name: 🎨 Brand tests
         # Each brand file reaches the build, and WeBuddhist is unchanged.
         run: |
           flutter test --dart-define-from-file=brand/webuddhist/brand.json test/core/brand/
           flutter test --dart-define-from-file=brand/template/brand.json test/core/brand/
+
+  test:
+    name: Test (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Let every part finish, so one run shows all the failing tests.
+      fail-fast: false
+      matrix:
+        # To use more or fewer jobs, change only this list.
+        part: [ 1, 2, 3, 4, 5, 6 ]
+    steps:
+      - name: 📂 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🐦 Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.41.9
+          cache: true
+
+      - name: 📝 Create placeholder .env files
+        run: |
+          for e in dev staging prod; do
+            printf 'BASE_API_URL=\nLIBRARY_API_URL=\nLIBRARY_CHANTS_TAG_ID=\nAUTH0_SCHEME=\nAUTH0_AUDIENCE=\nENVIRONMENT=%s\n' "$e" > ".env.$e"
+          done
+
+      - name: 📦 flutter pub get
+        run: flutter pub get --enforce-lockfile
+
+      - name: 🧪 Test
+        # Each job takes every Nth test file, so together they run them all.
+        # Not `--total-shards`: that splits the tests inside each file, so
+        # every job would still compile and load every file.
+        env:
+          PARTS: ${{ strategy.job-total }}
+          INDEX: ${{ strategy.job-index }}
+        run: |
+          find test -name '*_test.dart' | LC_ALL=C sort > "$RUNNER_TEMP/all.txt"
+          awk -v n="$PARTS" -v i="$INDEX" 'NR % n == i' "$RUNNER_TEMP/all.txt" > "$RUNNER_TEMP/part.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/part.txt") of $(wc -l < "$RUNNER_TEMP/all.txt") test files"
+          # With no files, `flutter test` would run them all.
+          test -s "$RUNNER_TEMP/part.txt"
+          mapfile -t files < "$RUNNER_TEMP/part.txt"
+          flutter test "${files[@]}"
+
+  # The one check to look at: green only when every job above passed.
+  analyze-and-test:
+    name: Analyze & Test
+    needs: [ checks, test ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: ✅ Every part passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          TESTS: ${{ needs.test.result }}
+        run: |
+          echo "Analyze & brand tests: $CHECKS, tests: $TESTS"
+          test "$CHECKS" = success && test "$TESTS" = success

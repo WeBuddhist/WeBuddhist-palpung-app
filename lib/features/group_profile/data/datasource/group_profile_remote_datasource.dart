@@ -516,10 +516,10 @@ class GroupProfileRemoteDatasource {
   /// events from public spaces plus every event from the user's joined
   /// spaces. "Today" is the day in the `X-Timezone` header.
   ///
-  /// The backend matches the day only, not the daily time window, so callers
-  /// filter with [GroupEvent.isLiveAt]. This is the intended design: the
-  /// backend has no live endpoint and leaves "live" to the client
-  /// (WeBuddhist-app#1264). The items are thin (no space, image, place or
+  /// The backend matches the day only, so callers filter with
+  /// [GroupEvent.isOnAirAt]: each item says whether it is on air
+  /// (`live_now`), or leaves it to the daily time window when the backend
+  /// cannot tell. The items are thin (no space, image, place or
   /// participants): read [fetchGroupEventDetail] for those.
   Future<GroupEventsPageModel> fetchLiveEvents({
     required String language,
@@ -608,11 +608,33 @@ class GroupProfileRemoteDatasource {
   Future<Map<String, dynamic>> fetchGroupEventsJson(
     String groupId, {
     required String language,
+  }) => _getGroupEvents(groupId, language: language);
+
+  /// A later page of a space's events, which lists the ones to come first and
+  /// then the ended ones, newest first.
+  Future<GroupEventsPageModel> fetchMoreGroupEvents(
+    String groupId, {
+    required String language,
+    required int skip,
+    required int limit,
+  }) async => GroupEventsPageModel.fromJson(
+    await _getGroupEvents(
+      groupId,
+      language: language,
+      page: {'skip': skip, 'limit': limit},
+    ),
+    language: language,
+  );
+
+  Future<Map<String, dynamic>> _getGroupEvents(
+    String groupId, {
+    required String language,
+    Map<String, int> page = const {},
   }) async {
     try {
       final response = await dio.get(
         ApiConfig.eventsV2Path,
-        queryParameters: {'space_id': groupId, 'language': language},
+        queryParameters: {'space_id': groupId, 'language': language, ...page},
         // Participant counts and join state change frequently; always fetch fresh.
         options: Options(extra: {'no_cache': true}),
       );

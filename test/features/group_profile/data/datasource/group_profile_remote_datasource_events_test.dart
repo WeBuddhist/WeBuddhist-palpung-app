@@ -67,6 +67,44 @@ void main() {
     });
   });
 
+  test("a space's later events are asked for by page", () async {
+    final requests = <RequestOptions>[];
+    final ds = _datasource((options) async {
+      requests.add(options);
+      return ResponseBody.fromString(
+        '{"events":[{"id":"e21"}],"total":21,"skip":20,"limit":20}',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    });
+
+    await ds.fetchGroupEventsJson('g1', language: 'bo');
+    final page = await ds.fetchMoreGroupEvents(
+      'g1',
+      language: 'bo',
+      skip: 20,
+      limit: 20,
+    );
+
+    expect(requests.map((request) => request.path).toSet(), {
+      ApiConfig.eventsV2Path,
+    });
+    expect(requests.first.queryParameters, {
+      'space_id': 'g1',
+      'language': 'bo',
+    });
+    expect(requests.last.queryParameters, {
+      'space_id': 'g1',
+      'language': 'bo',
+      'skip': 20,
+      'limit': 20,
+    });
+    expect(page.events.single.id, 'e21');
+    expect(page.toEntity().hasMore, isFalse);
+  });
+
   group('GroupProfileRemoteDatasource joinGroupEvent', () {
     test('sends the participation type when one is chosen', () async {
       Object? sent;

@@ -8,6 +8,7 @@ import 'package:flutter_pecha/features/connect/domain/entities/connect_feed_item
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_analytics.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_feed_item_view.dart';
 import 'package:flutter_pecha/features/home/presentation/home_screen_constants.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/home_event_groups_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_feed_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_poems_preview_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_feed_rows.dart';
@@ -64,13 +65,17 @@ class HomeFeedSliver extends ConsumerWidget {
             ? ref.watch(homeFeedProvider)
             : const HomeFeedState(hasMore: false, hasLoaded: true);
     // Event cards open event pages, which go with spaces.
-    final items =
+    // Those Home lists above already are not repeated here.
+    final listedEventIds =
         Brand.featureSpaces
-            ? state.items
-            : [
-              for (final item in state.items)
-                if (item.type != ConnectFeedItemType.event) item,
-            ];
+            ? ref.watch(homeListedEventIdsProvider)
+            : const <String>{};
+    final items = [
+      for (final item in state.items)
+        if (item.type != ConnectFeedItemType.event ||
+            (Brand.featureSpaces && !listedEventIds.contains(item.event?.id)))
+          item,
+    ];
     final signedIn = ref.watch(
       authProvider.select((auth) => auth.isLoggedIn && !auth.isGuest),
     );

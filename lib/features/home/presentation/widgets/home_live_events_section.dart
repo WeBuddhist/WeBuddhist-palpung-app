@@ -13,9 +13,11 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_event
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/recently_opened_events.dart';
 import 'package:flutter_pecha/features/home/presentation/home_screen_constants.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
+import 'package:flutter_pecha/features/home/presentation/widgets/home_pill_label.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_carousel.dart';
 import 'package:flutter_pecha/shared/widgets/reusable_youtube_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,13 +25,15 @@ import 'package:go_router/go_router.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
-/// "Live Events" at the top of Home: the sessions live now in the spaces the
-/// user is a member of, one card each. Nothing shows when none is live.
+/// "Live Events" on Home: the events live now, one card each, the
+/// most recently opened first. Nothing shows when none is live.
 /// The card in view plays its stream, muted until the user turns sound on;
-/// a tap opens the event, straight at the user's last view of it (text,
-/// video or audio) when they have joined it. Under each stream,
+/// a tap opens the event on its stream, or at the user's last view of it
+/// (text, video or audio) when they have joined it. Under each stream,
 /// as under a YouTube video, sit the space's avatar and the event's title
-/// ([HomeLiveEventInfo]); a tap there opens the space instead.
+/// ([HomeLiveEventInfo]); a tap there opens the space instead. At its end is
+/// one button: Join, or Continue for whoever has joined the event. Both open
+/// the event as a tap on the stream does.
 class HomeLiveEventsSection extends ConsumerStatefulWidget {
   const HomeLiveEventsSection({super.key});
 
@@ -46,6 +50,18 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
   final _controller = PageController();
   int _page = 0;
 
+  /// The event in view. The cards change places as sessions start and end or
+  /// the user joins one: the carousel stays with this one, so its stream
+  /// plays on.
+  String? _shownId;
+
+  /// Whether one of the events was joined at the last build.
+  bool? _hadJoined;
+
+  /// The events opened, as of the last build. A new list each time one is
+  /// opened, the same one again included.
+  List<String>? _recentlyOpened;
+
   /// Sound stays as the user left it from one card to the next.
   bool _muted = true;
 
@@ -55,7 +71,7 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
     super.dispose();
   }
 
-  void _open(GroupEvent event, int position) {
+  void _open(GroupEvent event, int position, {bool join = false}) {
     ref
         .read(homeAnalyticsProvider)
         .cardTapped(
@@ -63,10 +79,21 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
           targetId: event.id,
           position: position,
         );
-    enterGroupEvent(context, event.id, source: 'home_banner');
+    enterGroupEvent(
+      context,
+      event.id,
+      source: 'home_banner',
+      join: join,
+      live: true,
+    );
   }
 
   void _openSpace(GroupEvent event) {
+    // Its detail could not be read, so its space is not known.
+    if (event.groupId.isEmpty) {
+      enterGroupEvent(context, event.id, source: 'home_banner', live: true);
+      return;
+    }
     context.push(
       AppRoutes.groupProfilePath(
         event.groupId,
@@ -75,12 +102,47 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
     );
   }
 
+  /// The page of the event in view, now that [events] may have changed
+  /// places; the page view follows after the frame.
+  int _pageFor(List<GroupEvent> events) {
+    final shownId = _shownId;
+    var page = 0;
+    if (shownId != null) {
+      page = events.indexWhere((event) => event.id == shownId);
+      // It is over: the one that took its place.
+      if (page < 0) page = _page.clamp(0, events.length - 1);
+    }
+    _shownId = events[page].id;
+    if (page != _page) {
+      _page = page;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _controller.hasClients) _controller.jumpToPage(_page);
+      });
+    }
+    return page;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Looked at again every minute: a session that ends goes at once.
     final events = ref.watch(homeLiveNowProvider);
-    if (events.isEmpty) return const SizedBox.shrink();
-    final page = _page.clamp(0, events.length - 1);
+    final hasJoined = ref.watch(homeJoinedLiveNowProvider);
+    final recentlyOpened = ref.watch(recentlyOpenedEventsProvider);
+    // The section leads Home now that the user has joined a live event, or
+    // an event was opened: it is first, so start from the first card.
+    if (hasJoined && _hadJoined == false ||
+        !identical(recentlyOpened, _recentlyOpened) &&
+            events.any((event) => event.id == recentlyOpened.firstOrNull)) {
+      _shownId = null;
+    }
+    _hadJoined = hasJoined;
+    _recentlyOpened = recentlyOpened;
+    if (events.isEmpty) {
+      _page = 0;
+      _shownId = null;
+      return const SizedBox.shrink();
+    }
+    final page = _pageFor(events);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: HomeScreenConstants.cardSpacing),
@@ -126,23 +188,39 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
                   child: PageView.builder(
                     controller: _controller,
                     itemCount: events.length,
-                    onPageChanged: (page) => setState(() => _page = page),
+                    onPageChanged:
+                        (page) => setState(() {
+                          _page = page;
+                          _shownId = events[page].id;
+                        }),
+                    findChildIndexCallback: (key) {
+                      final index = events.indexWhere(
+                        (event) => ValueKey(event.id) == key,
+                      );
+                      return index < 0 ? null : index;
+                    },
                     itemBuilder:
                         (context, index) => Padding(
+                          // A card stays with its event: when a session
+                          // ends and the others move up, none keeps
+                          // another's player.
+                          key: ValueKey(events[index].id),
                           padding: const EdgeInsets.symmetric(
                             horizontal: HomeLiveEventsSection._sidePadding,
                           ),
                           child: HomeLiveEventCard(
-                            // A card stays with its event: when a session
-                            // ends and the others move up, none keeps
-                            // another's player.
-                            key: ValueKey(events[index].id),
                             event: events[index],
                             playing: index == page,
                             muted: _muted,
                             onMutedChanged:
                                 (muted) => setState(() => _muted = muted),
                             onTap: () => _open(events[index], index),
+                            onAction:
+                                () => _open(
+                                  events[index],
+                                  index,
+                                  join: !events[index].isJoined,
+                                ),
                             onSpaceTap: () => _openSpace(events[index]),
                           ),
                         ),
@@ -171,6 +249,7 @@ class HomeLiveEventCard extends StatefulWidget {
     super.key,
     required this.event,
     this.onTap,
+    this.onAction,
     this.onSpaceTap,
     this.playing = false,
     this.muted = true,
@@ -179,6 +258,9 @@ class HomeLiveEventCard extends StatefulWidget {
 
   final GroupEvent event;
   final VoidCallback? onTap;
+
+  /// Join or Continue, under the stream.
+  final VoidCallback? onAction;
 
   /// Opens the event's space, from the avatar and title under the stream.
   final VoidCallback? onSpaceTap;
@@ -192,7 +274,8 @@ class HomeLiveEventCard extends StatefulWidget {
   State<HomeLiveEventCard> createState() => _HomeLiveEventCardState();
 }
 
-class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
+class _HomeLiveEventCardState extends State<HomeLiveEventCard>
+    with AutomaticKeepAliveClientMixin {
   static const _radius = 12.0;
   static const _playSize = 52.0;
 
@@ -210,6 +293,11 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
   String? get _videoId => GroupEventLiveUtils.videoIdOf(widget.event);
 
   bool get _plays => widget.playing && _videoId != null;
+
+  /// The player outlives the moment its card has changed places and the
+  /// carousel has not followed yet.
+  @override
+  bool get wantKeepAlive => _plays;
 
   @override
   void initState() {
@@ -229,6 +317,7 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
   @override
   void didUpdateWidget(HomeLiveEventCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    updateKeepAlive();
     if (!_plays) {
       // Its player is gone with it; a later turn starts from the picture.
       _player = null;
@@ -275,6 +364,11 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
     widget.onTap?.call();
   }
 
+  void _act() {
+    if (_player?.value.isReady ?? false) _player!.pause();
+    widget.onAction?.call();
+  }
+
   /// The space page does not play the stream, but the card is covered all
   /// the same.
   void _openSpace() {
@@ -300,6 +394,7 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final videoId = _videoId;
     final plays = _plays;
@@ -393,6 +488,7 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
         HomeLiveEventInfo(
           event: widget.event,
           onTap: widget.onSpaceTap == null ? null : _openSpace,
+          onAction: widget.onAction == null ? null : _act,
         ),
       ],
     );
@@ -421,12 +517,20 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard> {
 
 /// The line under a live stream, as under a YouTube video: the space's
 /// avatar and the event's title, at most two lines. A tap calls [onTap],
-/// which opens the event's space.
+/// which opens the event's space. The button at the end calls [onAction]: it
+/// says Join, or Continue once the user has joined the event. All of the
+/// line's end is the button's: a tap just off it must not open the space.
 class HomeLiveEventInfo extends StatelessWidget {
-  const HomeLiveEventInfo({super.key, required this.event, this.onTap});
+  const HomeLiveEventInfo({
+    super.key,
+    required this.event,
+    this.onTap,
+    this.onAction,
+  });
 
   final GroupEvent event;
   final VoidCallback? onTap;
+  final VoidCallback? onAction;
 
   // A caption tucked under the stream, smaller than the section's own
   // "Live Events" heading (18), so it reads as part of the card.
@@ -436,6 +540,9 @@ class HomeLiveEventInfo extends StatelessWidget {
   static const _maxLines = 2;
   static const _titleSize = 14.0;
 
+  /// Room for a finger on the button, with [_top] above it.
+  static const _minHeight = kMinInteractiveDimension - _top;
+
   /// How tall the tallest of [events]' lines is at [width], the card's
   /// width, with the user's text size.
   static double heightFor(
@@ -443,11 +550,18 @@ class HomeLiveEventInfo extends StatelessWidget {
     Iterable<GroupEvent> events, {
     required double width,
   }) {
-    final textWidth = math.max(0.0, width - _avatarSize - _avatarGap);
     final style = _titleStyle(context);
     final strut = context.tibetanStrutStyle(_titleSize, compact: true);
-    var tallest = _avatarSize;
+    var tallest = _minHeight;
     for (final event in events) {
+      final button = HomePillLabel.sizeOf(
+        context,
+        _actionLabel(context, event),
+      );
+      final textWidth = math.max(
+        0.0,
+        width - _avatarSize - 2 * _avatarGap - button.width,
+      );
       final painter = TextPainter(
         text: TextSpan(text: event.title, style: style),
         strutStyle: strut,
@@ -457,11 +571,14 @@ class HomeLiveEventInfo extends StatelessWidget {
         textScaler: MediaQuery.textScalerOf(context),
         locale: Localizations.maybeLocaleOf(context),
       )..layout(maxWidth: textWidth);
-      tallest = math.max(tallest, painter.height);
+      tallest = math.max(tallest, math.max(painter.height, button.height));
       painter.dispose();
     }
     return _top + tallest;
   }
+
+  static String _actionLabel(BuildContext context, GroupEvent event) =>
+      event.isJoined ? context.l10n.group_event_continue : context.l10n.join;
 
   static TextStyle _titleStyle(BuildContext context) =>
       DefaultTextStyle.of(context).style.merge(
@@ -475,40 +592,89 @@ class HomeLiveEventInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.only(top: _top),
-          child: Row(
-            children: [
-              NetworkCircleAvatar(
-                imageUrl: event.groupAvatarUrl,
-                radius: _avatarSize / 2,
-                backgroundColor:
-                    isDark ? AppColors.surfaceVariantDark : AppColors.grey100,
-                child: Icon(
-                  AppAssets.usersThree,
-                  size: 14,
-                  color: isDark ? AppColors.grey500 : AppColors.grey600,
-                ),
-              ),
-              const SizedBox(width: _avatarGap),
-              Expanded(
-                child: Text(
-                  event.title,
-                  maxLines: _maxLines,
-                  overflow: TextOverflow.ellipsis,
-                  strutStyle: context.tibetanStrutStyle(
-                    _titleSize,
-                    compact: true,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _top + _minHeight),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: _top),
+                    child: Row(
+                      children: [
+                        NetworkCircleAvatar(
+                          imageUrl: event.groupAvatarUrl,
+                          radius: _avatarSize / 2,
+                          backgroundColor:
+                              isDark
+                                  ? AppColors.surfaceVariantDark
+                                  : AppColors.grey100,
+                          child: Icon(
+                            AppAssets.usersThree,
+                            size: 14,
+                            color:
+                                isDark ? AppColors.grey500 : AppColors.grey600,
+                          ),
+                        ),
+                        const SizedBox(width: _avatarGap),
+                        Expanded(
+                          child: Text(
+                            event.title,
+                            maxLines: _maxLines,
+                            overflow: TextOverflow.ellipsis,
+                            strutStyle: context.tibetanStrutStyle(
+                              _titleSize,
+                              compact: true,
+                            ),
+                            style: _titleStyle(context),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  style: _titleStyle(context),
                 ),
               ),
-            ],
-          ),
+            ),
+            Semantics(
+              container: true,
+              button: true,
+              label: '${_actionLabel(context, event)}, ${event.title}',
+              excludeSemantics: true,
+              onTap: onAction,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onAction,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: _avatarGap, top: _top),
+                  child: Center(
+                    widthFactor: 1,
+                    // On top of the pill, so that its press and keyboard
+                    // focus show.
+                    child: Stack(
+                      children: [
+                        HomePillLabel(_actionLabel(context, event)),
+                        Positioned.fill(
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              onTap: onAction,
+                              customBorder: const StadiumBorder(),
+                              focusColor: Colors.white24,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,14 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_source.dart';
 import 'package:flutter_pecha/core/utils/local_storage_service.dart';
+import 'package:flutter_pecha/features/group_profile/domain/entities/group_practice.dart';
 import 'package:flutter_pecha/features/group_profile/domain/repositories/group_profile_repository.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_subtasks_model.dart';
 import 'package:flutter_pecha/features/plans/data/models/plan_tasks_model.dart';
+import 'package:flutter_pecha/features/plans/data/models/user/user_subtasks_dto.dart';
+import 'package:flutter_pecha/features/plans/data/models/user/user_tasks_dto.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/event_room_day_text.dart';
+import 'package:flutter_pecha/features/plans/presentation/widgets/plan_navigation/plan_embedded_host.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../helpers/fake_screen_cache_store.dart';
 import '../../../reader/fakes/fake_local_storage.dart';
 
 PlanTasksModel _chantTask(String id, String textId, {String title = 'Chant'}) =>
@@ -49,6 +57,89 @@ PlanTasksModel _collectionTask(String id) => PlanTasksModel(
 class _BrokenGroupRepository implements GroupProfileRepositoryInterface {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError('broken');
+}
+
+/// Collections that load once [answer] is given.
+class _SlowGroupRepository extends Fake
+    implements GroupProfileRepositoryInterface {
+  final answer = Completer<void>();
+
+  @override
+  ScreenCacheSource<GroupRecitationCollection> recitationCollectionDetailSource({
+    required String collectionId,
+  }) => ScreenCacheSource(
+    store: FakeScreenCacheStore(),
+    key: collectionId,
+    fetchJson: () async {
+      await answer.future;
+      return {'id': collectionId};
+    },
+    fromJson:
+        (_) => const GroupRecitationCollection(
+          id: 'set-1',
+          groupId: 'g1',
+          name: 'Set',
+          items: [],
+        ),
+    failureMessage: 'failed',
+  );
+}
+
+/// A plan of the person's own, which counts while they are in the event.
+class _OwnDay extends ConsumerStatefulWidget {
+  const _OwnDay({required this.open, required this.joined});
+
+  final PlanEmbeddedController open;
+  final bool joined;
+
+  @override
+  ConsumerState<_OwnDay> createState() => _OwnDayState();
+}
+
+class _OwnDayState extends ConsumerState<_OwnDay> with EventRoomDayText {
+  static UserTasksDto _task(String id, String type, String reference) =>
+      UserTasksDto(
+        id: id,
+        title: id,
+        estimatedTime: null,
+        displayOrder: 1,
+        isCompleted: false,
+        subTasks: [
+          UserSubtasksDto(
+            id: '$id-s',
+            isCompleted: false,
+            contentType: type,
+            content: '',
+            sourceTextId: type == 'SOURCE_REFERENCE' ? reference : null,
+            referenceId: type == 'SOURCE_REFERENCE' ? null : reference,
+          ),
+        ],
+      );
+
+  @override
+  void didUpdateWidget(_OwnDay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.joined != widget.joined) {
+      changeOpenTask(widget.open, counts: widget.joined);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    takeOverOpenTask(
+      widget.open,
+      EventRoomDayTasks.ofUser(
+        [
+          _task('t', 'SOURCE_REFERENCE', 'tara'),
+          _task('c', 'GROUP_COLLECTION', 'set-1'),
+        ],
+        audioUrl: null,
+        withCompletion: widget.joined,
+      ),
+      dayNumber: 1,
+    );
+    return const SizedBox();
+  }
 }
 
 class _Page extends ConsumerStatefulWidget {
@@ -150,4 +241,50 @@ void main() {
     expect(page.roomTextLoading, isFalse);
     expect(page.roomText, isNull);
   });
+
+  for (final leaves in [false, true]) {
+    testWidgets('an open task '
+        '${leaves ? 'left meanwhile counts nothing' : 'counts'} once what '
+        'its page waited for has loaded', (tester) async {
+      final repository = _SlowGroupRepository();
+      final open = PlanEmbeddedController();
+      addTearDown(open.dispose);
+      final item = PlanTextItem.sourceReference(
+        textId: 'tara',
+        title: 't',
+        taskId: 't',
+      );
+      unawaited(
+        open.open<void>(
+          item,
+          NavigationContext(
+            source: NavigationSource.plan,
+            planId: 'p1',
+            dayNumber: 1,
+            planTextItems: [item],
+            currentTextIndex: 0,
+          ),
+        ),
+      );
+      Future<void> pump({required bool joined}) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              groupProfileRepositoryProvider.overrideWithValue(repository),
+            ],
+            child: _OwnDay(open: open, joined: joined),
+          ),
+        );
+        await tester.pump();
+      }
+
+      await pump(joined: true);
+      expect(open.item!.subtaskIds, isEmpty);
+      if (leaves) await pump(joined: false);
+      repository.answer.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(open.item!.subtaskIds, leaves ? isEmpty : ['t-s']);
+    });
+  }
 }

@@ -4,13 +4,15 @@ A Flutter app (package `flutter_pecha`) for learning, practising and sharing
 Buddhist teachings: a text reader, practice plans, chants, mala and timer
 tools, a Tibetan calendar, and community groups with chat and events.
 
-Targets: Android and iOS (shipped), macOS (runs locally). Bundle / application
-IDs: `org.pecha.app` (prod), `org.pecha.app.staging`, `org.pecha.app.dev`.
+Targets: Android and iOS (shipped), web (two public preview sites), macOS
+(runs locally). Bundle / application IDs: `org.pecha.app` (prod),
+`org.pecha.app.staging`, `org.pecha.app.dev`.
 
 ## 🛠 Features
 
-Bottom navigation: **Home · Practice · Connect · Me**. Each module lives in
-`lib/features/<name>/` and most have a `doc/README.md`
+Bottom navigation: **Home · Practice · Connect · Me**, plus **Learn** after
+Home when `LEARN_TAB_ENABLED=true` (off in every CI build for now). Each module
+lives in `lib/features/<name>/` and most have a `doc/README.md`
 (index: [`lib/features/doc/README.md`](lib/features/doc/README.md)).
 
 | Area | Feature modules |
@@ -18,15 +20,16 @@ Bottom navigation: **Home · Practice · Connect · Me**. Each module lives in
 | Home & shell | `home` (dashboard, verse of the day, streak, main navigation shell), `calendar` (Tibetan lunar calendar, moon phases) |
 | Reading | `reader` (segmented reader, dual-version layout, search, commentary), `texts` (reader-facing text contracts), `library` (WeBuddhist Library API client: texts, TOC, editions, alignments, chant list), `recitation` (catalogue + "My Recitations"), `poems` (story-style poems viewer) |
 | Practice | `practice` (Practice tab, daily routine), `plans` (enrol + track practice plans), `mala` (prayer-bead counter, personal + group accumulation), `timer` (meditation timers, lock-screen Live Activity) |
-| Community | `connect` (Connect tab: feed, events, group discovery), `group_profile` (group pages, events, members, collective accumulators, recitation collections), `group_chat` (group + direct chat over WebSocket, reactions, prayer intentions, moderation) |
-| Account & settings | `auth` (Auth0 login, guest mode, profile), `onboarding`, `more` (Me tab + settings), `feedback` (help / contact form, forwarded by the backend) |
+| Community | `connect` (Connect tab: feed, events, group discovery), `group_profile` (group pages, events, members, collective accumulators, recitation collections), `group_chat` (group + direct chat over WebSocket, reactions, prayer intentions, moderation), `space_create` (create and edit a space), `space_practices` (a space's practices, for its admins), `learn` (short videos and image carousels from spaces) |
+| Account & settings | `auth` (sign-in, guest accounts, profile), `onboarding`, `more` (Me tab + settings), `feedback` (help / contact form, forwarded by the backend) |
 | Notifications | `notifications` (local scheduled reminders), `push_notifications` (Firebase Cloud Messaging) |
-| Placeholders | `explore`, `learn` (not in navigation) |
+| Placeholder | `explore` (not in navigation) |
 
-Cross-cutting: light/dark themes, six UI languages (`en`, `bo`, `zh`, `hi`,
-`mn`, `ne`) with over-the-air text via Tolgee, PostHog + Microsoft Clarity
-analytics, Firebase Crashlytics, Airbridge attribution and deep links, and a
-forced-update prompt (`upgrader`).
+Cross-cutting: light/dark themes, 13 UI languages (`en`, `bo`, `zh`,
+`zh-Hans`, `hi`, `mr`, `mn`, `ne`, `th`, `my`, `vi`, `si`, `it`) with
+over-the-air text via Tolgee, PostHog + Microsoft Clarity analytics, Firebase
+Crashlytics, Airbridge attribution and deep links, and a forced-update prompt
+(`upgrader`).
 
 ## 📦 Getting Started
 
@@ -44,7 +47,7 @@ forced-update prompt (`upgrader`).
 
 ### 1. Clone the repository
 ```sh
-git clone https://github.com/Webuddhist-tech/WeBuddhist-app.git
+git clone https://github.com/WeBuddhist/WeBuddhist-app.git
 cd WeBuddhist-app
 ```
 
@@ -60,26 +63,28 @@ same flag. Building with it off re-adds every Firebase pod and rewrites
 `Podfile.lock`, so do not commit a lock produced that way.
 
 ### 3. Environment setup
-Each flavor entrypoint loads its own dotenv file (`lib/main_<flavor>.dart` →
-`.env.<flavor>`). All three files are declared as assets in `pubspec.yaml`,
-so **all three must exist** before any build, even if you only run one flavor:
+Each entry file loads its own dotenv file (`lib/main_<server>.dart` →
+`.env.<server>`). All three files are declared as assets in `pubspec.yaml`,
+so **all three must exist** before any build, even if you only use one server:
 ```sh
 cp .env.example .env.dev
 cp .env.example .env.staging
 cp .env.example .env.prod
 ```
-Edit each file with the values for that environment. Keys read by the app
-(see `lib/env.dart` and `lib/features/auth/application/config_service.dart`):
+Edit each file with the values for that server. Keys read by the app
+(see `lib/env.dart`):
 
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `BASE_API_URL` | yes | WeBuddhist backend base URL |
 | `ENVIRONMENT` | yes | `development` / `staging` / `production` |
 | `LIBRARY_API_URL` | no | Library (texts) API; defaults to `https://library.webuddhist.com` |
+| `LIBRARY_API_KEY` | yes for texts | Sent to the Library API as `X-API-Key` |
 | `LIBRARY_CHANTS_TAG_ID` | yes for chants | Library tag that marks chants |
-| `AUTH0_SCHEME` | yes | Auth0 callback scheme (`org.pecha.app`, `.dev`, `.staging`) |
-| `AUTH0_DOMAIN` / `AUTH0_CLIENT_ID` / `AUTH0_AUDIENCE` | no | Fallbacks; normally fetched from the backend `/props` endpoint |
 | `LOCATIONIQ_TOKEN` | no | Event venue search; empty hides the search box |
+| `STT_API_URL` | no | Speech-to-text host for voice prayer requests; empty hides the mic |
+| `LEARN_TAB_ENABLED` | no | `true` shows the Learn tab |
+| `REELS_API_BASE_URL` | no | Another server for the Learn tab, such as the local mock in `tool/reels_mock` |
 
 > The `.env.*` files are bundled into the app as assets and can be extracted
 > from any build. Put **only client-safe values** in them — never server
@@ -127,12 +132,13 @@ name, and the four bottom tabs as `tab-home` / `tab-practice` / `tab-connect` /
 
 ### 4. Run the app
 
-Always pass both the flavor and its entrypoint:
+There is one app, `org.pecha.app`, so the flavor is always `prod`. The entry
+file picks the server:
 
 ```sh
-flutter run --flavor dev     -t lib/main_dev.dart
-flutter run --flavor staging -t lib/main_staging.dart
-flutter run --flavor prod    -t lib/main_prod.dart
+flutter run --flavor prod -t lib/main_dev.dart      # dev server
+flutter run --flavor prod -t lib/main_staging.dart  # testing server
+flutter run --flavor prod -t lib/main_prod.dart     # prod server
 
 # macOS
 flutter run -d macos --flavor dev -t lib/main_dev.dart
@@ -145,20 +151,21 @@ flutter build appbundle --flavor prod -t lib/main_prod.dart
 flutter build ipa       --flavor prod -t lib/main_prod.dart
 ```
 
-### Checks (same as CI)
+### Checks
 ```sh
 dart run tool/generate_tolgee_bridge.dart --check
 dart run tool/tolgee_sync.dart doctor
-flutter analyze
+flutter analyze --no-fatal-infos --no-fatal-warnings
 flutter test
 ```
+CI also runs the brand tests; [AGENTS.md](AGENTS.md) has the full list.
 
 ### Integration tests (iOS Simulator, before a release)
 ```sh
-ci/scripts/e2e.sh             # smoke test + button crawler, on the test server
+ci/scripts/e2e.sh             # all the integration tests, on the test server
 ci/scripts/e2e.sh --env dev   # the same, on the dev server (never production)
 ```
-Not part of CI: a crawl takes 10–20 minutes. Details in [TESTING.md](TESTING.md).
+Not part of CI: the guest crawl alone takes 10–20 minutes. Details in [TESTING.md](TESTING.md).
 
 ### 5. Adding localizations
 
@@ -169,8 +176,8 @@ The app uses Flutter's built-in internationalization (l10n) with ARB files for t
 
 **To add a new translation string:**
 
-1. Add the key to the ARB files (`app_en.arb` is the template; the others are
-   `app_bo.arb`, `app_zh.arb`, `app_hi.arb`, `app_mn.arb`, `app_ne.arb`):
+1. Add the key to the ARB files (`app_en.arb` is the template; there is one
+   `app_<language>.arb` for each other language):
 
 ```json
 // app_en.arb
@@ -265,10 +272,10 @@ To fix a bad translation, correct it in Tolgee and publish — see
 
 ### Tolgee project requirements
 
-- App UI locales use bare codes (`en`, `bo`, `zh`, `hi`, `mn`, `ne`). Tolgee
-  Content Delivery language tags (and CDN filenames) must be `en`, `bo-IN`,
-  `zh-Hant-TW`, `hi`, `mn`, `ne` — the app maps `bo`/`zh` to those CDN tags
-  via `TolgeeLocaleMap`. Publishing `bo.json` or `zh.json` will 404.
+- Most languages use the same code in the app and in Tolgee. Four differ:
+  `bo` is `bo-IN`, `zh` is `zh-Hant-TW`, `zh_Hans` is `zh-Hans-CN` and `vi` is
+  `vi-VN`. `TolgeeLocaleMap` maps them, and the CDN files must have the Tolgee
+  names: the app never asks for `bo.json` or `zh.json`.
 - Enable ICU placeholder support so plural strings are served as ICU source.
 - Content Delivery must export **flat** JSON (nesting and arrays disabled),
   one file per language at `<TolgeeCdn.baseUrl>/<tag>.json`. The SDK's CDN parser
@@ -307,13 +314,14 @@ with Riverpod for state and dependency injection.
 ```
 lib/
 ├── main.dart                 # Shared bootstrap (Firebase, analytics, ProviderScope, router)
-├── main_dev.dart             # Flavor entrypoints: load .env.<flavor>, then call main.dart
+├── main_dev.dart             # Entry files: load .env.<server>, then call main.dart
 ├── main_staging.dart
 ├── main_prod.dart
 ├── env.dart                  # Typed access to dotenv keys
 ├── firebase_options.dart
 ├── core/                     # Shared infrastructure
 │   ├── analytics/            # PostHog/Clarity service + event catalogue
+│   ├── brand/                # The app's name, look, languages and feature switches
 │   ├── cache/                # Hive-backed cache
 │   ├── config/               # API config, feature flags, locale, router (go_router)
 │   ├── deep_linking/         # Deep-link / Airbridge routing
@@ -321,6 +329,8 @@ lib/
 │   ├── error/                # Failures / exceptions
 │   ├── l10n/                 # ARB files, generated localizations, Tolgee bridge
 │   ├── network/              # DioClient + interceptors, connectivity
+│   ├── platform/             # Platform checks
+│   ├── realtime/             # Live updates
 │   ├── services/             # Audio, sharing, upgrade, background images
 │   ├── storage/              # Preferences / secure storage
 │   ├── theme/                # Themes and fonts (see theme/FONT_SYSTEM_GUIDE.md)
@@ -334,8 +344,10 @@ lib/
 └── shared/                   # Cross-feature data/domain/presentation helpers and widgets
 
 packages/youtube_player_flutter/   # Vendored 9.1.3 with a playInBackground flag
-tool/                               # Tolgee bridge generator + sync CLI, Tibetan font patcher
-ci/scripts/                         # Version bump + .env generation used by GitHub Actions
+brand/                              # One folder per app: brand.json, icon, images
+functions/                          # Cloudflare function: library proxy for the web app
+tool/                               # Tolgee bridge generator + sync CLI, brand tool, Tibetan font patcher, reels mock
+ci/                                 # Version bump, .env generation, integration test runner, fastlane
 ```
 
 ### Networking
@@ -354,17 +366,19 @@ ci/scripts/                         # Version bump + .env generation used by Git
 - **ErrorInterceptor** maps `DioException`s to typed exceptions;
   **LoggingInterceptor** logs the final result.
 
-The public Library API uses a separate, unauthenticated Dio
-(`libraryDioProvider` in `lib/core/di/core_providers.dart`) that shares the
-cache, error and logging interceptors.
+The Library API uses a separate Dio (`libraryDioProvider` in
+`lib/core/di/core_providers.dart`). It sends `LIBRARY_API_KEY` but no user
+token, and shares the cache, error and logging interceptors.
 
 ### Authentication
 
-Auth0 Universal Login via `auth0_flutter` (Google, Apple, SMS), with guest
-mode. The Auth0 domain/client ID come from the backend `/props` endpoint;
-the callback scheme comes from `AUTH0_SCHEME`. The Auth0 credentials manager
-is the single refresh path. The router (`lib/core/config/router/app_router.dart`)
-re-runs `RouteGuard.redirect` whenever auth state changes.
+People sign in with Google, Apple or phone through Firebase Authentication, or
+with an email and password on the backend. Either way the session is the
+backend's own access and refresh tokens, and `AuthService` is the single
+refresh path. A first launch makes a guest account without asking and opens
+onboarding. `auth0_flutter` is only there to remove the session older builds
+left. The router (`lib/core/config/router/app_router.dart`) re-runs
+`RouteGuard.redirect` whenever auth state changes.
 
 Details: [`lib/features/auth/doc/README.md`](lib/features/auth/doc/README.md)
 and [`lib/core/config/router/README.md`](lib/core/config/router/README.md).
@@ -373,8 +387,9 @@ and [`lib/core/config/router/README.md`](lib/core/config/router/README.md).
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `ci.yml` | PR into `develop` / `main` | Tolgee bridge check, ARB doctor, `flutter analyze`, `flutter test` |
-| `release-prod.yml` | push to `main` | Bumps the version (committed to `main`), builds `org.pecha.app` against the **testing** server, uploads to TestFlight + Play internal |
+| `ci.yml` | PR into `develop` / `main` | Tolgee bridge check, ARB doctor, `flutter analyze`, brand tests, and `flutter test` split over six jobs |
+| `web-preview.yml` | PR into `develop` / `main`; called by `release-prod.yml` | On a PR, checks that the web app builds. On a release run, puts it on preview.webuddhist.com (**testing** server) and prod-preview.webuddhist.com (**prod** server) |
+| `release-prod.yml` | push to `main` | Bumps the version (committed to `main`), builds `org.pecha.app` against the **testing** server, uploads to TestFlight + Play internal, and updates the two web preview sites |
 | `release-prod.yml` | push a `vX.Y.Z` tag | Builds against the **prod** server, submits for App Store review (auto-release), Play production at 100%, GitHub Release. See [CONTRIBUTING.md](CONTRIBUTING.md) |
 | `build-android.yml` / `build-ios.yml` | called by `release-prod.yml` | Signed `org.pecha.app` build for one server; `.env.<server>` written by `ci/scripts/create_env_files.sh` (URLs in the script, keys from secrets) |
 | `tolgee-sync.yml` | weekly / manual | Syncs ARB ↔ Tolgee and opens a PR |
@@ -389,6 +404,8 @@ not the active pipeline.
 - [docs/README.md](docs/README.md) — documentation hub (architecture, implementation notes, Tolgee)
 - [docs/SUMMARY.md](docs/SUMMARY.md) — index of every doc in the repo
 - [TESTING.md](TESTING.md) — unit, widget and integration tests (the button crawler)
+- [AGENTS.md](AGENTS.md) — rules for AI coding tools
+- [brand/README.md](brand/README.md) — brands, for community apps built from this code
 - [lib/features/doc/README.md](lib/features/doc/README.md) — feature doc index
 
 ## 🤝 Contributing

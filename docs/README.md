@@ -8,8 +8,11 @@ status.
 
 | Location | What it holds |
 | --- | --- |
-| [`/README.md`](../README.md) | Setup, flavors, env keys, project structure, CI overview |
-| [`/CONTRIBUTING.md`](../CONTRIBUTING.md) | Automatic versioning rules |
+| [`/README.md`](../README.md) | Setup, servers, env keys, project structure, CI overview |
+| [`/CONTRIBUTING.md`](../CONTRIBUTING.md) | Automatic versioning rules, how a change reaches users |
+| [`/TESTING.md`](../TESTING.md) | Integration tests: how to run them, what they cover |
+| [`/AGENTS.md`](../AGENTS.md) | Rules for AI coding tools |
+| [`/brand/README.md`](../brand/README.md) | Brands: each app's name, look, languages and feature switches |
 | [`lib/features/<feature>/doc/README.md`](../lib/features/doc/README.md) | **Primary per-feature docs** — read the relevant one before changing a feature |
 | `docs/architecture/` | Cross-cutting design notes |
 | `docs/implementation/` | Notes on specific integrations and features |
@@ -26,8 +29,6 @@ status.
   deep-link SDK and how its native secrets are injected.
 - **[Force update modal](./implementation/FORCE_UPDATE_MODAL.md)** — the
   blocking `upgrader` dialog.
-- **[Guest mode persistence](./architecture/GUEST_MODE_PERSISTENCE.md)** —
-  guest sessions across launches (`AuthNotifier` / `RouteGuard`).
 - **[Error message mapper](./implementation/ERROR_MESSAGE_MAPPER_IMPLEMENTATION.md)** —
   `lib/core/error/error_message_mapper.dart`.
 - **[Task completion tracking](./implementation/TASK_COMPLETION_TRACKING.md)** —
@@ -47,6 +48,9 @@ them may no longer exist; check the code or the feature doc first.
   with Firebase and sends the backend's own **access token** through Dio
   interceptors; `AuthService` is the single refresh path (`getValidAccessToken()` /
   `forceRefreshAccessToken()`).
+- [Guest mode persistence](./architecture/GUEST_MODE_PERSISTENCE.md) —
+  describes guests before they had a backend account. A first launch now makes
+  a guest account and opens onboarding, with no login page.
 - [Plan search and pagination](./implementation/PLAN_SEARCH_PAGINATION.md) —
   partly historical; plan search now lives in `lib/features/practice`.
 - Everything in [`changelog/`](./changelog/)

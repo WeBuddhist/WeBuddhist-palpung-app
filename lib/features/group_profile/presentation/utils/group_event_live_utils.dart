@@ -55,8 +55,16 @@ abstract final class GroupEventLiveUtils {
 
   static String _baseOf(String code) => code.split('-').first;
 
-  /// The language's name in its own script, else the code: the same in the
-  /// pill and the menu, so Hindi reads हिन्दी in both.
+  /// What the pill on the bar shows: the language's code, short ("ZH") unless
+  /// another of [available] would read the same.
+  static String pillLabel(String code, List<String> available) {
+    final base = _baseOf(code);
+    final others = available.where((other) => _baseOf(other) == base);
+    return (others.length > 1 ? code : base).toUpperCase();
+  }
+
+  /// The language's name in its own script, else the code: Hindi reads हिन्दी
+  /// in the menu.
   static String menuLabel(String code) =>
       getNativeLanguageName(code) ?? code.toUpperCase();
 
@@ -65,6 +73,11 @@ abstract final class GroupEventLiveUtils {
   /// Whole-word match, so labels like "Delivered" do not count as live.
   static bool isLiveLabel(String? label) =>
       label != null && _liveWord.hasMatch(label);
+
+  /// Whether [link] is streaming: what the server says, else its label. A
+  /// label is the video's title, and most titles do not say "live".
+  static bool isLiveLink(GroupEventLink link) =>
+      link.liveNow ?? isLiveLabel(link.label);
 
   /// How long past its start an event is still treated as on when it has no
   /// end of its own. One occurrence of a recurring event is bounded the same
@@ -105,50 +118,15 @@ abstract final class GroupEventLiveUtils {
     return playable.reduce((a, b) => b.displayOrder >= a.displayOrder ? b : a);
   }
 
-  /// Languages whose stream is live at [now], from [event] as fetched in
-  /// every language: those whose newest link is labelled live. None once
-  /// the event is over, when the labels may still say live.
-  static Set<String> liveLanguages(GroupEvent event, DateTime now) {
-    if (hasEnded(event, now)) return const {};
-    return _liveLabeledLanguages(event);
-  }
-
-  /// The language menu's live dots: [liveLanguages], and those of
-  /// [seenLive] (streams that played live on this visit, which can run past
-  /// the event's end) whose newest link still says live. A language whose
-  /// newest link is a recording gets none, even while it plays. Without the
-  /// [event] yet, [seenLive] as they are.
-  static Set<String> menuLiveLanguages(
-    GroupEvent? event,
-    DateTime now,
-    Iterable<String> seenLive,
-  ) {
-    if (event == null) return seenLive.toSet();
-    final labeled = _liveLabeledLanguages(event);
-    return {
-      for (final code in seenLive)
-        if (labeled.contains(code.trim().toLowerCase())) code,
-      ...liveLanguages(event, now),
-    };
-  }
-
-  /// Languages whose newest playable link is labelled live, the event's
-  /// dates aside.
-  static Set<String> _liveLabeledLanguages(GroupEvent event) {
-    final newest = <String, GroupEventLink>{};
-    for (final link in event.youtube) {
-      final code = link.language?.trim().toLowerCase() ?? '';
-      if (code.isEmpty || _videoIdOfLink(link) == null) continue;
-      final current = newest[code];
-      if (current == null || link.displayOrder >= current.displayOrder) {
-        newest[code] = link;
-      }
-    }
-    return {
-      for (final MapEntry(key: code, value: link) in newest.entries)
-        if (isLiveLabel(link.label)) code,
-    };
-  }
+  /// How often [videoId] was played, or null when the event does not say:
+  /// it is not one of its videos, or YouTube gave no number.
+  static int? viewCountOf(GroupEvent event, String videoId) =>
+      event.youtube
+          .where(
+            (link) => link.viewCount != null && _videoIdOfLink(link) == videoId,
+          )
+          .firstOrNull
+          ?.viewCount;
 
   /// YouTube id of the event's stream, or null when it has none.
   static String? videoIdOf(GroupEvent event) {

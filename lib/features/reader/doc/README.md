@@ -290,3 +290,29 @@ itself does not sync.
 - Test pagination merge across pages
 - Test dual-slot version switch reload
 - Test plan swipe completion on navigate away
+
+## What an event's text waits for when it opens
+
+A text on the phone shows at once; nothing below holds it longer than this.
+
+- **The live verse.** Followed in person, the page opens at the room's verse.
+  It waits `liveOpenRoomLimit` (1 s) for the room to answer, or
+  `liveOpenSnapshotLimit` (0.4 s) once connected, as the server sends the verse
+  right behind its greeting. With no connection it does not wait. A verse named
+  later is scrolled to. Only when the room is at a verse does it wait on for
+  the verse and its translation (`liveOpenHoldLimit`,
+  `liveOpenTranslationLimit`), with the bars put away.
+- **The other texts of a collection.** The page counts them in ("Loading
+  n / N") while they keep coming. Once no other has come for
+  `readerLiveCollectionStall` (2 s; four times that if the slow one is the text
+  it opens at), those in are drawn and the rest go in where they belong.
+- **Titles and section counts.** The table of contents is stored like the
+  pages (`text_outline` in the screen cache), read before the first draw and
+  refreshed behind it for the next opening.
+- **Translations.** Fetched ahead with the event's texts, in the language the
+  event will show, and started as soon as their text is in.
+- **A stored transliteration** that is not on the phone: 1 s for a text opened
+  before, 4 s the first time.
+
+Stored pages are refreshed one at a time, so that a collection opening does not
+encode dozens of texts at once.

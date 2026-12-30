@@ -2,7 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../tool/tolgee_sync.dart' show localTranslations;
+import '../../../tool/tolgee_sync.dart'
+    show
+        RemoteCatalog,
+        localTranslations,
+        stillEmpty,
+        tolgeeSyncLanguageTags,
+        translationsToFill,
+        untranslatedTags;
 
 void main() {
   test('a pushed key carries the translations the ARBs hold', () {
@@ -34,5 +41,43 @@ void main() {
       localTranslations(Directory.current, const ['no_such_key']),
       isEmpty,
     );
+  });
+
+  test('fill sends only what Tolgee leaves empty', () {
+    final catalog = RemoteCatalog(
+      names: const {'kept', 'empty'},
+      translations: {
+        for (final tag in tolgeeSyncLanguageTags.values)
+          tag: tag == 'zh-Hans-CN' ? {} : {'kept': 'a translator wrote this'},
+      },
+    );
+
+    // No text at all in Simplified: Tolgee lacks the language.
+    expect(untranslatedTags(catalog), {'zh-Hans-CN'});
+    expect(
+      translationsToFill(const {
+        'kept': {'hi': 'ours', 'th': 'ours'},
+        'empty': {'hi': 'ours', 'zh-Hans-CN': 'ours'},
+        'not_in_tolgee': {'hi': 'ours'},
+      }, catalog),
+      {
+        'empty': {'hi': 'ours'},
+      },
+    );
+  });
+
+  test('fill leaves a text written since its first read', () {
+    const current = RemoteCatalog(
+      names: {'key'},
+      translations: {
+        'hi': {'key': 'a translator just wrote this'},
+        'th': {},
+      },
+    );
+
+    expect(stillEmpty('key', const {'hi': 'ours', 'th': 'ours'}, current), {
+      'th': 'ours',
+    });
+    expect(stillEmpty('deleted', const {'th': 'ours'}, current), isEmpty);
   });
 }

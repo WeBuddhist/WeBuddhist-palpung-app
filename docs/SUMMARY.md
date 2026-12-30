@@ -8,8 +8,9 @@ implementation (paths/APIs may be gone); *proposal* = not implemented yet.
 
 | Doc | Purpose | Status |
 | --- | --- | --- |
-| [README.md](../README.md) | Setup, flavors, env keys, structure, CI | current |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | Automatic versioning rules | current |
+| [README.md](../README.md) | Setup, servers, env keys, structure, CI | current |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Automatic versioning rules, how a change reaches users | current |
+| [TESTING.md](../TESTING.md) | Integration tests: how to run them, what they cover | current |
 | [AGENTS.md](../AGENTS.md) | Rules for AI coding tools | current |
 | [docs/README.md](./README.md) | Documentation hub | current |
 | [docs/SUMMARY.md](./SUMMARY.md) | This index | current |
@@ -17,6 +18,7 @@ implementation (paths/APIs may be gone); *proposal* = not implemented yet.
 | [docs/tolgee.md](./tolgee.md) | Tolgee OTA translations and ARB sync | current |
 | [brand/README.md](../brand/README.md) | Brands: each app's name, look, languages and feature switches | current |
 | [brand/palpungacademy/README.md](../brand/palpungacademy/README.md) | Palpung Academy: making an Android release | current |
+| [tool/reels_mock/README.md](../tool/reels_mock/README.md) | Local mock server for the Learn tab | current |
 | [GOOGLE_LOGIN_FIX.md](../GOOGLE_LOGIN_FIX.md) | One-off Auth0 Google callback URL fix guide | historical |
 | [documentation/chat-message-deletion-api.md](../documentation/chat-message-deletion-api.md) | Chat message deletion today + proposed bulk endpoint | proposal |
 
@@ -26,7 +28,7 @@ Index and LLM usage guide: [lib/features/doc/README.md](../lib/features/doc/READ
 
 | Feature | Scope |
 | --- | --- |
-| [auth](../lib/features/auth/doc/README.md) | Firebase login (Google, Apple, phone), guest mode, user profile |
+| [auth](../lib/features/auth/doc/README.md) | Sign-in (Google, Apple, phone, email), guests, user profile |
 | [calendar](../lib/features/calendar/doc/README.md) | Tibetan lunar calendar |
 | [comment_safety](../lib/features/comment_safety/doc/README.md) | Report and Block for comments, Report for posts |
 | [community_home](../lib/features/community_home/doc/README.md) | A community app's own top of Home: the community and today's practice |
@@ -36,7 +38,7 @@ Index and LLM usage guide: [lib/features/doc/README.md](../lib/features/doc/READ
 | [group_chat](../lib/features/group_chat/doc/README.md) | Group and direct chat (WebSocket), reactions, prayer intentions, moderation |
 | [group_profile](../lib/features/group_profile/doc/README.md) | Group pages, events, members, collective accumulators, collections |
 | [home](../lib/features/home/doc/README.md) | Home dashboard + main navigation shell |
-| [learn](../lib/features/learn/doc/README.md) | Placeholder tab (not in navigation) |
+| [learn](../lib/features/learn/doc/README.md) | Learn tab: short videos and carousels from spaces (hidden unless `LEARN_TAB_ENABLED=true`) |
 | [library](../lib/features/library/doc/README.md) | WeBuddhist Library API client: texts, TOC, editions, alignments, chants |
 | [mala](../lib/features/mala/doc/README.md) | Prayer-bead counter, personal + group accumulation |
 | [more](../lib/features/more/doc/README.md) | Me tab and settings |
@@ -76,9 +78,9 @@ Other docs inside feature folders:
 | Doc | Purpose | Status |
 | --- | --- | --- |
 | [LOCAL_FIRST_ARCHITECTURE.md](./architecture/LOCAL_FIRST_ARCHITECTURE.md) | Hive-backed local-first screen pattern (Home, Mala, Me stats) | current |
-| [AUTH_IMPLEMENTATION.md](./architecture/AUTH_IMPLEMENTATION.md) | Auth architecture: Firebase sign-in, backend session tokens, Dio interceptors, refresh, the move from Auth0 | current (rewritten Nov 2026) |
-| [TOKEN_REFRESH_FLOW.md](./architecture/TOKEN_REFRESH_FLOW.md) | Original ID-token refresh deep dive | historical — refresh now goes through the Auth0 credentials manager |
-| [GUEST_MODE_PERSISTENCE.md](./architecture/GUEST_MODE_PERSISTENCE.md) | Guest mode persistence (`AuthNotifier` / `RouteGuard`) | current (synced Oct 2026) |
+| [AUTH_IMPLEMENTATION.md](./architecture/AUTH_IMPLEMENTATION.md) | Auth architecture: Firebase and email sign-in, backend session tokens, Dio interceptors, refresh, the move from Auth0 | current (rewritten Nov 2026) |
+| [TOKEN_REFRESH_FLOW.md](./architecture/TOKEN_REFRESH_FLOW.md) | Original ID-token refresh deep dive | historical — see AUTH_IMPLEMENTATION.md |
+| [GUEST_MODE_PERSISTENCE.md](./architecture/GUEST_MODE_PERSISTENCE.md) | Guest mode before guests had a backend account | historical — see the auth and onboarding feature docs |
 
 ## Implementation notes (`docs/implementation/`)
 

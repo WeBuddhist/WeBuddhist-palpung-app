@@ -50,9 +50,7 @@ void main() {
     });
   }
 
-  testWidgets('the language menu marks the languages streaming live', (
-    tester,
-  ) async {
+  testWidgets('the language menu has no live dots', (tester) async {
     await tester.pumpWidget(
       _app(
         Align(
@@ -60,28 +58,15 @@ void main() {
           child: GroupEventLanguageDropdown(
             language: 'en',
             languages: const ['en', 'bo', 'zh'],
-            liveLanguages: const {'bo', 'zh'},
             onChanged: (_) {},
           ),
         ),
       ),
     );
-    expect(find.byType(LiveDot), findsNothing);
-
     await tester.tap(find.byType(GroupEventLanguageDropdown));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(LiveDot), findsNWidgets(2));
-
-    // The dot comes before the language's name, as in the design.
-    final zh = find.text(GroupEventLiveUtils.menuLabel('zh'));
-    final zhDot = find.descendant(
-      of: find.ancestor(of: zh, matching: find.byType(Row)).first,
-      matching: find.byType(LiveDot),
-    );
-    expect(
-      tester.getTopRight(zhDot).dx,
-      lessThanOrEqualTo(tester.getTopLeft(zh).dx),
-    );
+    expect(find.text(GroupEventLiveUtils.menuLabel('zh')), findsOneWidget);
+    expect(find.byType(LiveDot), findsNothing);
   });
 }

@@ -526,7 +526,7 @@
   "share_this_streak": "ကျွန်ုပ်၏ ဆက်တိုက်ကျင့်ကြံမှုကို မျှဝေရန်",
   "me_streak_share_error": "ဆက်တိုက်ကျင့်ကြံမှုကို မျှဝေ၍ မရပါ။ ထပ်ကြိုးစားပါ",
   "me_my_practice": "ကျွန်ုပ်၏ ကျင့်စဉ်",
-  "me_days_in_all": "{count, plural, =1 {စုစုပေါင်း 1 ရက်} other {စုစုပေါင်း {count} ရက်}}",
+  "me_days_in_all": "{count, plural,\n=1 {စုစုပေါင်း 1 ရက်}\nother {စုစုပေါင်း {count} ရက်}\n}",
   "me_come_back_tomorrow": "ဒုတိယမြောက်နေ့အတွက် မနက်ဖြန် ပြန်လာပါ",
   "me_mantras_counted": "ရေတွက်ပြီး မန္တန်များ",
   "me_meditation_time": "တရားထိုင်ချိန်",
@@ -542,7 +542,7 @@
   "me_milestones": "မှတ်တိုင်များ",
   "me_milestone_reached": "ရောက်ရှိပြီး",
   "me_milestone_to_go": "{amount} လိုသေးသည်",
-  "me_milestone_hours": "{count, plural, =1 {တရားထိုင်ချိန် 1 နာရီ} other {တရားထိုင်ချိန် {count} နာရီ}}",
+  "me_milestone_hours": "{count, plural,\n=1 {တရားထိုင်ချိန် 1 နာရီ}\nother {တရားထိုင်ချိန် {count} နာရီ}\n}",
   "delete_account_title": "အကောင့် ဖျက်ရန်",
   "delete_account_description": "သင့်အကောင့်ကို ဖျက်လိုက်ပါက WeBuddhist ရှိ သင့်အချက်အလက်၊ မှတ်တမ်းနှင့် စိတ်ကြိုက်ဆက်တင်များ အားလုံး အပြီးတိုင် ပျက်သွားပါမည်။ ဤလုပ်ဆောင်ချက်ကို နောက်ပြန်ဆုတ်၍ မရကြောင်း သတိပြုပါ။ ဆက်လုပ်ရန် အောက်ပါခလုတ်ကို နှိပ်ပါ။",
   "delete_account_button": "အကောင့် ဖျက်ရန်",
@@ -2132,5 +2132,109 @@
   "onboarding_event_over": "ဤပွဲ ပြီးဆုံးသွားပါပြီ။",
   "event_room_plan": "သင်ခန်းစာအစီအစဉ်",
   "event_room_chants_missing": "ရွတ်ဆိုရန်စာအချို့ကို ဖွင့်၍ မရပါ",
-  "event_room_day_empty": "ဤရက်တွင် ဘာမျှမရှိပါ"
+  "event_room_day_empty": "ဤရက်တွင် ဘာမျှမရှိပါ",
+  "group_tab_learn": "လေ့လာ",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "ဗီဒီယိုတို မရှိသေးပါ",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "ဤအဖွဲ့မှ တင်သော ဗီဒီယိုတိုများနှင့် ပုံအစုများကို ဤနေရာတွင် ပြသပါမည်",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "ဗီဒီယိုတိုများကို ဖွင့်၍မရပါ။ ထပ်ကြိုးစားပါ",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "ဗီဒီယိုတို",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "ကြည့်ရှုမှု {count}",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "ယခုလေးတင် ကြည့်ခဲ့သည်",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "ဤအက္ခရာပြောင်းရေးသားချက်သည် ခေတ်မမီတော့နိုင်ပါ။",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "မူရင်း",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "မူရင်း- {title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "ဖော်ပြချက်ကို ဖွင့်သည်",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "ဖော်ပြချက်ကို ပိတ်ရန်",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "နှစ်သက်မှုများ",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "သင့်ကိုယ်ပိုင် မှတ်ချက်များကိုသာ ဖျက်နိုင်သည်",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "ပို့စ်အသေးစိတ်နှင့် ခလုတ်များကို ပြရန်",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  },
+  "home_practice_start": "စတင်ရန်",
+  "home_todays_practice": "ယနေ့ ကျင့်စဉ်",
+  "connect_in_person_and_online": "ကိုယ်တိုင်တက်ရောက်နှင့် အွန်လိုင်း",
+  "notification_routine_fallback_body": "သင့်နေ့စဉ်ကျင့်စဉ်ကို ကြည့်ပါ",
+  "notification_recitation_body_more": "{count, plural, other {{title} နှင့် အခြား {count} ခု}}",
+  "notification_mala_body": "{count, plural, =0 {ပုတီးစိပ်ချိန် ရောက်ပါပြီ} other {ပုတီးစိပ်ချိန် ရောက်ပါပြီ၊ နောက်ထပ် {count} ခု ရှိသည်}}",
+  "notification_group_accumulation_body": "{count, plural, =0 {အဖွဲ့ စုဆောင်းမှုအတွက် အချိန်ရောက်ပါပြီ} other {အဖွဲ့ စုဆောင်းမှုအတွက် အချိန်ရောက်ပါပြီ၊ နောက်ထပ် {count} ခု ရှိသည်}}",
+  "notification_chant_practice_body": "ရွတ်ဆိုချိန် ရောက်ပါပြီ",
+  "notification_timer_start_body": "{duration} အချိန်မှတ်စက် သတ်မှတ်ထားသည်။ စတင်ရန် ဤနေရာကို နှိပ်ပါ။",
+  "notification_duration_hours": "{count, plural, other {{count} နာရီ}}",
+  "notification_duration_minutes": "{count, plural, other {{count} မိနစ်}}",
+  "home_ongoing_events": "ကျင်းပနေသော ပွဲများ",
+  "home_upcoming_events": "လာမည့် ပွဲများ",
+  "events_section_ongoing": "ကျင်းပနေသည်",
+  "event_status_ongoing": "ကျင်းပနေသည်",
+  "events_section_upcoming": "လာမည့်",
+  "event_status_day_of": "{total} ရက်အနက် {day} ရက်မြောက်",
+  "event_status_in_days": "{count, plural, other {{count} ရက်အကြာ}}",
+  "event_status_tomorrow": "မနက်ဖြန်",
+  "event_status_in_hours": "{count, plural, other {{count} နာရီအကြာ စတင်မည်}}",
+  "event_status_in_minutes": "{count, plural, other {{count} မိနစ်အကြာ စတင်မည်}}",
+  "event_status_ended_hours": "{count, plural, other {လွန်ခဲ့သော {count} နာရီက ပြီးဆုံးခဲ့သည်}}",
+  "event_status_ended_days": "{count, plural, other {လွန်ခဲ့သော {count} ရက်က ပြီးဆုံးခဲ့သည်}}",
+  "event_status_ended_weeks": "{count, plural, other {လွန်ခဲ့သော {count} ပတ်က ပြီးဆုံးခဲ့သည်}}",
+  "event_status_ended_months": "{count, plural, other {လွန်ခဲ့သော {count} လက ပြီးဆုံးခဲ့သည်}}",
+  "event_status_ended_years": "{count, plural, other {လွန်ခဲ့သော {count} နှစ်က ပြီးဆုံးခဲ့သည်}}",
+  "event_plays": "{count, plural, other {ဖွင့်ကြည့်မှု {formatted} ကြိမ်}}",
+  "event_status_ended_just_now": "ယခုလေးတင် ပြီးဆုံးခဲ့သည်",
+  "event_info_button": "ဤပွဲအကြောင်း",
+  "event_info_when": "အချိန်",
+  "event_info_where": "နေရာ",
+  "event_info_your_time": "သင့်ဒေသစံတော်ချိန်",
+  "event_info_share": "ပွဲကို မျှဝေရန်",
+  "event_join_hint": "ဤပွဲကို သင့်ပင်မစာမျက်နှာတွင် ထားရှိပြီး ပါဝင်သူအဖြစ် ရေတွက်ခံရန် ပါဝင်ပါ။"
 }

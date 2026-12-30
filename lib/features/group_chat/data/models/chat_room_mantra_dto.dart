@@ -40,6 +40,16 @@ class ChatRoomMantraDTO extends Equatable {
     };
   }
 
+  /// What floats up on a prayer: how the mantra sounds, or its own script when
+  /// no pronunciation was given (it is optional in Studio). Null when the room
+  /// has neither.
+  String? get prayerText {
+    for (final text in [pronunciation.trim(), mantra.trim()]) {
+      if (text.isNotEmpty) return text;
+    }
+    return null;
+  }
+
   @override
   List<Object?> get props => [
     id,

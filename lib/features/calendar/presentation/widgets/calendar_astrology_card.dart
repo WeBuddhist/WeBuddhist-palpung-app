@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/config/router/shell_push.dart';
 import 'package:flutter_pecha/core/core.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/features/calendar/domain/models/moon_phase.dart';
@@ -7,7 +8,6 @@ import 'package:flutter_pecha/features/calendar/presentation/calendar_l10n_utils
 import 'package:flutter_pecha/features/calendar/presentation/providers/tibetan_calendar_providers.dart';
 import 'package:flutter_pecha/features/calendar/presentation/widgets/moon_phase_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// The astrology card, for viewers with a Vajrayana calendar: moon phase,
 /// "Today's astrology" (or "Astrology" on other days) and
@@ -31,7 +31,10 @@ class CalendarAstrologyCard extends ConsumerWidget {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: () => context.push(AppRoutes.calendarAstrologyPath(selected)),
+        onTap:
+            () => context.pushInShell(
+              AppRoutes.calendarAstrologyPath(selected),
+            ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(

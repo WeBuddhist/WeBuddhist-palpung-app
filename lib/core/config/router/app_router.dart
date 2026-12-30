@@ -21,8 +21,7 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_accum
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_practice.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_profile.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/screens/group_accumulator_screen.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_collection_live_screen.dart';
-import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_detail_screen.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/screens/group_event_screen.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/feedback/domain/entities/help_topic.dart';
 import 'package:flutter_pecha/features/feedback/presentation/screens/help_contact_screen.dart';
@@ -476,28 +475,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   final openPrayerRequests =
                       state.uri.queryParameters[AppRoutes.eventPrayersQuery] ==
                       '1';
-                  return GroupEventDetailScreen(
+                  final entry = switch (state.extra) {
+                    final EventEntry entry => entry,
+                    _ => const EventEntry(),
+                  };
+                  return GroupEventScreen(
+                    // Another event opened in this one's place is a page of
+                    // its own.
+                    key: ValueKey(eventId),
                     eventId: eventId,
                     openPrayerRequests: openPrayerRequests,
-                    enter: state.extra is EnterGroupEvent,
+                    joinOnOpen: entry.join,
+                    fromLive: entry.live,
                     source:
                         state.uri.queryParameters[AppRoutes.eventSourceQuery],
-                  );
-                },
-              ),
-              GoRoute(
-                path: "events/:eventId/collection",
-                name: "home-group-event-collection",
-                parentNavigatorKey: rootNavigatorKey,
-                builder: (context, state) {
-                  final extra = state.extra;
-                  if (extra is GroupEventCollectionLiveArgs) {
-                    return GroupEventCollectionLiveScreen(args: extra);
-                  }
-                  // Restored or deep-linked without the prepared reader:
-                  // the event page can open it again.
-                  return GroupEventDetailScreen(
-                    eventId: state.pathParameters['eventId'] ?? '',
                   );
                 },
               ),
@@ -750,11 +741,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final selectedDay = extra?['selectedDay'] as int?;
           final startDate = extra?['startDate'] as DateTime?;
           final seriesId = extra?['seriesId'] as String?;
-          final eventId = extra?['eventId'] as String?;
-          final showLiveStream = extra?['showLiveStream'] as bool? ?? true;
-          final liveTextId = extra?['liveTextId'] as String?;
-          final liveSegmentId = extra?['liveSegmentId'] as String?;
-          final readOnly = extra?['readOnly'] as bool? ?? false;
           if (plan == null) {
             throw Exception('Missing required parameters');
           }
@@ -763,11 +749,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             selectedDay: selectedDay ?? 1,
             startDate: startDate ?? DateTime.now(),
             seriesId: seriesId,
-            eventId: eventId,
-            showLiveStream: showLiveStream,
-            liveTextId: liveTextId,
-            liveSegmentId: liveSegmentId,
-            readOnly: readOnly,
           );
         },
       ),
@@ -779,11 +760,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final plan = extra?['plan'] as Plan?;
           final seriesId = extra?['seriesId'] as String?;
           final selectedDay = extra?['selectedDay'] as int?;
-          final eventId = extra?['eventId'] as String?;
-          final showLiveStream = extra?['showLiveStream'] as bool? ?? false;
-          final liveTextId = extra?['liveTextId'] as String?;
-          final liveSegmentId = extra?['liveSegmentId'] as String?;
-          final readOnly = extra?['readOnly'] as bool? ?? false;
           if (plan == null) {
             throw Exception('Missing required parameters');
           }
@@ -791,11 +767,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             plan: plan,
             seriesId: seriesId,
             initialDay: selectedDay,
-            eventId: eventId,
-            showLiveStream: showLiveStream,
-            liveTextId: liveTextId,
-            liveSegmentId: liveSegmentId,
-            readOnly: readOnly,
           );
         },
       ),
@@ -820,10 +791,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               final selectedDay = extra?['selectedDay'] as int?;
               final startDate = extra?['startDate'] as DateTime?;
               final seriesId = extra?['seriesId'] as String?;
-              final eventId = extra?['eventId'] as String?;
-              final showLiveStream = extra?['showLiveStream'] as bool? ?? true;
-              final liveTextId = extra?['liveTextId'] as String?;
-              final liveSegmentId = extra?['liveSegmentId'] as String?;
               if (plan == null) {
                 throw Exception('Missing required parameters');
               }
@@ -832,10 +799,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 selectedDay: selectedDay ?? 1,
                 startDate: startDate ?? DateTime.now(),
                 seriesId: seriesId,
-                eventId: eventId,
-                showLiveStream: showLiveStream,
-                liveTextId: liveTextId,
-                liveSegmentId: liveSegmentId,
               );
             },
           ),

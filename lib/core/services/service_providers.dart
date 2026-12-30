@@ -27,7 +27,10 @@ final _audioHandlerStateProvider = FutureProvider<AudioHandler?>((ref) async {
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'org.pecha.app.channel.audio',
         androidNotificationChannelName: 'Audio Playback',
-        androidStopForegroundOnPause: false,
+        androidNotificationIcon: 'drawable/ic_notification',
+        // Off, the notification stays after a stop for as long as the app is
+        // open, and a paused player keeps the phone awake.
+        androidStopForegroundOnPause: true,
       ),
     ).timeout(
       const Duration(seconds: 10),

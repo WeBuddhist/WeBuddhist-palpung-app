@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The share and feedback prompts are not here: `content_shared` and
 /// `help_contact_opened` already record them.
 enum HomeSection {
+  todaysPractice,
   shortcuts,
   stats,
   featuredPlan,
@@ -18,6 +19,7 @@ enum HomeSection {
   community;
 
   String get key => switch (this) {
+    HomeSection.todaysPractice => 'todays_practice',
     HomeSection.featuredPlan => 'featured_plan',
     HomeSection.groupEvents => 'group_events',
     HomeSection.liveEvents => 'live_events',

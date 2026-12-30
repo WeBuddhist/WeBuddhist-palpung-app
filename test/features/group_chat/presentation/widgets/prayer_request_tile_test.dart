@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
+import 'package:flutter_pecha/core/constants/app_config.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_pecha/core/theme/app_colors.dart';
 import 'package:flutter_pecha/features/group_chat/data/models/chat_message_dto.dart';
@@ -265,7 +266,7 @@ void main() {
 
   testWidgets('nobody praying yet reads Pray with no count', (tester) async {
     await _pump(tester, count: 0, prayedByMe: false);
-    expect(find.text('Blessing'), findsOneWidget);
+    expect(find.text('Pray'), findsOneWidget);
     expect(find.text('Be the first to pray'), findsOneWidget);
     expect(find.textContaining('praying'), findsNothing);
   });
@@ -275,7 +276,7 @@ void main() {
   ) async {
     await _pump(tester, count: 0, prayedByMe: false, isCompleted: true);
     expect(find.text('Be the first to pray'), findsNothing);
-    expect(find.text('Blessing'), findsNothing);
+    expect(find.text('Pray'), findsNothing);
     expect(find.byIcon(AppAssets.checks), findsOneWidget);
   });
 
@@ -284,7 +285,7 @@ void main() {
   ) async {
     await _pump(tester, count: 2, total: 4, prayedByMe: false, isCompleted: true);
     expect(find.text('2 people · 4 prayers'), findsOneWidget);
-    expect(find.text('Blessing'), findsNothing);
+    expect(find.text('Pray'), findsNothing);
     expect(find.byIcon(AppAssets.checks), findsOneWidget);
   });
 
@@ -292,7 +293,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, count: 3, prayedByMe: false);
-    expect(find.text('Blessing'), findsOneWidget);
+    expect(find.text('Pray'), findsOneWidget);
     expect(find.text('3 more blessing'), findsOneWidget);
   });
 
@@ -300,7 +301,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, count: 1, prayedByMe: true, mine: 3);
-    expect(find.text('Blessing'), findsOneWidget);
+    expect(find.text('Pray'), findsOneWidget);
     expect(find.text('+3'), findsOneWidget);
     expect(find.text('Praying'), findsNothing);
     expect(find.text('1 blessing'), findsOneWidget);
@@ -308,7 +309,7 @@ void main() {
 
   testWidgets('a prayer with no count yet shows no badge', (tester) async {
     await _pump(tester, count: 1, prayedByMe: true);
-    expect(find.text('Blessing'), findsOneWidget);
+    expect(find.text('Pray'), findsOneWidget);
     expect(find.textContaining('+'), findsNothing);
   });
 
@@ -381,7 +382,7 @@ void main() {
   ) async {
     await _pump(tester, count: 0, prayedByMe: false, isOwn: true);
     expect(find.text('You'), findsOneWidget);
-    expect(find.text('Blessing'), findsNothing);
+    expect(find.text('Pray'), findsNothing);
     expect(find.text('Waiting for the first blessing...'), findsOneWidget);
   });
 
@@ -472,7 +473,7 @@ void main() {
     var prayed = 0;
     await _pump(tester, count: 0, prayedByMe: false, onPray: () => prayed++);
 
-    await tester.tap(find.text('Blessing'));
+    await tester.tap(find.text('Pray'));
     await tester.pump();
     expect(prayed, 1);
     expect(find.text('Om Mani Padme Hum'), findsOneWidget);
@@ -492,7 +493,7 @@ void main() {
       mine: 1,
       onPray: () => prayed++,
     );
-    await tester.tap(find.text('Blessing'));
+    await tester.tap(find.text('Pray'));
     await tester.pump();
     expect(prayed, 1);
     expect(find.text('Om Mani Padme Hum'), findsOneWidget);
@@ -510,10 +511,56 @@ void main() {
       // An organiser's choice other than the built-in Mani.
       mantra: 'Om Tare Tuttare Ture Soha',
     );
-    await tester.tap(find.text('Blessing'));
+    await tester.tap(find.text('Pray'));
     await tester.pump();
     expect(find.text('Om Tare Tuttare Ture Soha'), findsOneWidget);
     expect(find.text('Om Mani Padme Hum'), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a room mantra in its own script floats in the Tibetan font, '
+      'whatever the app language', (tester) async {
+    const script = 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།';
+    await _pump(
+      tester,
+      count: 0,
+      prayedByMe: false,
+      onPray: () {},
+      mantra: script,
+    );
+    await tester.tap(find.text('Pray'));
+    await tester.pump();
+    final text = tester.widget<Text>(find.text(script));
+    expect(text.style?.fontFamily, AppConfig.tibetanSystemFont);
+    expect(text.strutStyle, isNotNull);
+    expect(find.text('Om Mani Padme Hum'), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a long room mantra stays inside the screen as it rises', (
+    tester,
+  ) async {
+    final mantra = 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ། ' * 12;
+    await _pump(
+      tester,
+      count: 0,
+      prayedByMe: false,
+      onPray: () {},
+      mantra: mantra,
+    );
+    await tester.tap(find.text('Pray'));
+    await tester.pump();
+    final pill = find.ancestor(
+      of: find.text(mantra.trim()),
+      matching: find.byType(Material),
+    );
+    final width = tester.getSize(find.byType(MaterialApp)).width;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final rect = tester.getRect(pill.first);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(width));
+    }
     await tester.pumpAndSettle();
   });
 
@@ -527,7 +574,7 @@ void main() {
       onPray: () {},
       mantra: ' ',
     );
-    await tester.tap(find.text('Blessing'));
+    await tester.tap(find.text('Pray'));
     await tester.pump();
     expect(find.text('Om Mani Padme Hum'), findsOneWidget);
     await tester.pumpAndSettle();

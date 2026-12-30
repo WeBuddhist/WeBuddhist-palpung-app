@@ -526,7 +526,7 @@
   "share_this_streak": "แชร์สถิติต่อเนื่องของฉัน",
   "me_streak_share_error": "ไม่สามารถแชร์สถิติต่อเนื่องได้ โปรดลองอีกครั้ง",
   "me_my_practice": "การปฏิบัติของฉัน",
-  "me_days_in_all": "{count, plural, =1 {รวมทั้งหมด 1 วัน} other {รวมทั้งหมด {count} วัน}}",
+  "me_days_in_all": "{count, plural,\n=1 {รวมทั้งหมด 1 วัน}\nother {รวมทั้งหมด {count} วัน}\n}",
   "me_come_back_tomorrow": "กลับมาพรุ่งนี้สำหรับวันที่ 2",
   "me_mantras_counted": "มนต์ที่นับแล้ว",
   "me_meditation_time": "เวลาทำสมาธิ",
@@ -542,7 +542,7 @@
   "me_milestones": "หมุดหมาย",
   "me_milestone_reached": "สำเร็จแล้ว",
   "me_milestone_to_go": "เหลืออีก {amount}",
-  "me_milestone_hours": "{count, plural, =1 {ทำสมาธิ 1 ชั่วโมง} other {ทำสมาธิ {count} ชั่วโมง}}",
+  "me_milestone_hours": "{count, plural,\n=1 {ทำสมาธิ 1 ชั่วโมง}\nother {ทำสมาธิ {count} ชั่วโมง}\n}",
   "delete_account_title": "ลบบัญชี",
   "delete_account_description": "หากลบบัญชี ข้อมูล ประวัติ และการตั้งค่าส่วนตัวทั้งหมดของคุณบน WeBuddhist จะถูกลบอย่างถาวร โปรดทราบว่าการดำเนินการนี้ไม่สามารถย้อนกลับได้ หากต้องการดำเนินการต่อ ให้แตะปุ่มด้านล่าง",
   "delete_account_button": "ลบบัญชี",
@@ -2132,5 +2132,109 @@
   "onboarding_event_over": "กิจกรรมนี้สิ้นสุดแล้ว",
   "event_room_plan": "แผนการปฏิบัติ",
   "event_room_chants_missing": "ไม่สามารถโหลดบทสวดบางบทได้",
-  "event_room_day_empty": "ไม่มีรายการในวันนี้"
+  "event_room_day_empty": "ไม่มีรายการในวันนี้",
+  "group_tab_learn": "เรียนรู้",
+  "@group_tab_learn": {
+    "description": "Space profile: tab with the space's reels (short videos and image carousels) as a grid"
+  },
+  "group_learn_empty_title": "ยังไม่มีคลิปสั้น",
+  "@group_learn_empty_title": {
+    "description": "Space profile, Learn tab: title when the space has published no reels"
+  },
+  "group_learn_empty_message": "วิดีโอสั้นและภาพชุดที่กลุ่มนี้เผยแพร่จะแสดงที่นี่",
+  "@group_learn_empty_message": {
+    "description": "Space profile, Learn tab: line under the empty title"
+  },
+  "group_learn_load_error": "โหลดคลิปสั้นไม่สำเร็จ โปรดลองอีกครั้ง",
+  "@group_learn_load_error": {
+    "description": "Space profile, Learn tab: the reels failed to load"
+  },
+  "group_learn_reel": "คลิปสั้น",
+  "@group_learn_reel": {
+    "description": "Space profile, Learn tab: screen-reader label of a grid tile whose reel has no caption"
+  },
+  "group_learn_views": "การดู {count} ครั้ง",
+  "@group_learn_views": {
+    "description": "Space profile, Learn tab: screen-reader label of a tile's view count; count is already formatted (1.2K)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_just_watched": "เพิ่งดู",
+  "@learn_just_watched": {
+    "description": "Space profile, Learn tab: label over the reel the viewer was watching in the Learn feed before opening the space"
+  },
+  "reader_transliteration_stale": "การถอดอักษรนี้อาจไม่เป็นปัจจุบัน",
+  "@reader_transliteration_stale": {
+    "description": "Note under the script chips of the reader's Languages sheet when the chosen stored transliteration was made before the original text was last edited"
+  },
+  "learn_source": "ที่มา",
+  "@learn_source": {
+    "description": "Learn reel rail button that opens the source the reel was cut from — a text, a plan or the full video"
+  },
+  "learn_source_named": "ที่มา: {title}",
+  "@learn_source_named": {
+    "description": "Learn reel rail: screen-reader label for the Source button, with the source's title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learn_description_open": "เปิดคำอธิบาย",
+  "@learn_description_open": {
+    "description": "Learn reel caption: screen reader hint for tapping the one-line caption, which opens the description panel"
+  },
+  "learn_description_close": "ปิดคำอธิบาย",
+  "@learn_description_close": {
+    "description": "Learn reel description panel: the X button, and tapping the shrunken video above the panel"
+  },
+  "learn_description_likes": "ถูกใจ",
+  "@learn_description_likes": {
+    "description": "Learn reel description panel: label under the like count in the stats row"
+  },
+  "learn_comment_delete_not_yours": "คุณลบได้เฉพาะความคิดเห็นของคุณเองเท่านั้น",
+  "@learn_comment_delete_not_yours": {
+    "description": "Learn comments sheet: the server refused to delete a comment because it is someone else's"
+  },
+  "learn_clean_view_exit": "แสดงรายละเอียดโพสต์และปุ่ม",
+  "@learn_clean_view_exit": {
+    "description": "Learn feed, clean view (pinched in so only the video shows): screen-reader label of the bottom-right button that brings the post details and buttons back"
+  },
+  "home_practice_start": "เริ่ม",
+  "home_todays_practice": "การปฏิบัติวันนี้",
+  "connect_in_person_and_online": "ออนไซต์และออนไลน์",
+  "notification_routine_fallback_body": "ดูกิจวัตรประจำวันของคุณ",
+  "notification_recitation_body_more": "{count, plural, other {{title} และอีก {count} รายการ}}",
+  "notification_mala_body": "{count, plural, =0 {ได้เวลาปฏิบัติลูกประคำแล้ว} other {ได้เวลาปฏิบัติลูกประคำและอีก {count} รายการแล้ว}}",
+  "notification_group_accumulation_body": "{count, plural, =0 {ได้เวลาสะสมยอดของกลุ่มแล้ว} other {ได้เวลาสะสมยอดของกลุ่มและอีก {count} รายการแล้ว}}",
+  "notification_chant_practice_body": "ได้เวลาสวดบทสวดแล้ว",
+  "notification_timer_start_body": "คุณตั้งตัวจับเวลาไว้ {duration} แตะที่นี่เพื่อเริ่ม",
+  "notification_duration_hours": "{count, plural, other {{count} ชั่วโมง}}",
+  "notification_duration_minutes": "{count, plural, other {{count} นาที}}",
+  "home_ongoing_events": "กิจกรรมที่กำลังดำเนินอยู่",
+  "home_upcoming_events": "กิจกรรมที่กำลังจะมาถึง",
+  "events_section_ongoing": "กำลังดำเนินอยู่",
+  "event_status_ongoing": "กำลังดำเนินอยู่",
+  "events_section_upcoming": "กำลังจะมาถึง",
+  "event_status_day_of": "วันที่ {day} จาก {total}",
+  "event_status_in_days": "{count, plural, other {ในอีก {count} วัน}}",
+  "event_status_tomorrow": "พรุ่งนี้",
+  "event_status_in_hours": "{count, plural, other {เริ่มในอีก {count} ชั่วโมง}}",
+  "event_status_in_minutes": "{count, plural, other {เริ่มในอีก {count} นาที}}",
+  "event_status_ended_hours": "{count, plural, other {สิ้นสุดเมื่อ {count} ชั่วโมงที่แล้ว}}",
+  "event_status_ended_days": "{count, plural, other {สิ้นสุดเมื่อ {count} วันที่แล้ว}}",
+  "event_status_ended_weeks": "{count, plural, other {สิ้นสุดเมื่อ {count} สัปดาห์ที่แล้ว}}",
+  "event_status_ended_months": "{count, plural, other {สิ้นสุดเมื่อ {count} เดือนที่แล้ว}}",
+  "event_status_ended_years": "{count, plural, other {สิ้นสุดเมื่อ {count} ปีที่แล้ว}}",
+  "event_plays": "{count, plural, other {เล่น {formatted} ครั้ง}}",
+  "event_status_ended_just_now": "เพิ่งสิ้นสุด",
+  "event_info_button": "เกี่ยวกับกิจกรรมนี้",
+  "event_info_when": "เมื่อไร",
+  "event_info_where": "ที่ไหน",
+  "event_info_your_time": "ตามเวลาของคุณ",
+  "event_info_share": "แชร์กิจกรรม",
+  "event_join_hint": "เข้าร่วมเพื่อให้กิจกรรมนี้อยู่ในหน้าหลักของคุณ และนับคุณเป็นผู้เข้าร่วม"
 }

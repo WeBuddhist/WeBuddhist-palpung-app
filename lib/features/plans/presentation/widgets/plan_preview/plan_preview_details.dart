@@ -46,6 +46,9 @@ class PlanPreviewDetails extends ConsumerStatefulWidget {
     this.liveTextId,
     this.liveSegmentId,
     this.readOnly = false,
+    this.joined = false,
+    this.session,
+    this.initialTab,
   });
 
   final Plan plan;
@@ -55,7 +58,7 @@ class PlanPreviewDetails extends ConsumerStatefulWidget {
   /// event's room.
   final String? eventId;
 
-  /// Joined online, so the event's room starts with the video.
+  /// Followed online, so the event's room starts with the video.
   final bool showLiveStream;
 
   /// When set, the room's text is this live-tracked one.
@@ -71,6 +74,20 @@ class PlanPreviewDetails extends ConsumerStatefulWidget {
   /// accumulation tasks do not open the counter.
   final bool readOnly;
 
+  /// Whether the person has joined the event: see [EventRoom.joined]. Until
+  /// they do, its plan is not added to their practices and a group
+  /// accumulation task does not open the counter, as in a finished event.
+  final bool joined;
+
+  /// The event's room, when another page of it can take over from this one.
+  final EventRoomSession? session;
+
+  /// The tab the event's room opens on.
+  final EventRoomTab? initialTab;
+
+  /// In an event the person takes no part in.
+  bool get _onlyLooks => readOnly || eventId != null && !joined;
+
   @override
   ConsumerState<PlanPreviewDetails> createState() => _PlanPreviewDetailsState();
 }
@@ -85,7 +102,7 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
   late final int _roomDay;
 
   /// Hosts a task opened from the room's day list.
-  final _embedded = PlanEmbeddedController();
+  late final _embedded = widget.session?.tasks ?? PlanEmbeddedController();
 
   @override
   void initState() {
@@ -96,6 +113,7 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
         widget.initialDay?.clamp(1, widget.plan.totalDays) ??
         _defaultSelectedDay();
     _roomDay = selectedDay;
+    selectedDay = widget.session?.pickedDay ?? selectedDay;
     ref
         .read(planAnalyticsProvider)
         .planPreviewed(
@@ -108,7 +126,7 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
 
   @override
   void dispose() {
-    _embedded.dispose();
+    if (widget.session == null) _embedded.dispose();
     super.dispose();
   }
 
@@ -253,7 +271,7 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
       ..._serverLocks.values,
     ], refusedPastUnlock: _refusedPastUnlock());
 
-    final canAdd = !widget.readOnly && !alreadyInRoutine && !isFuturePlan;
+    final canAdd = !widget._onlyLooks && !alreadyInRoutine && !isFuturePlan;
     final eventId = widget.eventId;
     if (eventId != null) {
       return _buildEventRoom(eventId, language, isGuest, canAdd: canAdd);
@@ -311,11 +329,29 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
       liveTextId: widget.liveTextId,
       liveSegmentId: widget.liveSegmentId,
     );
+    final pickedDay = ref
+        .watch(planDayContentFutureProvider(_selectedDayParams))
+        .valueOrNull
+        ?.fold((_) => null, (day) => day);
+    takeOverOpenTask(
+      _embedded,
+      pickedDay == null
+          ? null
+          : EventRoomDayTasks.ofPlan(
+              pickedDay.tasks ?? const [],
+              audioUrl: pickedDay.audioUrl,
+            ),
+      dayNumber: selectedDay,
+    );
     return EventRoom(
+      key: widget.session?.roomKey,
       eventId: eventId,
       title: widget.plan.title,
       online: widget.showLiveStream,
       readOnly: widget.readOnly,
+      joined: widget.joined,
+      initialTab: widget.initialTab,
+      onLeft: widget.session?.onLeft,
       cover: ResponsiveCoverImage(
         image: widget.plan.coverImage,
         fit: BoxFit.cover,
@@ -436,6 +472,7 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
         setState(() {
           selectedDay = day;
         });
+        widget.session?.pickedDay = day;
       },
     );
   }
@@ -519,7 +556,7 @@ class _PlanPreviewDetailsState extends ConsumerState<PlanPreviewDetails>
                       eventId: widget.eventId,
                       isOnlineAttendee: widget.showLiveStream,
                       onPracticeLocked:
-                          widget.readOnly ? _showPracticeLocked : null,
+                          widget._onlyLooks ? _showPracticeLocked : null,
                       onOpenTask:
                           openRoomText == null
                               ? null

@@ -992,6 +992,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connect_online => 'Online';
 
   @override
+  String get connect_in_person_and_online => 'In person and online';
+
+  @override
   String get connect_ended => 'Ended';
 
   @override
@@ -1064,7 +1067,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String connect_event_participants_attending(int count) {
-    return '$count participants';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1935,7 +1944,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String me_best_streak(int count) {
-    return 'Longest streak: $count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Longest streak: $count days',
+      one: 'Longest streak: 1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1970,7 +1985,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String me_streak_days_count(int count) {
-    return '$count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2678,7 +2699,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String group_accumulator_participants(int count) {
-    return '$count participants';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3698,7 +3725,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get event_puja_not_started => 'Puja not started yet';
 
   @override
-  String get event_prayer_requests => 'Blessing request';
+  String get event_prayer_requests => 'Prayer request';
 
   @override
   String event_prayer_request_count(int count) {
@@ -3719,10 +3746,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your request and your space\'s requests will appear here';
 
   @override
-  String get event_prayer_add => 'Add a blessing request';
+  String get event_prayer_add => 'Add a prayer request';
 
   @override
-  String get event_prayer_hint => 'Share a blessing request';
+  String get event_prayer_hint => 'Share a prayer request';
 
   @override
   String event_prayer_hint_intention(String topics) {
@@ -3745,7 +3772,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'It will be removed for everyone in this space.';
 
   @override
-  String get event_prayer_pray => 'Blessing';
+  String get event_prayer_pray => 'Pray';
 
   @override
   String event_prayer_my_count(int count) {
@@ -3753,7 +3780,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get event_prayer_new_request => 'New blessing request';
+  String get event_prayer_new_request => 'New prayer request';
 
   @override
   String get event_prayer_edit_request => 'Edit prayer request';
@@ -3776,7 +3803,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get event_prayer_intentions_failed => 'Intentions couldn\'t be loaded';
 
   @override
-  String get event_prayer_request_button => 'Request blessing';
+  String get event_prayer_request_button => 'Request prayers';
 
   @override
   String get event_prayer_you => 'You';
@@ -6208,6 +6235,156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get event_room_day_empty => 'Nothing on this day';
+
+  @override
+  String get home_ongoing_events => 'Ongoing Events';
+
+  @override
+  String get home_upcoming_events => 'Upcoming Events';
+
+  @override
+  String get events_section_ongoing => 'Ongoing';
+
+  @override
+  String get events_section_upcoming => 'Upcoming';
+
+  @override
+  String event_status_day_of(int day, int total) {
+    return 'Day $day of $total';
+  }
+
+  @override
+  String get event_status_ongoing => 'Ongoing';
+
+  @override
+  String event_status_in_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count days',
+      one: 'In 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_tomorrow => 'Tomorrow';
+
+  @override
+  String event_status_in_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Starts in $count hours',
+      one: 'Starts in 1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_in_minutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Starts in $count minutes',
+      one: 'Starts in 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_hours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ended $count hours ago',
+      one: 'Ended 1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_plays(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted plays',
+      one: '1 play',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_status_ended_just_now => 'Ended just now';
+
+  @override
+  String event_status_ended_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ended $count days ago',
+      one: 'Ended 1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_weeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ended $count weeks ago',
+      one: 'Ended 1 week ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_months(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ended $count months ago',
+      one: 'Ended 1 month ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String event_status_ended_years(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ended $count years ago',
+      one: 'Ended 1 year ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get event_info_button => 'About this event';
+
+  @override
+  String get event_info_when => 'When';
+
+  @override
+  String get event_info_where => 'Where';
+
+  @override
+  String get event_info_your_time => 'your time';
+
+  @override
+  String get event_info_share => 'Share event';
+
+  @override
+  String get event_join_hint =>
+      'Join to keep this event on your Home and be counted as a participant.';
+
+  @override
+  String get home_todays_practice => 'Today\'s practice';
+
+  @override
+  String get home_practice_start => 'Start';
 
   @override
   String get simple_practice_title => 'Practice';

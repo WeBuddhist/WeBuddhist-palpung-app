@@ -9,6 +9,7 @@ App-wide authentication and user profile. Firebase Authentication proves who the
 ## User-facing functionality
 
 - Firebase sign-in: Google, Apple (iOS), phone/SMS (own number + code screen). Google and Apple run in place (`AuthState.isSigningIn`, no splash); the button last used on this phone is tagged "Last used"
+- Email and password: sign in, make an account, ask for a new password. These call the backend directly, without Firebase, and a guest's data does not move to the account (`AuthService._passwordLogin`)
 - New accounts the provider shared no name for are created with a filled-in name (`AccountNames`), never a form; phone accounts name themselves in onboarding
 - One-time sign-out of the Auth0 session left by builds before the switch
 - Guests: a first launch makes a guest account without asking (`_beginFirstRun`, `loginAsGuest` with no name) and goes to onboarding; signing out or deleting the account goes on as a new guest. The login page is only for an account whose session was lost
@@ -40,7 +41,7 @@ auth/
 | Token refresh | `auth_service.dart` (`getValidAccessToken` / `forceRefreshAccessToken`, single-flight `_refresh`), `core/network/auth_service_token_provider.dart`, `core/network/interceptors/retry_interceptor.dart` |
 | Auth0 → Firebase | `data/session/legacy_auth0_cleanup.dart` (the only `auth0_flutter` use left; remove with the package) |
 | Init | `domain/usecases/initialize_auth_usecase.dart` |
-| Login UI | `presentation/widgets/login_drawer.dart`, `presentation/screens/login_page.dart`, `auth_buttons.dart`, `social_login_button.dart`, `presentation/screens/phone_login_screen.dart`, `presentation/utils/login_failure_text.dart` |
+| Login UI | `presentation/widgets/login_drawer.dart`, `presentation/screens/login_page.dart`, `auth_buttons.dart`, `social_login_button.dart`, `presentation/screens/phone_login_screen.dart`, `email_login_screen.dart`, `presentation/utils/login_failure_text.dart` |
 | Session side effects | `presentation/providers/user_session_bootstrap.dart` (clears auth-scoped HTTP cache + user providers on auth transitions) |
 | Analytics | `presentation/utils/auth_analytics.dart` |
 | Barrel | `auth.dart` |

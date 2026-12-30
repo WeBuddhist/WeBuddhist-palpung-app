@@ -23,11 +23,14 @@ its entry file (always `--flavor prod`):
 | testing | `lib/main_staging.dart` | merge to `main` → TestFlight + Play internal |
 | prod | `lib/main_prod.dart` | push a `vX.Y.Z` tag → App Store + Play production |
 
-1. Merge to **`develop`**: tests only, no app build.
+1. Open a pull request to **`develop`**: CI runs the tests and checks that the
+   web app builds. Merging it builds nothing.
 2. Merge `develop` into **`main`**: CI bumps the version (commits it to `main`),
    builds against the **testing** server and uploads to TestFlight and the Play
-   internal track. Several merges before a release keep the same pending
-   version; it only goes up when a bigger change lands.
+   internal track. It also updates the two web sites, preview.webuddhist.com
+   (testing server) and prod-preview.webuddhist.com (prod server). Several
+   merges before a release keep the same pending version; it only goes up when a
+   bigger change lands.
 3. When testing passes, tag **the commit CI built**. The run summary of the
    testing build prints the exact commands:
 
@@ -45,3 +48,20 @@ its entry file (always `--flavor prod`):
    and released automatically once Apple approves it, and goes to Google Play
    production for 100% of users. An older version still in App Store review is
    withdrawn, and this one takes its place.
+
+### Store preview images
+
+The release does not touch the preview images. To change them, commit the new
+ones to a branch and run **🖼️ Store images** (`.github/workflows/store-images.yml`)
+from that branch before pushing the tag, with the version about to be released:
+first as a dry run, then with "Only check the images" off. While an older
+version is still in App Store review the job stops: wait for it, or remove it
+from review in App Store Connect.
+
+- App Store: `ci/store_images/ios/en-US/*.jpg`. Apple tells iPhone and iPad
+  apart by the size: 1320x2868 and 1206x2622 for iPhone, 2064x2752 for iPad.
+- Google Play: `ci/store_images/android/en-US/images/phoneScreenshots/`,
+  `sevenInchScreenshots/` and `tenInchScreenshots/`.
+
+They show in the order of their names. The App Store's go live with the
+release; Google Play's as soon as Google has checked them.

@@ -6,45 +6,51 @@ import 'package:flutter_pecha/features/plans/data/models/plan_video_model.dart';
 import 'package:flutter_pecha/features/plans/presentation/utils/event_replays.dart';
 import 'package:flutter_pecha/features/reader/data/models/navigation_context.dart';
 
-/// What the event page hands [GroupEventCollectionLiveScreen].
-class GroupEventCollectionLiveArgs {
-  const GroupEventCollectionLiveArgs({
+/// The room of an event without a plan: its recitation collection, if it has
+/// one, and its stream. There are no days to show, so finishing the text
+/// leaves the page.
+class GroupEventCollectionLiveScreen extends StatelessWidget {
+  const GroupEventCollectionLiveScreen({
+    super.key,
     required this.event,
     required this.online,
     this.navigationContext,
     this.readOnly = false,
+    this.joined = false,
+    this.initialTab,
+    this.onLeft,
   });
 
   final GroupEvent event;
 
-  /// Joined online: the room starts with the video.
+  /// Followed online: the room starts with the video.
   final bool online;
 
   /// Opens on the collection item the reader starts with; null for an event
   /// with a stream and nothing to read.
   final NavigationContext? navigationContext;
+
+  /// See [EventRoom.readOnly] and [EventRoom.joined].
   final bool readOnly;
-}
+  final bool joined;
+  final EventRoomTab? initialTab;
 
-/// The room of an event without a plan: its recitation collection, if it has
-/// one, and its stream. There are no days to show, so finishing the text
-/// leaves the page.
-class GroupEventCollectionLiveScreen extends StatelessWidget {
-  const GroupEventCollectionLiveScreen({super.key, required this.args});
-
-  final GroupEventCollectionLiveArgs args;
+  /// See [EventRoom.onLeft].
+  final VoidCallback? onLeft;
 
   @override
   Widget build(BuildContext context) {
-    final event = args.event;
-    final navigationContext = args.navigationContext;
+    final navigationContext = this.navigationContext;
     final item = navigationContext?.currentItem;
     return EventRoom(
       eventId: event.id,
       title: event.title,
       event: event,
-      online: args.online,
-      readOnly: args.readOnly,
+      online: online,
+      readOnly: readOnly,
+      joined: joined,
+      initialTab: initialTab,
+      onLeft: onLeft,
       cover: ResponsiveCoverImage(image: event.image, fit: BoxFit.cover),
       replaysOf:
           (latest, liveVideoIds) => _replays(latest ?? event, liveVideoIds),

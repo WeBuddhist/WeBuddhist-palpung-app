@@ -60,6 +60,15 @@ class PlanEmbeddedController extends ChangeNotifier {
     _show(item, navigationContext);
   }
 
+  /// Puts [item] in the place of the same one, for what else it carries, as
+  /// which chants count once read. The hosted screen stays as it is.
+  void handOver(PlanTextItem item, NavigationContext navigationContext) {
+    if (!isOpen) return;
+    _item = item;
+    _navigationContext = navigationContext;
+    notifyListeners();
+  }
+
   void close([Object? result]) {
     final completer = _completer;
     if (completer == null) return;

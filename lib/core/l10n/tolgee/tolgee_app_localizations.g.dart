@@ -1900,6 +1900,13 @@ class TolgeeAppLocalizations extends AppLocalizations {
   );
 
   @override
+  String get connect_in_person_and_online => TolgeeBridge.get(
+    localeName,
+    'connect_in_person_and_online',
+    () => _fallback.connect_in_person_and_online,
+  );
+
+  @override
   String get connect_ended => TolgeeBridge.get(
     localeName,
     'connect_ended',
@@ -12363,6 +12370,191 @@ class TolgeeAppLocalizations extends AppLocalizations {
     localeName,
     'event_room_day_empty',
     () => _fallback.event_room_day_empty,
+  );
+
+  @override
+  String get home_ongoing_events => TolgeeBridge.get(
+    localeName,
+    'home_ongoing_events',
+    () => _fallback.home_ongoing_events,
+  );
+
+  @override
+  String get home_upcoming_events => TolgeeBridge.get(
+    localeName,
+    'home_upcoming_events',
+    () => _fallback.home_upcoming_events,
+  );
+
+  @override
+  String get events_section_ongoing => TolgeeBridge.get(
+    localeName,
+    'events_section_ongoing',
+    () => _fallback.events_section_ongoing,
+  );
+
+  @override
+  String get events_section_upcoming => TolgeeBridge.get(
+    localeName,
+    'events_section_upcoming',
+    () => _fallback.events_section_upcoming,
+  );
+
+  @override
+  String event_status_day_of(int day, int total) => TolgeeBridge.format(
+    localeName,
+    'event_status_day_of',
+    <String, Object>{'day': day, 'total': total},
+    () => _fallback.event_status_day_of(day, total),
+  );
+
+  @override
+  String get event_status_ongoing => TolgeeBridge.get(
+    localeName,
+    'event_status_ongoing',
+    () => _fallback.event_status_ongoing,
+  );
+
+  @override
+  String event_status_in_days(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_in_days',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_in_days(count),
+  );
+
+  @override
+  String get event_status_tomorrow => TolgeeBridge.get(
+    localeName,
+    'event_status_tomorrow',
+    () => _fallback.event_status_tomorrow,
+  );
+
+  @override
+  String event_status_in_hours(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_in_hours',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_in_hours(count),
+  );
+
+  @override
+  String event_status_in_minutes(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_in_minutes',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_in_minutes(count),
+  );
+
+  @override
+  String event_status_ended_hours(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_ended_hours',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_ended_hours(count),
+  );
+
+  @override
+  String event_plays(int count, String formatted) => TolgeeBridge.format(
+    localeName,
+    'event_plays',
+    <String, Object>{'count': count, 'formatted': formatted},
+    () => _fallback.event_plays(count, formatted),
+  );
+
+  @override
+  String get event_status_ended_just_now => TolgeeBridge.get(
+    localeName,
+    'event_status_ended_just_now',
+    () => _fallback.event_status_ended_just_now,
+  );
+
+  @override
+  String event_status_ended_days(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_ended_days',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_ended_days(count),
+  );
+
+  @override
+  String event_status_ended_weeks(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_ended_weeks',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_ended_weeks(count),
+  );
+
+  @override
+  String event_status_ended_months(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_ended_months',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_ended_months(count),
+  );
+
+  @override
+  String event_status_ended_years(int count) => TolgeeBridge.format(
+    localeName,
+    'event_status_ended_years',
+    <String, Object>{'count': count},
+    () => _fallback.event_status_ended_years(count),
+  );
+
+  @override
+  String get event_info_button => TolgeeBridge.get(
+    localeName,
+    'event_info_button',
+    () => _fallback.event_info_button,
+  );
+
+  @override
+  String get event_info_when => TolgeeBridge.get(
+    localeName,
+    'event_info_when',
+    () => _fallback.event_info_when,
+  );
+
+  @override
+  String get event_info_where => TolgeeBridge.get(
+    localeName,
+    'event_info_where',
+    () => _fallback.event_info_where,
+  );
+
+  @override
+  String get event_info_your_time => TolgeeBridge.get(
+    localeName,
+    'event_info_your_time',
+    () => _fallback.event_info_your_time,
+  );
+
+  @override
+  String get event_info_share => TolgeeBridge.get(
+    localeName,
+    'event_info_share',
+    () => _fallback.event_info_share,
+  );
+
+  @override
+  String get event_join_hint => TolgeeBridge.get(
+    localeName,
+    'event_join_hint',
+    () => _fallback.event_join_hint,
+  );
+
+  @override
+  String get home_todays_practice => TolgeeBridge.get(
+    localeName,
+    'home_todays_practice',
+    () => _fallback.home_todays_practice,
+  );
+
+  @override
+  String get home_practice_start => TolgeeBridge.get(
+    localeName,
+    'home_practice_start',
+    () => _fallback.home_practice_start,
   );
 
   @override

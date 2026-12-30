@@ -28,6 +28,9 @@ class ConnectFeedItemView extends StatelessWidget {
     final post = item.post;
     if (item.type == ConnectFeedItemType.post && post != null) {
       return ConnectPostCard(
+        // Rows move up when Home drops an event it already lists; without
+        // this the next post would keep this one's like.
+        key: ValueKey(post.id),
         post: post,
         includeUnfollowed: includeUnfollowed,
         placement: placement,

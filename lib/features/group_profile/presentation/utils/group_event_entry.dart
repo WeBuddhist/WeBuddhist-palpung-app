@@ -7,39 +7,46 @@ import 'package:flutter_pecha/features/recitation/data/models/recitation_live_po
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Route extra that has the event page go straight on into the event when
-/// the person has joined it. The event then takes the page's place, so Back
-/// returns to where it was tapped. Anyone else stays on the page, to join.
-class EnterGroupEvent {
-  const EnterGroupEvent();
-}
-
-/// Opens [eventId] at the person's last view, or its page when they have not
-/// joined it. [source] names the entry point for `group_event_viewed`.
+/// Opens [eventId]: the event itself, or what it is about when there is
+/// nothing to read or watch in it. [source] names the entry point for
+/// `group_event_viewed`. With [join], the person pressed Join on the way in:
+/// the event joins them once it is open, as its own Join does. With [live],
+/// they come from its live stream: see [EventEntry.live].
 void enterGroupEvent(
   BuildContext context,
   String eventId, {
   required String source,
+  bool join = false,
+  bool live = false,
 }) {
   context.push(
     AppRoutes.groupEventPath(eventId, source: source),
-    extra: const EnterGroupEvent(),
+    extra: join || live ? EventEntry(join: join, live: live) : null,
   );
+}
+
+/// Sent along as the route's `extra`, not in its address: a link must never
+/// join anyone.
+class EventEntry {
+  const EventEntry({this.join = false, this.live = false});
+
+  final bool join;
+
+  /// It opens on the stream, for whoever joined it in person too, unless they
+  /// last chose another way to follow it.
+  final bool live;
 }
 
 /// Where the live recitation of [eventId] is now, or null when it has not
 /// started or cannot be asked.
 Future<RecitationLivePosition?> currentLivePosition(
-  WidgetRef ref,
+  ProviderContainer container,
   String eventId,
 ) async {
-  // Read before the await: the event page may close meanwhile, and its ref
-  // throws once disposed.
-  final authService = ref.read(authServiceProvider);
-  final baseUrl = ref.read(apiConfigProvider).baseUrl;
+  final baseUrl = container.read(apiConfigProvider).baseUrl;
   final String? token;
   try {
-    token = await authService.getValidAccessToken();
+    token = await container.read(authServiceProvider).getValidAccessToken();
   } catch (_) {
     return null;
   }

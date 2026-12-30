@@ -65,5 +65,16 @@ void main() {
         '28 Dec 2026 – 4 Jan 2027',
       );
     });
+
+    test('the current year goes without saying at the start', () {
+      String range(int startYear) => formatGroupEventDayRange(
+        DateTime(startYear, 12, 25),
+        DateTime(startYear + 1, 1, 3),
+        'en',
+        currentYear: 2026,
+      );
+      expect(range(2026), '25 Dec - 3 Jan 2027');
+      expect(range(2027), '25 Dec 2027 - 3 Jan 2028');
+    });
   });
 }

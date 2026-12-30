@@ -22,7 +22,7 @@ Read both doc/README.md files, then …
 
 | Feature | Doc | Maturity | Notes |
 |---------|-----|----------|-------|
-| [auth](../auth/doc/README.md) | Auth0 + profile | App-critical | Consumed everywhere |
+| [auth](../auth/doc/README.md) | Sign-in, guests, profile | App-critical | Consumed everywhere |
 | [calendar](../calendar/doc/README.md) | Tibetan calendar | Production | Hybrid offline engine |
 | [comment_safety](../comment_safety/doc/README.md) | Report and Block | Production | Behind `BRAND_FEATURE_COMMENT_SAFETY` |
 | [community_home](../community_home/doc/README.md) | Community and practice first on Home | Production | Behind `BRAND_FEATURE_COMMUNITY_HOME` |
@@ -32,7 +32,7 @@ Read both doc/README.md files, then …
 | [explore](../explore/doc/README.md) | Explore tab | **Placeholder** | Not in nav |
 | [group_profile](../group_profile/doc/README.md) | Group pages | Production | Heavy provider hub |
 | [home](../home/doc/README.md) | Home + main nav | Production | Partial barrel |
-| [learn](../learn/doc/README.md) | Learn tab | **Placeholder** | Not in nav |
+| [learn](../learn/doc/README.md) | Learn tab | Behind a switch | Hidden unless `LEARN_TAB_ENABLED=true` |
 | [library](../library/doc/README.md) | Library (texts) API client | **Foundation** | Serves texts, reader, chants |
 | [mala](../mala/doc/README.md) | Prayer-bead counter | Production | Also see [mala/README.md](../mala/README.md) |
 | [more](../more/doc/README.md) | Me + Settings | Production | Screens at presentation root |

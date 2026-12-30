@@ -226,10 +226,15 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       _isLiveRecitation && widget.sources.every((s) => s.loadsWholeText);
 
   /// The whole collection is still coming in: the page shows how much of
-  /// it has, until it all has or [readerLiveCollectionWait] runs out.
+  /// it has, until it all has, no other text has come for a while
+  /// ([readerLiveCollectionStall]) or [readerLiveCollectionWait] runs out.
   bool _preparing = false;
   bool _preparingOver = false;
   Timer? _preparingTimer;
+
+  /// Runs from the last text that came in, and how many were in by then.
+  Timer? _stallTimer;
+  int _preparedCount = 0;
 
   /// The verse (source and line id) and round the live position was last
   /// placed at, to tell a controller jump to a new section or round from
@@ -261,8 +266,13 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
   /// Opened following a live room: the page waits, drawing no list, until
   /// the live verse is in and its translation line with it, so the first
   /// list drawn is already at the verse. After [liveOpenHoldLimit] the page
-  /// shows as it is.
+  /// shows as it is, and at once when nobody leads the room ([_roomQuiet]).
   bool _liveHold = false;
+
+  /// The room has said it is at no verse, or has not answered in time: the
+  /// page does not wait for one. One that comes later is scrolled to.
+  bool _roomQuiet = false;
+  Timer? _roomTimer;
   bool _liveHoldExpired = false;
   Timer? _liveHoldTimer;
 
@@ -338,6 +348,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     _itemPositionsListener.itemPositions.addListener(_onScrollPositionChanged);
 
     final liveEventId = _liveEventId;
+    final live =
+        _isLiveRecitation && liveEventId != null
+            ? ref.read(recitationLiveProvider(liveEventId))
+            : null;
     if (_wholeCollection) {
       _startedCount = widget.sources.length;
       _preparing = true;
@@ -345,25 +359,19 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
         if (mounted && _preparing) setState(() => _preparingOver = true);
       });
     }
-    if (_isLiveRecitation &&
-        liveEventId != null &&
-        ref.read(recitationLiveProvider(liveEventId)).isFollowing) {
+    if (live != null &&
+        live.isFollowing &&
+        // Refused, as without an account: no verse is coming.
+        live.connection != RecitationLiveConnection.unavailable) {
       _liveHold = true;
       // The wait for the live verse runs once the collection is in.
       if (!_preparing) _startLiveHoldTimers();
-      // Following puts the bars and the pill away, the header resizing the
-      // text area as it goes: done now, behind the loading circle, so the
-      // verse is measured in the page as it then stays.
-      _pillVisible = false;
-      _focusMode.hide();
       _preloadLatinFonts();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        widget.onScrollDirectionChanged?.call(true);
-        Timer(ReaderConstants.focusModeDuration * 1.5, () {
-          if (mounted && _liveHold) setState(() => _barsAway = true);
-        });
-      });
+      if (live.hasPosition) {
+        _putBarsAway();
+      } else {
+        _waitForRoom(live.connection);
+      }
     }
 
     // Expose scroll controller to parent
@@ -371,6 +379,59 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       widget.onScrollControllerReady?.call(_scrollToSegment);
       widget.onScrollToTopReady?.call(_scrollToTop);
     });
+  }
+
+  /// Following puts the bars and the pill away, the header resizing the
+  /// text area as it goes: done now, behind the loading circle, so the verse
+  /// is measured in the page as it then stays.
+  void _putBarsAway() {
+    _pillVisible = false;
+    _focusMode.hide();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onScrollDirectionChanged?.call(true);
+      Timer(ReaderConstants.focusModeDuration * 1.5, () {
+        if (mounted && _liveHold) setState(() => _barsAway = true);
+      });
+    });
+  }
+
+  /// Gives a room with no known verse a moment to name one: the text is on
+  /// the phone, and most of the time nobody leads yet. Connected, the room
+  /// sends its verse right behind its greeting; with no connection there is
+  /// nothing to wait for.
+  void _waitForRoom(RecitationLiveConnection connection) {
+    _roomTimer?.cancel();
+    switch (connection) {
+      case RecitationLiveConnection.idle:
+      case RecitationLiveConnection.connecting:
+        _roomTimer = Timer(liveOpenRoomLimit, _onRoomQuiet);
+      case RecitationLiveConnection.connected:
+        _roomTimer = Timer(liveOpenSnapshotLimit, _onRoomQuiet);
+      case RecitationLiveConnection.reconnecting:
+      case RecitationLiveConnection.ended:
+      case RecitationLiveConnection.unavailable:
+        _roomQuiet = true;
+    }
+  }
+
+  void _onRoomQuiet() {
+    if (!mounted || !_liveHold) return;
+    if (ref.read(recitationLiveProvider(_liveEventId!)).hasPosition) return;
+    setState(() => _roomQuiet = true);
+  }
+
+  /// What the room says while the page waits for its verse.
+  void _onRoomHeard(RecitationLiveState? previous, RecitationLiveState next) {
+    if (next.hasPosition) {
+      if (previous?.hasPosition ?? false) return;
+      _roomTimer?.cancel();
+      _roomQuiet = false;
+      _putBarsAway();
+    } else if (!_roomQuiet && previous?.connection != next.connection) {
+      _waitForRoom(next.connection);
+      if (_roomQuiet) setState(() {});
+    }
   }
 
   /// The limits on waiting for the live verse ([liveOpenHoldLimit]) and
@@ -391,6 +452,8 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     );
     _debounceTimer?.cancel();
     _preparingTimer?.cancel();
+    _stallTimer?.cancel();
+    _roomTimer?.cancel();
     _liveHoldTimer?.cancel();
     _translationWaitTimer?.cancel();
     _releaseTimer?.cancel();
@@ -2159,7 +2222,10 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
   ) {
     if (!mounted) return;
     final lostSync = next.outOfSync && previous?.outOfSync != true;
-    if (!next.isFollowing || lostSync) {
+    final refused =
+        next.connection == RecitationLiveConnection.unavailable &&
+        previous?.connection != RecitationLiveConnection.unavailable;
+    if (!next.isFollowing || lostSync || refused) {
       // Nothing to wait for: the page shows as it is, its bars back.
       if (_liveHold) {
         setState(() => _liveHold = false);
@@ -2167,6 +2233,7 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
       }
       if (!next.isFollowing) _releaseHeldSources();
     }
+    if (_liveHold) _onRoomHeard(previous, next);
     if (next.position == null) return;
     final positionChanged = previous?.position != next.position;
     final followRequested = previous?.followRequest != next.followRequest;
@@ -3403,9 +3470,17 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     // ([_startTranslationAt]): its key ignores where it starts, so one
     // started before would stay at the text's first page.
     // In a whole collection it waits for the text to be in whole, so it
-    // loads whole too ([ReaderWholeTextDownloads.isShownWhole]).
+    // loads whole too ([ReaderWholeTextDownloads.isShownWhole]). One read
+    // whole starts at no verse, so it does not wait for the live one.
+    final isInWhole =
+        _readsWhole &&
+        state.status == ReaderStatus.loaded &&
+        !state.hasNextPage &&
+        !state.hasPreviousPage;
     final translationWaits =
-        (_liveHold && !_hasComputedSecondaryInitial.contains(index)) ||
+        (_liveHold &&
+            !isInWhole &&
+            !_hasComputedSecondaryInitial.contains(index)) ||
         (_wholeCollection && state.status != ReaderStatus.loaded);
     if (secondaryActive && !translationWaits) {
       // The key's identity ignores the anchor; a read leaves it uncomputed.
@@ -3676,10 +3751,12 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
               )
               .length;
       if (ready < views.length && !_preparingOver) {
+        _watchForStall(views, ready);
         return _holdingPage(views, progress: (ready, views.length));
       }
       _preparing = false;
       _preparingTimer?.cancel();
+      _stallTimer?.cancel();
       _logOpen('collection in, $ready of ${views.length} texts');
       if (_liveHold) _startLiveHoldTimers();
     }
@@ -3957,12 +4034,41 @@ class _ReaderContentPartState extends ConsumerState<ReaderContentPart> {
     return liveScrollTarget(index: index);
   }
 
+  /// Draws the texts in once no other has come for a while, so that one the
+  /// library is slow to send does not keep back all those on the phone. The
+  /// text the page opens at is waited for longer: it would otherwise go in
+  /// above what is being read.
+  void _watchForStall(List<_SourceView> views, int ready) {
+    if (ready == _preparedCount) return;
+    _preparedCount = ready;
+    _stallTimer?.cancel();
+    final position =
+        _liveHold
+            ? ref.read(recitationLiveProvider(_liveEventId!)).position
+            : null;
+    bool isIn(_SourceView view) => view.state.status == ReaderStatus.loaded;
+    if (!views.any(isIn)) return;
+    final opensAt = views.firstWhere(
+      (v) => position != null && v.params.textId == position.textId,
+      orElse: () => views.first,
+    );
+    _stallTimer = Timer(
+      isIn(opensAt)
+          ? readerLiveCollectionStall
+          : readerLiveCollectionStall * 4,
+      () {
+        if (mounted && _preparing) setState(() => _preparingOver = true);
+      },
+    );
+  }
+
   /// Whether the page still waits: for the live verse until
   /// [liveOpenHoldLimit], and once it is found, for its translation until
   /// [liveOpenTranslationLimit], since one landing after the verse shows
   /// grows it and moves the page.
   bool get _holdWaiting =>
       _liveHold &&
+      !_roomQuiet &&
       (!_liveHoldExpired || (_lastLiveVerse != null && !_translationWaitOver));
 
   /// The page while it waits for the live verse: the loading circle, and

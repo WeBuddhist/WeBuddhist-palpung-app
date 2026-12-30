@@ -3,6 +3,7 @@ import 'package:flutter_pecha/features/group_chat/data/models/chat_message_paren
 import 'package:flutter_pecha/features/group_chat/data/models/chat_message_reaction_dto.dart';
 import 'package:flutter_pecha/features/group_chat/data/models/chat_message_reaction_user_dto.dart';
 import 'package:flutter_pecha/features/group_chat/data/models/chat_room_dto.dart';
+import 'package:flutter_pecha/features/group_chat/data/models/chat_room_mantra_dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -261,6 +262,25 @@ void main() {
       final none = ChatRoomDTO.fromJson({...json, 'mantra': null});
       expect(none.mantra, isNull);
       expect(none.toJson(), isNot(contains('mantra')));
+    });
+
+    test('a prayer floats the pronunciation, else the mantra text', () {
+      String? floated(Map<String, dynamic> mantra) =>
+          ChatRoomMantraDTO.fromJson({'id': 'm1', ...mantra}).prayerText;
+
+      expect(
+        floated({'mantra': 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།', 'pronunciation': ' Om Bhrum Soha '}),
+        'Om Bhrum Soha',
+      );
+      for (final empty in [null, '', '  ']) {
+        expect(
+          floated({'mantra': ' ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ། ', 'pronunciation': empty}),
+          'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།',
+          reason: 'pronunciation: "$empty"',
+        );
+      }
+      expect(floated({'mantra': ' ', 'pronunciation': ''}), isNull);
+      expect(floated({'title': 'Ushnishavijaya'}), isNull);
     });
 
     test('ChatRoomDTO without is_official, or with junk, is not official', () {

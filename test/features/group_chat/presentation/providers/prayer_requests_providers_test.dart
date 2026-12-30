@@ -988,6 +988,21 @@ void main() {
       expect(notifier.state.mantra, isNull);
     });
 
+    test('a room mantra without a pronunciation is kept in its own script '
+        '(#1489)', () async {
+      repository =
+          _FakeGroupChatRepository()
+            ..roomMantra = const ChatRoomMantraDTO(
+              id: 'm1',
+              mantra: 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།',
+            );
+      container = buildContainer();
+
+      final notifier = _keepAlive(container);
+      await _settle();
+      expect(notifier.state.mantra, 'ཨོཾ་བྷྲཱུྃ་སྭཱཧཱ།');
+    });
+
     test('the room counts as fetched only once its requests load, so a '
         'failed list never marks the board read', () async {
       repository =

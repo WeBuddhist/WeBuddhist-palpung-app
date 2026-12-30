@@ -137,8 +137,12 @@ Context-free paths (e.g. notification scheduling) use
 
 ## Adding a new UI string
 
-1. Add the key and placeholder metadata to `app_en.arb`. Add bundled values to
-   the other ARBs when they are already available.
+A new string is translated into every language in the pull request that adds
+it, and is in Tolgee with the release that ships it.
+
+1. Add the key and placeholder metadata to `app_en.arb`, and its translation to
+   the twelve other ARBs. `test/core/l10n/arb_complete_test.dart` fails while a
+   language lacks it.
 2. Create any missing Tolgee keys (always inspect the dry run first):
 
 ```sh
@@ -154,7 +158,8 @@ dart run tool/generate_tolgee_bridge.dart
 ```
 
 4. Use `context.l10n.your_new_key` in the widget.
-5. Translate the created key in Tolgee (namespace `webuddhist`).
+5. Once merged to `develop` and before the release, run the **Tolgee Sync**
+   workflow. It creates the key in Tolgee with the translations of the ARBs.
 6. Publish Content Delivery.
 7. Relaunch the app (or switch language) to pick up the remote value.
 
@@ -206,7 +211,8 @@ Network sync commands need a write-capable project API key. Never put it in
 1. Open Tolgee → select the WeBuddhist project → **Project API Keys** (Account /
    project settings → API keys).
 2. Click **+ API Key**.
-3. Grant at least `keys.create`, plus `keys.view` and `translations.view`.
+3. Grant at least `keys.create`, `translations.edit` (for `fill`), `keys.view`
+   and `translations.view`.
    (Tolgee has no `languages.view` scope.)
 4. Copy the `tgpak_...` value once and place it only where sync tooling reads it:
    - **Local:** current shell session — macOS/Linux
@@ -226,7 +232,7 @@ key (`tgpak_...`), not a personal access token.
 
 | Key | Where | Purpose | Scopes |
 | --- | --- | --- | --- |
-| `TOLGEE_SYNC_API_KEY` | shell env / GitHub secret only | Local or CI ARB ↔ Tolgee sync | write sync (`keys.create` + view scopes) |
+| `TOLGEE_SYNC_API_KEY` | shell env / GitHub secret only | Local or CI ARB ↔ Tolgee sync | write sync (`keys.create`, `translations.edit` + view scopes) |
 
 ### Manual vs automatic sync
 
@@ -335,6 +341,21 @@ the API create alone does not refresh CDN files.
 dart run tool/tolgee_sync.dart push
 ```
 
+The key also carries the translations the other ARBs hold.
+
+#### 4a. Fill
+
+For keys Tolgee already has, sends the ARB's translation in each language where
+Tolgee has none. A text Tolgee holds is never changed. A language with no text
+at all is skipped, because the project most likely lacks it: add it in Tolgee
+and import its ARB there first. In the workflow a failure here turns the run
+red at the end, after the pull and the sync PR.
+
+```powershell
+dart run tool/tolgee_sync.dart fill --dry-run
+dart run tool/tolgee_sync.dart fill
+```
+
 #### 4b. Intentions
 
 Reads the public `GET /intentions` list from the WeBuddhist API (default
@@ -423,7 +444,7 @@ dart run tool/tolgee_sync.dart doctor --remote
 
 The Tolgee Sync workflow runs on the Friday **1:15 PM IST** schedule (or via
 **Run workflow**). It does **not** silently rewrite `develop` or ship
-translations to production by itself. It runs push → pull → `flutter gen-l10n`
+translations to production by itself. It runs push → fill → intentions → pull → `flutter gen-l10n`
 → bridge generate → `doctor --remote` → open a PR via
 `peter-evans/create-pull-request`. Humans still review and merge.
 

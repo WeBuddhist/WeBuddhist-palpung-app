@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/config/router/shell_push.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/constants/app_config.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/core/theme/font_config.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
+import 'package:flutter_pecha/core/l10n/intl_format_locale.dart';
+import 'package:flutter_pecha/core/theme/app_colors.dart';
+import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/streak_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_chat_button.dart';
 import 'package:flutter_pecha/features/more/presentation/providers/user_stats_provider.dart';
@@ -15,7 +19,7 @@ import 'package:flutter_pecha/features/more/presentation/widgets/streak_share_sh
 import 'package:flutter_pecha/shared/utils/helper_functions.dart';
 import 'package:flutter_pecha/shared/widgets/main_tab_app_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 /// Home tab app bar with greeting and quick actions.
 class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -74,12 +78,44 @@ class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
     return _toolbarHeight;
   }
 
-  /// Height for [firstName]. One line keeps today's bar height, so the gap
-  /// under a short name stays put. Wrapped lines add only their own height.
+  static const double _dateFontSize = 13;
+  static const double _dateSpacing = 2;
+
+  static TextStyle _dateStyle(BuildContext context) =>
+      Theme.of(context).textTheme.bodyMedium!.copyWith(
+        fontSize: _dateFontSize,
+        fontWeight: FontWeight.w400,
+        height: 18 / _dateFontSize,
+        color:
+            Theme.of(context).brightness == Brightness.dark
+                ? AppColors.textTertiaryDark
+                : AppColors.textSecondary,
+      );
+
+  /// The date's line under the greeting, with the space above it. Every
+  /// date is one line, so any text measures the same.
+  static double _dateLineHeight(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: '0', style: _dateStyle(context)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(
+        context,
+      ).clamp(maxScaleFactor: _titleMaxTextScale),
+    )..layout();
+    final height = painter.height;
+    painter.dispose();
+    return _dateSpacing + height;
+  }
+
+  /// Height for [firstName] and the date under it. One line keeps the bar's
+  /// height, so the gap under a short name stays put. Wrapped lines add only
+  /// their own height.
   static double toolbarHeightFor({
     required BuildContext context,
     required String? firstName,
-  }) {
+  }) => _greetingHeightFor(context, firstName) + _dateLineHeight(context);
+
+  static double _greetingHeightFor(BuildContext context, String? firstName) {
     final displayName = _wrappedDisplayName(firstName);
     final singleLineHeight = _singleLineToolbarHeight(context, firstName);
     if (displayName == null) return singleLineHeight;
@@ -111,9 +147,7 @@ class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
-        style: MainTabAppBar.titleStyle(
-          context,
-        ).copyWith(fontSize: fontSize),
+        style: MainTabAppBar.titleStyle(context).copyWith(fontSize: fontSize),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(
@@ -144,10 +178,7 @@ class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
       height: toolbarHeight,
       child: Align(
         alignment: Alignment.topCenter,
-        child: SizedBox(
-          height: anchorHeight,
-          child: Center(child: child),
-        ),
+        child: SizedBox(height: anchorHeight, child: Center(child: child)),
       ),
     );
   }
@@ -173,7 +204,7 @@ class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
           _pinToFirstLine(
             context,
             IconButton(
-              onPressed: () => context.push(AppRoutes.calendar),
+              onPressed: () => context.pushInShell(AppRoutes.calendar),
               icon: Icon(
                 AppAssets.calendarDots,
                 size: 24,
@@ -188,14 +219,14 @@ class HomeTabAppBar extends ConsumerWidget implements PreferredSizeWidget {
   }
 }
 
-class _Greeting extends StatelessWidget {
+class _Greeting extends ConsumerWidget {
   const _Greeting({required this.firstName, required this.maxWidth});
 
   final String? firstName;
   final double maxWidth;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final localizations = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final greetingFontSize = getLocalizedFontSize(
@@ -252,6 +283,8 @@ class _Greeting extends StatelessWidget {
       );
     }
 
+    // Home stays open past midnight.
+    final today = ref.watch(homeClockProvider.select(DateUtils.dateOnly));
     return SizedBox(
       width: maxWidth,
       child: Padding(
@@ -261,7 +294,24 @@ class _Greeting extends StatelessWidget {
                   ? HomeTabAppBar.tibetanGreetingTopPadding
                   : 0,
         ),
-        child: greetingContent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            greetingContent,
+            const SizedBox(height: HomeTabAppBar._dateSpacing),
+            // Made smaller rather than cut, so the day of the month shows.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                DateFormat.MMMMEEEEd(intlFormatLocaleOf(context)).format(today),
+                maxLines: 1,
+                style: HomeTabAppBar._dateStyle(context),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

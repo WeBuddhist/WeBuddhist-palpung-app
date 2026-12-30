@@ -86,7 +86,7 @@ class _ConnectPostCardState extends ConsumerState<ConnectPostCard> {
   @override
   void didUpdateWidget(ConnectPostCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Feed cards have no keys, so a reorder can hand this state another post.
+    // Cards without a key can be handed another post by a reorder.
     if (widget.post.id != oldWidget.post.id) {
       _captionExpanded = false;
       _cancelViewTimer();
