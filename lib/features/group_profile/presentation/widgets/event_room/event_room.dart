@@ -166,7 +166,12 @@ class _EventRoomState extends ConsumerState<EventRoom>
   bool _unmuted = false;
 
   /// Whether the person counts as an online attendee, or is being made one.
-  late bool _attendsOnline = widget.joined && widget.online;
+  late bool _attendsOnline;
+
+  /// Joined in person, but came from the live stream, so the room opened on
+  /// it. They stay an in-person attendee until they pick a way to follow it
+  /// here themselves.
+  late bool _onlyLandedOnStream;
 
   /// Whether what the person does here is theirs to keep: their way of
   /// following, and attending online.
@@ -229,6 +234,12 @@ class _EventRoomState extends ConsumerState<EventRoom>
     super.initState();
     ScreenWakelock.hold(this);
     _keptText = widget.text;
+    _onlyLandedOnStream =
+        _takesPart &&
+        widget.online &&
+        _eventAsOpened()?.myParticipationType ==
+            GroupEventParticipationType.offline;
+    _attendsOnline = widget.joined && widget.online && !_onlyLandedOnStream;
     _mode = _startMode();
     // Picked the last time, sound and all.
     _unmuted =
@@ -241,10 +252,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
     _liveLanguage = _preferredLanguage;
     _text.addListener(_onHostChanged);
     widget.day?.controller.addListener(_onDayChanged);
-    _hours = Timer.periodic(
-      const Duration(seconds: 10),
-      (_) => _checkHours(),
-    );
+    _hours = Timer.periodic(const Duration(seconds: 10), (_) => _checkHours());
   }
 
   @override
@@ -260,6 +268,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
       // Attends in person until they follow the video. The prayer requests,
       // now there, must not take the page from the tab they are on.
       _attendsOnline = false;
+      _onlyLandedOnStream = false;
       _tab ??= _shownTab;
     }
     final text = widget.text;
@@ -308,22 +317,22 @@ class _EventRoomState extends ConsumerState<EventRoom>
     super.dispose();
   }
 
+  /// The event as the page that opened the room had it, if it did.
+  GroupEvent? _eventAsOpened() {
+    final detail = groupEventDetailProvider(widget.eventId);
+    return widget.event ??
+        (ref.exists(detail)
+            ? ref.read(detail).valueOrNull?.fold((_) => null, (event) => event)
+            : null);
+  }
+
   GroupEventMode _startMode() {
     // Looked back on: the recording when there is one, else the text.
     if (widget.readOnly) {
       return widget.online ? GroupEventMode.video : GroupEventMode.text;
     }
-    final detail = groupEventDetailProvider(widget.eventId);
     return eventStartMode(
-      event:
-          widget.event ??
-          // The event's page has it, when it opened the room.
-          (ref.exists(detail)
-              ? ref
-                  .read(detail)
-                  .valueOrNull
-                  ?.fold((_) => null, (event) => event)
-              : null),
+      event: _eventAsOpened(),
       online: widget.online,
       last:
           widget.joined
@@ -369,6 +378,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
   /// once the stream is on. Before that they only looked.
   void _attendOnceLive(GroupEvent? event, {required bool watching}) {
     if (event == null || _attendsOnline || !_takesPart) return;
+    if (_onlyLandedOnStream) return;
     if (!watching || !event.isLiveAt(DateTime.now())) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_attendOnline());
@@ -791,6 +801,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
     if (_takesPart) {
       ref.read(eventLastViewProvider).save(widget.eventId, mode);
     }
+    _onlyLandedOnStream = false;
     if (!isReading) unawaited(_attendOnline());
     // Finished and closed earlier in this visit: it opens again.
     if (isReading) _openText();
@@ -1102,7 +1113,9 @@ class _EventRoomState extends ConsumerState<EventRoom>
         end: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (streaming && languages != null && languages.available.length > 1)
+            if (streaming &&
+                languages != null &&
+                languages.available.length > 1)
               Flexible(
                 child: GroupEventLanguageDropdown(
                   language: languages.selected,
@@ -1115,8 +1128,7 @@ class _EventRoomState extends ConsumerState<EventRoom>
               tooltip: context.l10n.event_info_button,
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              onPressed:
-                  () => _openInfo(event),
+              onPressed: () => _openInfo(event),
             ),
           ],
         ),

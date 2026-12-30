@@ -1,5 +1,6 @@
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
+import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/state/auth_state.dart';
@@ -12,6 +13,8 @@ import 'package:flutter_pecha/features/home/presentation/providers/home_live_eve
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+
+import '../../../reader/fakes/fake_local_storage.dart';
 
 class _Auth extends StateNotifier<AuthState> implements AuthNotifier {
   _Auth(super.state);
@@ -45,41 +48,36 @@ class _Repository extends Fake implements GroupProfileRepositoryInterface {
 const _offline = Left<Failure, List<GroupEvent>>(NetworkFailure('offline'));
 
 void main() {
-  group('myLiveEvents', () {
-    test('keeps events of joined spaces and events the user joined', () {
-      const events = [
-        GroupEvent(id: 'mine', groupId: 'joined'),
-        GroupEvent(id: 'other', groupId: 'stranger'),
-        GroupEvent(id: 'attending', groupId: 'stranger', isJoined: true),
-        GroupEvent(id: 'also-mine', groupId: 'joined-too'),
-      ];
-      final kept = myLiveEvents(
-        events,
-        joinedSpaceIds: {'joined', 'joined-too'},
-      );
-      expect(kept.map((event) => event.id), ['mine', 'attending', 'also-mine']);
-    });
-
-    test('keeps only joined events when the user is in no space', () {
-      const events = [
-        GroupEvent(id: 'a', groupId: 'g1'),
-        GroupEvent(id: 'b', groupId: 'g2', isJoined: true),
-      ];
-      expect(myLiveEvents(events, joinedSpaceIds: const {}).single.id, 'b');
-    });
-  });
-
-  test('ownEventsFirst keeps each part in its order', () {
-    const events = [
-      GroupEvent(id: 'a', groupId: 'g1'),
-      GroupEvent(id: 'b', groupId: 'mine'),
-      GroupEvent(id: 'c', groupId: 'g2'),
-      GroupEvent(id: 'd', groupId: 'g3', isJoined: true),
+  group('liveEventsInOrder', () {
+    final events = [
+      const GroupEvent(id: 'other', groupId: 'g1'),
+      GroupEvent(id: 'older', groupId: 'g2', startDate: DateTime(2026, 12, 1)),
+      GroupEvent(id: 'newer', groupId: 'g3', startDate: DateTime(2026, 12, 9)),
+      const GroupEvent(id: 'space', groupId: 'mine'),
+      const GroupEvent(id: 'joined', groupId: 'g4', isJoined: true),
     ];
-    expect(
-      ownEventsFirst(events, joinedSpaceIds: {'mine'}).map((e) => e.id),
-      ['b', 'd', 'a', 'c'],
-    );
+    List<String> order(List<String> recentlyOpened) => [
+      for (final event in liveEventsInOrder(
+        events,
+        recentlyOpened: recentlyOpened,
+        joinedSpaceIds: {'mine'},
+      ))
+        event.id,
+    ];
+
+    test('never opened: joined, of my spaces, then the latest to start', () {
+      expect(order(const []), ['joined', 'space', 'newer', 'older', 'other']);
+    });
+
+    test('the most recently opened come first, joined or not', () {
+      expect(order(const ['older', 'over', 'joined']), [
+        'older',
+        'joined',
+        'space',
+        'newer',
+        'other',
+      ]);
+    });
   });
 
   group('todayLiveEventsProvider', () {
@@ -152,10 +150,11 @@ void main() {
     });
   });
 
-  group('homeOwnLiveNowProvider', () {
-    bool ownWith(List<GroupEvent> events, {List<String> joined = const []}) {
+  group('homeJoinedLiveNowProvider', () {
+    bool joinedWith(List<GroupEvent> events, {List<String> joined = const []}) {
       final container = ProviderContainer(
         overrides: [
+          localStorageServiceProvider.overrideWithValue(FakeLocalStorage()),
           todayLiveEventsProvider.overrideWith((ref) => events),
           joinedSpacesProvider.overrideWith(
             (ref) => JoinedSpaces(
@@ -166,14 +165,14 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      return container.read(homeOwnLiveNowProvider);
+      return container.read(homeJoinedLiveNowProvider);
     }
 
-    test('is true for a joined event or one of a joined space', () {
+    test('is true for a joined event, not for one of a joined space', () {
       const joined = GroupEvent(id: 'a', groupId: 'g1', isJoined: true);
       const other = GroupEvent(id: 'b', groupId: 'g2');
-      expect(ownWith([other, joined]), isTrue);
-      expect(ownWith([other], joined: ['g2']), isTrue);
+      expect(joinedWith([other, joined]), isTrue);
+      expect(joinedWith([other], joined: ['g2']), isFalse);
     });
 
     test('is false when only others\' events are live, or mine is over', () {
@@ -184,8 +183,8 @@ void main() {
         isJoined: true,
         liveNow: false,
       );
-      expect(ownWith([other, over], joined: ['g3']), isFalse);
-      expect(ownWith(const []), isFalse);
+      expect(joinedWith([other, over], joined: ['g3']), isFalse);
+      expect(joinedWith(const []), isFalse);
     });
   });
 

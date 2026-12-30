@@ -119,6 +119,8 @@ bool _followsOnline(GroupEvent event, {required bool joined}) =>
 /// [evenIfMissing], with the others: a collection that never loads must not
 /// keep anyone out of the event.
 ///
+/// [fromLive]: they come from its stream, see [EventEntry.live].
+///
 /// Takes the container, as the page can be left meanwhile.
 Future<EventOpening> findEventOpening(
   ProviderContainer container,
@@ -126,12 +128,20 @@ Future<EventOpening> findEventOpening(
   required bool joined,
   required DateTime now,
   bool evenIfMissing = false,
+  bool fromLive = false,
 }) async {
   if (!canEnterGroupEvent(event)) return const EventInfoOpening();
   final over = event.isOverAt(now);
   final hasVideo = GroupEventLiveUtils.videoIdOf(event) != null;
   // Without a plan, the recordings of a finished event are its own links.
-  final online = over ? hasVideo : _followsOnline(event, joined: joined);
+  final online =
+      over
+          ? hasVideo
+          : _followsOnline(event, joined: joined) ||
+              fromLive &&
+                  hasVideo &&
+                  event.isOnAirAt(now) &&
+                  container.read(eventLastViewProvider).of(event.id) == null;
 
   EventOpening withoutText(EventOpeningProblem? problem) =>
       hasVideo && (problem == null || evenIfMissing)

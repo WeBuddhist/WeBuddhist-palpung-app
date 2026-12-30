@@ -475,13 +475,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   final openPrayerRequests =
                       state.uri.queryParameters[AppRoutes.eventPrayersQuery] ==
                       '1';
+                  final entry = switch (state.extra) {
+                    final EventEntry entry => entry,
+                    _ => const EventEntry(),
+                  };
                   return GroupEventScreen(
                     // Another event opened in this one's place is a page of
                     // its own.
                     key: ValueKey(eventId),
                     eventId: eventId,
                     openPrayerRequests: openPrayerRequests,
-                    joinOnOpen: state.extra is JoinEventOnOpen,
+                    joinOnOpen: entry.join,
+                    fromLive: entry.live,
                     source:
                         state.uri.queryParameters[AppRoutes.eventSourceQuery],
                   );

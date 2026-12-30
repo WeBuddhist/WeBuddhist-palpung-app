@@ -6,6 +6,7 @@ import 'package:flutter_pecha/features/auth/presentation/providers/state_provide
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_space_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/providers/group_profile_providers.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/recently_opened_events.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// How often Home reads today's live events again while it shows them:
@@ -55,15 +56,19 @@ final _joinedSpaceIdsProvider = Provider.autoDispose<Set<String>>(
   },
 );
 
-/// Today's live events as Home shows them: the user's own first (see
-/// [isOwnEvent]), then the others.
+/// Today's live events in the order Home shows them, see [liveEventsInOrder].
 final homeLiveEventsProvider =
     Provider.autoDispose<AsyncValue<List<GroupEvent>>>((ref) {
       final joinedSpaceIds = ref.watch(_joinedSpaceIdsProvider);
+      final recentlyOpened = ref.watch(recentlyOpenedEventsProvider);
       return ref
           .watch(todayLiveEventsProvider)
           .whenData(
-            (events) => ownEventsFirst(events, joinedSpaceIds: joinedSpaceIds),
+            (events) => liveEventsInOrder(
+              events,
+              recentlyOpened: recentlyOpened,
+              joinedSpaceIds: joinedSpaceIds,
+            ),
           );
     });
 
@@ -80,15 +85,12 @@ final homeLiveNowProvider = Provider.autoDispose<List<GroupEvent>>((ref) {
   ];
 });
 
-/// Whether one of the events live now is the user's own. Then Home leads with
-/// Live Events; otherwise they come after My practices.
-final homeOwnLiveNowProvider = Provider.autoDispose<bool>((ref) {
-  final joinedSpaceIds = ref.watch(_joinedSpaceIdsProvider);
-  return myLiveEvents(
-    ref.watch(homeLiveNowProvider),
-    joinedSpaceIds: joinedSpaceIds,
-  ).isNotEmpty;
-});
+/// Whether the user has joined one of the events live now. Then Home leads
+/// with Live Events, all of them; otherwise they come after what is the
+/// user's own.
+final homeJoinedLiveNowProvider = Provider.autoDispose<bool>(
+  (ref) => ref.watch(homeLiveNowProvider).any((event) => event.isJoined),
+);
 
 /// How long Home waits to learn whether a session is live before it shows
 /// the verse of the day on top anyway: a slow network shouldn't leave the top
@@ -110,23 +112,35 @@ final homeLiveSettledProvider = Provider.autoDispose<bool>((ref) {
 bool isOwnEvent(GroupEvent event, {required Set<String> joinedSpaceIds}) =>
     event.isJoined || joinedSpaceIds.contains(event.groupId);
 
-/// [events] that belong to one of [joinedSpaceIds] or that the user joined.
+/// [events] with the most recently opened first, by [recentlyOpened]. Those
+/// never opened follow: the ones the user joined, then those of
+/// [joinedSpaceIds], then the others, each with the latest to start first.
 @visibleForTesting
-List<GroupEvent> myLiveEvents(
+List<GroupEvent> liveEventsInOrder(
   List<GroupEvent> events, {
+  required List<String> recentlyOpened,
   required Set<String> joinedSpaceIds,
-}) => [
-  for (final event in events)
-    if (isOwnEvent(event, joinedSpaceIds: joinedSpaceIds)) event,
-];
+}) {
+  int openedRank(GroupEvent event) {
+    final index = recentlyOpened.indexOf(event.id);
+    return index < 0 ? recentlyOpened.length : index;
+  }
 
-/// [events] with the user's own in front, each part in the order it came.
-@visibleForTesting
-List<GroupEvent> ownEventsFirst(
-  List<GroupEvent> events, {
-  required Set<String> joinedSpaceIds,
-}) => [
-  ...myLiveEvents(events, joinedSpaceIds: joinedSpaceIds),
-  for (final event in events)
-    if (!isOwnEvent(event, joinedSpaceIds: joinedSpaceIds)) event,
-];
+  int ownRank(GroupEvent event) =>
+      event.isJoined
+          ? 0
+          : isOwnEvent(event, joinedSpaceIds: joinedSpaceIds)
+          ? 1
+          : 2;
+
+  final start = DateTime.utc(0);
+  return [...events]..sort((a, b) {
+    final byOpened = openedRank(a).compareTo(openedRank(b));
+    if (byOpened != 0) return byOpened;
+    final byOwn = ownRank(a).compareTo(ownRank(b));
+    if (byOwn != 0) return byOwn;
+    final byStart = (b.startDate ?? start).compareTo(a.startDate ?? start);
+    // The same order at every read, so that no card changes places.
+    return byStart != 0 ? byStart : a.id.compareTo(b.id);
+  });
+}
