@@ -535,6 +535,7 @@ Future<_Page> _pump(
   bool overHome = true,
   bool openPrayerRequests = false,
   bool joinOnOpen = false,
+  bool fromLive = false,
   String? source,
   SpaceEntryLink? spaceEntry,
   Map<String, String> stored = const {},
@@ -576,6 +577,7 @@ Future<_Page> _pump(
               eventId: _eventId,
               openPrayerRequests: openPrayerRequests,
               joinOnOpen: joinOnOpen,
+              fromLive: fromLive,
               source: source,
             ),
       ),
@@ -630,7 +632,8 @@ Future<_Page> _pump(
           ),
         ),
         planByIdFutureProvider.overrideWith(
-          () => ScreenCacheFamilyNotifier((ref, id, bind) async => backend.plan),
+          () =>
+              ScreenCacheFamilyNotifier((ref, id, bind) async => backend.plan),
         ),
         groupRecitationCollectionDetailProvider.overrideWith(
           () => GroupRecitationCollectionDetailNotifier(
@@ -1368,6 +1371,51 @@ void main() {
         tester.widget<PlanDetails>(find.byType(PlanDetails)).readOnly,
         isFalse,
       );
+    });
+
+    for (final has in ['series', 'plan', 'collection']) {
+      testWidgets('in person, coming from the live stream of a $has, goes on '
+          'with it', (tester) async {
+        final event = _event(
+          has,
+          video: true,
+          joined: true,
+          participation: GroupEventParticipationType.offline,
+        );
+        final page = await _pump(tester, _Backend(event), fromLive: true);
+        expect(_mode(tester), GroupEventMode.video);
+        expect(page.backend.joins, isEmpty);
+        expect(page.storage.values['recently_opened_events'], _eventId);
+      });
+    }
+
+    testWidgets('in person, coming from elsewhere, reads along', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _Backend(
+          _event(
+            'series',
+            video: true,
+            joined: true,
+            participation: GroupEventParticipationType.offline,
+          ),
+        ),
+      );
+      expect(_mode(tester), GroupEventMode.text);
+    });
+
+    testWidgets('from the live stream too, their own choice counts', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _Backend(_event('series', video: true, joined: true)),
+        fromLive: true,
+        stored: {'event_last_view:$_eventId': 'text'},
+      );
+      expect(_mode(tester), GroupEventMode.text);
     });
 
     testWidgets('finds it as they last followed it', (tester) async {

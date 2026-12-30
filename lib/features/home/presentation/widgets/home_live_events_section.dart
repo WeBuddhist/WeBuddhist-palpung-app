@@ -13,6 +13,7 @@ import 'package:flutter_pecha/features/group_profile/domain/entities/group_event
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_live_utils.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/recently_opened_events.dart';
 import 'package:flutter_pecha/features/home/presentation/home_screen_constants.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/utils/home_analytics.dart';
@@ -24,14 +25,15 @@ import 'package:go_router/go_router.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
-/// "Live Events" on Home: the events live now, one card each, those the user
-/// is part of first. Nothing shows when none is live.
+/// "Live Events" on Home: the events live now, one card each, the
+/// most recently opened first. Nothing shows when none is live.
 /// The card in view plays its stream, muted until the user turns sound on;
-/// a tap opens the event, straight at the user's last view of it (text,
-/// video or audio) when they have joined it. Under each stream,
+/// a tap opens the event on its stream, or at the user's last view of it
+/// (text, video or audio) when they have joined it. Under each stream,
 /// as under a YouTube video, sit the space's avatar and the event's title
 /// ([HomeLiveEventInfo]); a tap there opens the space instead. At its end is
-/// one button: Join, or Continue for whoever has joined the event.
+/// one button: Join, or Continue for whoever has joined the event. Both open
+/// the event as a tap on the stream does.
 class HomeLiveEventsSection extends ConsumerStatefulWidget {
   const HomeLiveEventsSection({super.key});
 
@@ -53,8 +55,11 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
   /// plays on.
   String? _shownId;
 
-  /// Whether one of the events was the user's own at the last build.
-  bool? _hadOwn;
+  /// Whether one of the events was joined at the last build.
+  bool? _hadJoined;
+
+  /// The event opened last, as of the last build.
+  String? _lastOpened;
 
   /// Sound stays as the user left it from one card to the next.
   bool _muted = true;
@@ -73,13 +78,19 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
           targetId: event.id,
           position: position,
         );
-    enterGroupEvent(context, event.id, source: 'home_banner', join: join);
+    enterGroupEvent(
+      context,
+      event.id,
+      source: 'home_banner',
+      join: join,
+      live: true,
+    );
   }
 
   void _openSpace(GroupEvent event) {
     // Its detail could not be read, so its space is not known.
     if (event.groupId.isEmpty) {
-      enterGroupEvent(context, event.id, source: 'home_banner');
+      enterGroupEvent(context, event.id, source: 'home_banner', live: true);
       return;
     }
     context.push(
@@ -114,10 +125,17 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
   Widget build(BuildContext context) {
     // Looked at again every minute: a session that ends goes at once.
     final events = ref.watch(homeLiveNowProvider);
-    final hasOwn = ref.watch(homeOwnLiveNowProvider);
-    // An event the user is part of went live: it is first, so go to it.
-    if (hasOwn && _hadOwn == false) _shownId = null;
-    _hadOwn = hasOwn;
+    final hasJoined = ref.watch(homeJoinedLiveNowProvider);
+    final lastOpened = ref.watch(recentlyOpenedEventsProvider).firstOrNull;
+    // The section leads Home now that the user has joined a live event, or
+    // an event was opened: it is first, so start from the first card.
+    if (hasJoined && _hadJoined == false ||
+        lastOpened != _lastOpened &&
+            events.any((event) => event.id == lastOpened)) {
+      _shownId = null;
+    }
+    _hadJoined = hasJoined;
+    _lastOpened = lastOpened;
     if (events.isEmpty) {
       _page = 0;
       _shownId = null;
@@ -499,7 +517,8 @@ class _HomeLiveEventCardState extends State<HomeLiveEventCard>
 /// The line under a live stream, as under a YouTube video: the space's
 /// avatar and the event's title, at most two lines. A tap calls [onTap],
 /// which opens the event's space. The button at the end calls [onAction]: it
-/// says Join, or Continue once the user has joined the event.
+/// says Join, or Continue once the user has joined the event. All of the
+/// line's end is the button's: a tap just off it must not open the space.
 class HomeLiveEventInfo extends StatelessWidget {
   const HomeLiveEventInfo({
     super.key,
@@ -520,6 +539,9 @@ class HomeLiveEventInfo extends StatelessWidget {
   static const _maxLines = 2;
   static const _titleSize = 14.0;
 
+  /// Room for a finger on the button, with [_top] above it.
+  static const _minHeight = kMinInteractiveDimension - _top;
+
   /// How tall the tallest of [events]' lines is at [width], the card's
   /// width, with the user's text size.
   static double heightFor(
@@ -529,7 +551,7 @@ class HomeLiveEventInfo extends StatelessWidget {
   }) {
     final style = _titleStyle(context);
     final strut = context.tibetanStrutStyle(_titleSize, compact: true);
-    var tallest = _avatarSize;
+    var tallest = _minHeight;
     for (final event in events) {
       final button = HomePillLabel.sizeOf(
         context,
@@ -569,65 +591,89 @@ class HomeLiveEventInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.only(top: _top),
-          child: Row(
-            children: [
-              NetworkCircleAvatar(
-                imageUrl: event.groupAvatarUrl,
-                radius: _avatarSize / 2,
-                backgroundColor:
-                    isDark ? AppColors.surfaceVariantDark : AppColors.grey100,
-                child: Icon(
-                  AppAssets.usersThree,
-                  size: 14,
-                  color: isDark ? AppColors.grey500 : AppColors.grey600,
-                ),
-              ),
-              const SizedBox(width: _avatarGap),
-              Expanded(
-                child: Text(
-                  event.title,
-                  maxLines: _maxLines,
-                  overflow: TextOverflow.ellipsis,
-                  strutStyle: context.tibetanStrutStyle(
-                    _titleSize,
-                    compact: true,
-                  ),
-                  style: _titleStyle(context),
-                ),
-              ),
-              const SizedBox(width: _avatarGap),
-              Semantics(
-                container: true,
-                button: true,
-                label: '${_actionLabel(context, event)}, ${event.title}',
-                excludeSemantics: true,
-                onTap: onAction,
-                // On top of the pill, so that its press and keyboard focus
-                // show.
-                child: Stack(
-                  children: [
-                    HomePillLabel(_actionLabel(context, event)),
-                    Positioned.fill(
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          onTap: onAction,
-                          customBorder: const StadiumBorder(),
-                          focusColor: Colors.white24,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _top + _minHeight),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: _top),
+                    child: Row(
+                      children: [
+                        NetworkCircleAvatar(
+                          imageUrl: event.groupAvatarUrl,
+                          radius: _avatarSize / 2,
+                          backgroundColor:
+                              isDark
+                                  ? AppColors.surfaceVariantDark
+                                  : AppColors.grey100,
+                          child: Icon(
+                            AppAssets.usersThree,
+                            size: 14,
+                            color:
+                                isDark ? AppColors.grey500 : AppColors.grey600,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: _avatarGap),
+                        Expanded(
+                          child: Text(
+                            event.title,
+                            maxLines: _maxLines,
+                            overflow: TextOverflow.ellipsis,
+                            strutStyle: context.tibetanStrutStyle(
+                              _titleSize,
+                              compact: true,
+                            ),
+                            style: _titleStyle(context),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+            Semantics(
+              container: true,
+              button: true,
+              label: '${_actionLabel(context, event)}, ${event.title}',
+              excludeSemantics: true,
+              onTap: onAction,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onAction,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: _avatarGap, top: _top),
+                  child: Center(
+                    widthFactor: 1,
+                    // On top of the pill, so that its press and keyboard
+                    // focus show.
+                    child: Stack(
+                      children: [
+                        HomePillLabel(_actionLabel(context, event)),
+                        Positioned.fill(
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              onTap: onAction,
+                              customBorder: const StadiumBorder(),
+                              focusColor: Colors.white24,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

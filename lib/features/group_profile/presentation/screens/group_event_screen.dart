@@ -29,6 +29,8 @@ import 'package:flutter_pecha/features/group_profile/presentation/utils/group_ev
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_analytics.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_collection_entry.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_collection_prefetch.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/recently_opened_events.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_info/event_info_actions.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_info/event_info_view.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/widgets/event_join_bar.dart';
@@ -58,6 +60,7 @@ class GroupEventScreen extends ConsumerStatefulWidget {
     required this.eventId,
     this.openPrayerRequests = false,
     this.joinOnOpen = false,
+    this.fromLive = false,
     this.source,
   });
 
@@ -70,6 +73,9 @@ class GroupEventScreen extends ConsumerStatefulWidget {
   /// The person pressed Join where they opened the event from: they are
   /// joined once it has opened.
   final bool joinOnOpen;
+
+  /// The person comes from the event's live stream: see [EventEntry.live].
+  final bool fromLive;
 
   /// Where the event was opened from, carried on `group_event_viewed`.
   final String? source;
@@ -261,6 +267,9 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
     });
     if (!_viewTracked) {
       _viewTracked = true;
+      unawaited(
+        ref.read(recentlyOpenedEventsProvider.notifier).opened(event.id),
+      );
       ref
           .read(groupEventAnalyticsProvider)
           .eventViewed(
@@ -325,6 +334,7 @@ class _GroupEventScreenState extends ConsumerState<GroupEventScreen> {
         _container,
         event,
         joined: joined,
+        fromLive: widget.fromLive,
         now: DateTime.now(),
         evenIfMissing: evenIfMissing,
       );

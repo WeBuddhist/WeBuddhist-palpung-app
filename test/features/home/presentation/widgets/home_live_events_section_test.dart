@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_pecha/core/analytics/analytics_providers.dart';
 import 'package:flutter_pecha/core/l10n/generated/app_localizations.dart';
+import 'package:flutter_pecha/core/utils/local_storage_service.dart';
 import 'package:flutter_pecha/core/widgets/live_indicators.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_space_providers.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event.dart';
 import 'package:flutter_pecha/features/group_profile/presentation/utils/group_event_entry.dart';
+import 'package:flutter_pecha/features/group_profile/presentation/utils/recently_opened_events.dart';
 import 'package:flutter_pecha/features/home/presentation/providers/home_live_events_provider.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/home_live_events_section.dart';
+import 'package:flutter_pecha/features/home/presentation/widgets/home_pill_label.dart';
 import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_carousel.dart';
 import 'package:flutter_pecha/shared/widgets/reusable_youtube_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +22,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../../../core/analytics/recording_analytics_service.dart';
 import '../../../group_profile/presentation/widgets/fake_in_app_webview_platform.dart';
+import '../../../reader/fakes/fake_local_storage.dart';
 
 Future<void> _pump(WidgetTester tester, AsyncValue<List<GroupEvent>> events) {
   return tester.pumpWidget(
@@ -136,6 +142,7 @@ void main() {
     ) async {
       final container = ProviderContainer(
         overrides: [
+          localStorageServiceProvider.overrideWithValue(FakeLocalStorage()),
           shown.overrideWith((ref) => events),
           homeClockProvider.overrideWith((ref) => DateTime.now()),
           homeLiveEventsProvider.overrideWith(
@@ -204,6 +211,19 @@ void main() {
         event('b'),
       ]);
       expect(card(tester).event.id, 'mine');
+    });
+
+    testWidgets('the event just opened comes into view, first', (tester) async {
+      final container = await pumpEvents(tester, [event('a'), event('b')]);
+      unawaited(
+        container.read(recentlyOpenedEventsProvider.notifier).opened('b'),
+      );
+      await change(tester, container, [event('b'), event('a')]);
+      expect(card(tester).event.id, 'b');
+      expect(
+        tester.widget<PageView>(find.byType(PageView)).controller!.page,
+        0,
+      );
     });
 
     testWidgets('the last one ending shows the one before', (tester) async {
@@ -334,6 +354,31 @@ void main() {
       expect((actions, taps, spaceTaps), (2, 0, 0));
     });
 
+    testWidgets('a tap just off the button is still the button\'s', (
+      tester,
+    ) async {
+      var actions = 0;
+      var spaceTaps = 0;
+      await pumpCard(
+        tester,
+        HomeLiveEventCard(
+          event: const GroupEvent(id: 'e7', groupId: 'g1', title: 'Tara puja'),
+          onAction: () => actions++,
+          onSpaceTap: () => spaceTaps++,
+        ),
+      );
+      final pill = tester.getRect(find.byType(HomePillLabel));
+      for (final spot in [
+        pill.centerLeft - const Offset(5, 0),
+        pill.topCenter - const Offset(0, 5),
+        pill.bottomCenter + const Offset(0, 2),
+      ]) {
+        await tester.tapAt(spot);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect((actions, spaceTaps), (3, 0));
+    });
+
     testWidgets('the button can be reached and pressed with the keyboard', (
       tester,
     ) async {
@@ -450,7 +495,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Event e1'), findsOneWidget);
-      expect(extra, joined ? isNull : isA<JoinEventOnOpen>());
+      expect(
+        extra,
+        isA<EventEntry>()
+            .having((entry) => entry.join, 'join', !joined)
+            .having((entry) => entry.live, 'live', isTrue),
+      );
     });
   }
 

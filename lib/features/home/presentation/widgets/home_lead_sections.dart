@@ -10,13 +10,13 @@ import 'package:flutter_pecha/features/home/presentation/widgets/verse_of_day_sk
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The top of Home, above the feed, in an order that follows
-/// what is live now. With an event live that the user is part of
-/// ([homeOwnLiveNowProvider]), the live carousel leads:
+/// what is live now. With an event live that the user has joined
+/// ([homeJoinedLiveNowProvider]), the live carousel leads:
 ///
 /// Live Events → Today's practice → Verse of the day → shortcuts → Events
 ///
-/// With only others' events live, the carousel comes after what is the
-/// user's own:
+/// With none of the live events joined, one of the user's own spaces
+/// included, the carousel comes after what is the user's own:
 ///
 /// Today's practice → Verse of the day → shortcuts → Live Events → Events
 ///
@@ -138,7 +138,7 @@ class _HomeLeadSectionsState extends ConsumerState<HomeLeadSections> {
       key: _verseOfDayKey,
       child: widget.verseOfDay,
     );
-    final leadsWithLive = liveNow && ref.watch(homeOwnLiveNowProvider);
+    final leadsWithLive = liveNow && ref.watch(homeJoinedLiveNowProvider);
     // With its own spacing around it.
     final liveEvents = HomeLiveEventsSection(key: _liveEventsKey);
     return Column(
