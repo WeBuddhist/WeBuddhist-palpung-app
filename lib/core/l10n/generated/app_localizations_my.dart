@@ -1002,7 +1002,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get connect_online => 'အွန်လိုင်း';
 
   @override
-  String get connect_in_person_and_online => 'In person and online';
+  String get connect_in_person_and_online =>
+      'ကိုယ်တိုင်တက်ရောက်နှင့် အွန်လိုင်း';
 
   @override
   String get connect_ended => 'ပြီးဆုံးပြီ';
@@ -6154,15 +6155,15 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
-  String get notification_routine_fallback_body => 'Check your daily routine';
+  String get notification_routine_fallback_body =>
+      'သင့်နေ့စဉ်ကျင့်စဉ်ကို ကြည့်ပါ';
 
   @override
   String notification_recitation_body_more(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$title and $count others',
-      one: '$title and 1 other',
+      other: '$title နှင့် အခြား $count ခု',
     );
     return '$_temp0';
   }
@@ -6172,9 +6173,8 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your mala practice and $count more',
-      one: 'Time for your mala practice and 1 more',
-      zero: 'Time for your mala practice',
+      other: 'ပုတီးစိပ်ချိန် ရောက်ပါပြီ၊ နောက်ထပ် $count ခု ရှိသည်',
+      zero: 'ပုတီးစိပ်ချိန် ရောက်ပါပြီ',
     );
     return '$_temp0';
   }
@@ -6184,19 +6184,19 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your group accumulation and $count more',
-      one: 'Time for your group accumulation and 1 more',
-      zero: 'Time for your group accumulation',
+      other:
+          'အဖွဲ့ စုဆောင်းမှုအတွက် အချိန်ရောက်ပါပြီ၊ နောက်ထပ် $count ခု ရှိသည်',
+      zero: 'အဖွဲ့ စုဆောင်းမှုအတွက် အချိန်ရောက်ပါပြီ',
     );
     return '$_temp0';
   }
 
   @override
-  String get notification_chant_practice_body => 'Time for your chant practice';
+  String get notification_chant_practice_body => 'ရွတ်ဆိုချိန် ရောက်ပါပြီ';
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'You\'ve set a timer for $duration, Press here to start.';
+    return '$duration အချိန်မှတ်စက် သတ်မှတ်ထားသည်။ စတင်ရန် ဤနေရာကို နှိပ်ပါ။';
   }
 
   @override
@@ -6204,8 +6204,7 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count နာရီ',
     );
     return '$_temp0';
   }
@@ -6215,8 +6214,7 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count မိနစ်',
     );
     return '$_temp0';
   }
@@ -6293,46 +6291,44 @@ class AppLocalizationsMy extends AppLocalizations {
   String get event_room_day_empty => 'ဤရက်တွင် ဘာမျှမရှိပါ';
 
   @override
-  String get home_ongoing_events => 'Ongoing Events';
+  String get home_ongoing_events => 'ကျင်းပနေသော ပွဲများ';
 
   @override
-  String get home_upcoming_events => 'Upcoming Events';
+  String get home_upcoming_events => 'လာမည့် ပွဲများ';
 
   @override
-  String get events_section_ongoing => 'Ongoing';
+  String get events_section_ongoing => 'ကျင်းပနေသည်';
 
   @override
-  String get events_section_upcoming => 'Upcoming';
+  String get events_section_upcoming => 'လာမည့်';
 
   @override
   String event_status_day_of(int day, int total) {
-    return 'Day $day of $total';
+    return '$total ရက်အနက် $day ရက်မြောက်';
   }
 
   @override
-  String get event_status_ongoing => 'Ongoing';
+  String get event_status_ongoing => 'ကျင်းပနေသည်';
 
   @override
   String event_status_in_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'In $count days',
-      one: 'In 1 day',
+      other: '$count ရက်အကြာ',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_tomorrow => 'Tomorrow';
+  String get event_status_tomorrow => 'မနက်ဖြန်';
 
   @override
   String event_status_in_hours(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count hours',
-      one: 'Starts in 1 hour',
+      other: '$count နာရီအကြာ စတင်မည်',
     );
     return '$_temp0';
   }
@@ -6342,8 +6338,7 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count minutes',
-      one: 'Starts in 1 minute',
+      other: '$count မိနစ်အကြာ စတင်မည်',
     );
     return '$_temp0';
   }
@@ -6353,8 +6348,7 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count hours ago',
-      one: 'Ended 1 hour ago',
+      other: 'လွန်ခဲ့သော $count နာရီက ပြီးဆုံးခဲ့သည်',
     );
     return '$_temp0';
   }
@@ -6364,22 +6358,20 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$formatted plays',
-      one: '1 play',
+      other: 'ဖွင့်ကြည့်မှု $formatted ကြိမ်',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_ended_just_now => 'Ended just now';
+  String get event_status_ended_just_now => 'ယခုလေးတင် ပြီးဆုံးခဲ့သည်';
 
   @override
   String event_status_ended_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count days ago',
-      one: 'Ended 1 day ago',
+      other: 'လွန်ခဲ့သော $count ရက်က ပြီးဆုံးခဲ့သည်',
     );
     return '$_temp0';
   }
@@ -6389,8 +6381,7 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count weeks ago',
-      one: 'Ended 1 week ago',
+      other: 'လွန်ခဲ့သော $count ပတ်က ပြီးဆုံးခဲ့သည်',
     );
     return '$_temp0';
   }
@@ -6400,8 +6391,7 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count months ago',
-      one: 'Ended 1 month ago',
+      other: 'လွန်ခဲ့သော $count လက ပြီးဆုံးခဲ့သည်',
     );
     return '$_temp0';
   }
@@ -6411,33 +6401,32 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count years ago',
-      one: 'Ended 1 year ago',
+      other: 'လွန်ခဲ့သော $count နှစ်က ပြီးဆုံးခဲ့သည်',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_info_button => 'About this event';
+  String get event_info_button => 'ဤပွဲအကြောင်း';
 
   @override
-  String get event_info_when => 'When';
+  String get event_info_when => 'အချိန်';
 
   @override
-  String get event_info_where => 'Where';
+  String get event_info_where => 'နေရာ';
 
   @override
-  String get event_info_your_time => 'your time';
+  String get event_info_your_time => 'သင့်ဒေသစံတော်ချိန်';
 
   @override
-  String get event_info_share => 'Share event';
+  String get event_info_share => 'ပွဲကို မျှဝေရန်';
 
   @override
   String get event_join_hint =>
-      'Join to keep this event on your Home and be counted as a participant.';
+      'ဤပွဲကို သင့်ပင်မစာမျက်နှာတွင် ထားရှိပြီး ပါဝင်သူအဖြစ် ရေတွက်ခံရန် ပါဝင်ပါ။';
 
   @override
-  String get home_todays_practice => 'Today\'s practice';
+  String get home_todays_practice => 'ယနေ့ ကျင့်စဉ်';
 
   @override
   String get home_practice_start => 'စတင်ရန်';

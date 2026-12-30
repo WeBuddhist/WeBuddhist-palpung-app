@@ -1000,7 +1000,7 @@ class AppLocalizationsBo extends AppLocalizations {
   String get connect_online => 'དྲ་ཐོག';
 
   @override
-  String get connect_in_person_and_online => 'In person and online';
+  String get connect_in_person_and_online => 'ངོ་བཅར་དང་དྲ་ཐོག';
 
   @override
   String get connect_ended => 'མཇུག་སྒྲིལ་ཟིན།';
@@ -4496,7 +4496,7 @@ class AppLocalizationsBo extends AppLocalizations {
       'མུ་མཐུད་པར་ཚོགས་འདུའི་སྦྲེལ་ཐག་ཅིག་སྣོན།';
 
   @override
-  String get group_event_map_attribution => '© OpenStreetMap contributors';
+  String get group_event_map_attribution => '© OpenStreetMap སྦྱིན་བདག་རྣམས།';
 
   @override
   String get group_event_step_practices => 'ཉམས་ལེན་དང་བརྙན་ཐུང་།';
@@ -6145,15 +6145,15 @@ class AppLocalizationsBo extends AppLocalizations {
   }
 
   @override
-  String get notification_routine_fallback_body => 'Check your daily routine';
+  String get notification_routine_fallback_body =>
+      'ཁྱེད་ཀྱི་ཉིན་རེའི་འཆར་ཅན་ཉམས་ལེན་ལ་གཟིགས།';
 
   @override
   String notification_recitation_body_more(int count, String title) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$title and $count others',
-      one: '$title and 1 other',
+      other: '$title དང་གཞན་ $count',
     );
     return '$_temp0';
   }
@@ -6163,9 +6163,8 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your mala practice and $count more',
-      one: 'Time for your mala practice and 1 more',
-      zero: 'Time for your mala practice',
+      other: 'ཕྲེང་བ་བགྲང་བའི་དུས་ལ་བབས། དེ་མིན་ $count ཡོད།',
+      zero: 'ཕྲེང་བ་བགྲང་བའི་དུས་ལ་བབས།',
     );
     return '$_temp0';
   }
@@ -6175,19 +6174,18 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Time for your group accumulation and $count more',
-      one: 'Time for your group accumulation and 1 more',
-      zero: 'Time for your group accumulation',
+      other: 'ཚོགས་པའི་བསགས་གྲངས་གསོག་པའི་དུས་ལ་བབས། དེ་མིན་ $count ཡོད།',
+      zero: 'ཚོགས་པའི་བསགས་གྲངས་གསོག་པའི་དུས་ལ་བབས།',
     );
     return '$_temp0';
   }
 
   @override
-  String get notification_chant_practice_body => 'Time for your chant practice';
+  String get notification_chant_practice_body => 'ཞལ་འདོན་གནང་བའི་དུས་ལ་བབས།';
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'You\'ve set a timer for $duration, Press here to start.';
+    return 'ཁྱེད་ཀྱིས་སྒོམ་ཡུན་ $duration བསྒྲིགས་འདུག འགོ་འཛུགས་པར་འདིར་གནོན།';
   }
 
   @override
@@ -6206,8 +6204,7 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: 'སྐར་མ་ $count',
     );
     return '$_temp0';
   }
@@ -6285,46 +6282,44 @@ class AppLocalizationsBo extends AppLocalizations {
   String get event_room_day_empty => 'ཉིན་འདིར་གང་ཡང་མི་འདུག';
 
   @override
-  String get home_ongoing_events => 'Ongoing Events';
+  String get home_ongoing_events => 'ད་ལྟ་འཚོགས་བཞིན་པའི་བྱེད་སྒོ།';
 
   @override
-  String get home_upcoming_events => 'Upcoming Events';
+  String get home_upcoming_events => 'འབྱུང་འགྱུར་གྱི་བྱེད་སྒོ།';
 
   @override
-  String get events_section_ongoing => 'Ongoing';
+  String get events_section_ongoing => 'འཚོགས་བཞིན་པ།';
 
   @override
-  String get events_section_upcoming => 'Upcoming';
+  String get events_section_upcoming => 'འབྱུང་འགྱུར།';
 
   @override
   String event_status_day_of(int day, int total) {
-    return 'Day $day of $total';
+    return 'ཉིན་ $day / $total';
   }
 
   @override
-  String get event_status_ongoing => 'Ongoing';
+  String get event_status_ongoing => 'འཚོགས་བཞིན་པ།';
 
   @override
   String event_status_in_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'In $count days',
-      one: 'In 1 day',
+      other: 'ཉིན་ $count རྗེས།',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_tomorrow => 'Tomorrow';
+  String get event_status_tomorrow => 'སང་ཉིན།';
 
   @override
   String event_status_in_hours(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count hours',
-      one: 'Starts in 1 hour',
+      other: 'ཆུ་ཚོད་ $count རྗེས་འགོ་འཛུགས།',
     );
     return '$_temp0';
   }
@@ -6334,8 +6329,7 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Starts in $count minutes',
-      one: 'Starts in 1 minute',
+      other: 'སྐར་མ་ $count རྗེས་འགོ་འཛུགས།',
     );
     return '$_temp0';
   }
@@ -6345,8 +6339,7 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count hours ago',
-      one: 'Ended 1 hour ago',
+      other: 'ཆུ་ཚོད་ $count སྔོན་མཇུག་སྒྲིལ།',
     );
     return '$_temp0';
   }
@@ -6356,22 +6349,20 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$formatted plays',
-      one: '1 play',
+      other: 'གཏོང་ཐེངས་ $formatted',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_status_ended_just_now => 'Ended just now';
+  String get event_status_ended_just_now => 'ད་ལྟ་རང་མཇུག་སྒྲིལ།';
 
   @override
   String event_status_ended_days(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count days ago',
-      one: 'Ended 1 day ago',
+      other: 'ཉིན་ $count སྔོན་མཇུག་སྒྲིལ།',
     );
     return '$_temp0';
   }
@@ -6381,8 +6372,7 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count weeks ago',
-      one: 'Ended 1 week ago',
+      other: 'བདུན་ཕྲག་ $count སྔོན་མཇུག་སྒྲིལ།',
     );
     return '$_temp0';
   }
@@ -6392,8 +6382,7 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count months ago',
-      one: 'Ended 1 month ago',
+      other: 'ཟླ་བ་ $count སྔོན་མཇུག་སྒྲིལ།',
     );
     return '$_temp0';
   }
@@ -6403,33 +6392,32 @@ class AppLocalizationsBo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ended $count years ago',
-      one: 'Ended 1 year ago',
+      other: 'ལོ་ $count སྔོན་མཇུག་སྒྲིལ།',
     );
     return '$_temp0';
   }
 
   @override
-  String get event_info_button => 'About this event';
+  String get event_info_button => 'བྱེད་སྒོ་འདིའི་སྐོར།';
 
   @override
-  String get event_info_when => 'When';
+  String get event_info_when => 'ཚོགས་དུས།';
 
   @override
-  String get event_info_where => 'Where';
+  String get event_info_where => 'ཚོགས་ཡུལ།';
 
   @override
-  String get event_info_your_time => 'your time';
+  String get event_info_your_time => 'ཁྱེད་ཀྱི་ས་གནས་དུས་ཚོད།';
 
   @override
-  String get event_info_share => 'Share event';
+  String get event_info_share => 'བྱེད་སྒོ་མཉམ་སྤྱོད།';
 
   @override
   String get event_join_hint =>
-      'Join to keep this event on your Home and be counted as a participant.';
+      'མཉམ་དུ་ཞུགས་ན་བྱེད་སྒོ་འདི་ཁྱེད་ཀྱི་མདུན་ངོས་སུ་གནས་ཤིང་། ཁྱེད་རང་མཉམ་ཞུགས་མཁན་གྱི་གྲངས་སུ་འཇུག';
 
   @override
-  String get home_todays_practice => 'Today\'s practice';
+  String get home_todays_practice => 'དེ་རིང་གི་ཉམས་ལེན།';
 
   @override
   String get home_practice_start => 'འགོ་འཛུགས།';
