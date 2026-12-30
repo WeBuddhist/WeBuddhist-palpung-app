@@ -28,6 +28,7 @@ Index and LLM usage guide: [lib/features/doc/README.md](../lib/features/doc/READ
 | --- | --- |
 | [auth](../lib/features/auth/doc/README.md) | Firebase login (Google, Apple, phone), guest mode, user profile |
 | [calendar](../lib/features/calendar/doc/README.md) | Tibetan lunar calendar |
+| [comment_safety](../lib/features/comment_safety/doc/README.md) | Report and Block for comments, Report for posts |
 | [community_home](../lib/features/community_home/doc/README.md) | A community app's own top of Home: the community and today's practice |
 | [connect](../lib/features/connect/doc/README.md) | Connect tab: feed, events, group discovery |
 | [explore](../lib/features/explore/doc/README.md) | Placeholder tab (not in navigation) |

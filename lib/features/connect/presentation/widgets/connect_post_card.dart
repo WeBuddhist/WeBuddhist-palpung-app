@@ -11,6 +11,8 @@ import 'package:flutter_pecha/core/theme/font_config.dart';
 import 'package:flutter_pecha/core/utils/url_opener.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
+import 'package:flutter_pecha/features/comment_safety/blocked_people.dart';
+import 'package:flutter_pecha/features/comment_safety/comment_safety_actions.dart';
 import 'package:flutter_pecha/features/connect/domain/entities/connect_post.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_post_like_actions.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_analytics.dart';
@@ -301,11 +303,32 @@ class _ConnectPostCardState extends ConsumerState<ConnectPostCard> {
   }
 
   Widget? _buildHeaderMenu(bool isDark) {
-    if (widget.onEdit == null && widget.onDelete == null) return null;
+    // Its author's own space edits a post; everyone else can report it.
+    final canReport =
+        widget.onEdit == null &&
+        widget.onDelete == null &&
+        ref.watch(commentSafetyEnabledProvider);
+    if (widget.onEdit == null && widget.onDelete == null && !canReport) {
+      return null;
+    }
 
     return ConnectActionMenu(
       onEdit: widget.onEdit,
       onDelete: widget.onDelete,
+      extras: [
+        if (canReport)
+          ConnectMenuEntry(
+            icon: AppAssets.flag,
+            label: context.l10n.group_chat_report,
+            onTap:
+                () => reportContent(
+                  context,
+                  ref,
+                  target: ReportTarget.post,
+                  id: widget.post.id,
+                ),
+          ),
+      ],
       iconColor: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
       style: IconButton.styleFrom(
         padding: EdgeInsets.zero,

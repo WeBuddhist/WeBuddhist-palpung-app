@@ -12,6 +12,7 @@ import 'package:flutter_pecha/core/widgets/network_circle_avatar.dart';
 import 'package:flutter_pecha/core/widgets/error_state_widget.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
+import 'package:flutter_pecha/features/comment_safety/blocked_people.dart';
 import 'package:flutter_pecha/features/connect/domain/entities/connect_post.dart';
 import 'package:flutter_pecha/features/connect/domain/entities/connect_post_comment.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_post_comments_providers.dart';
@@ -486,7 +487,13 @@ class _ConnectPostDetailPanelState
       );
     }
 
-    final orderedComments = commentsState.orderedComments;
+    final orderedComments = withoutBlocked(
+      commentsState.orderedComments,
+      blocked: ref.watch(hiddenAuthorsProvider),
+      idOf: (comment) => comment.id,
+      parentIdOf: (comment) => comment.parentCommentId,
+      authorOf: (comment) => authorKey(email: comment.user.email),
+    );
 
     return ListView(
       controller: _scrollController,

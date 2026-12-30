@@ -143,6 +143,7 @@ class AppAssets {
   static const IconData userCircle = PhosphorIconsRegular.userCircle;
   static const IconData deviceMobile = PhosphorIconsRegular.deviceMobile;
   static const IconData prohibit = PhosphorIconsRegular.prohibit;
+  static const IconData flag = PhosphorIconsRegular.flag;
   static const IconData fileText = PhosphorIconsRegular.fileText;
   static const IconData fileAudio = PhosphorIconsRegular.fileAudio;
   static const IconData bookmarkSimple = PhosphorIconsRegular.bookmarkSimple;

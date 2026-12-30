@@ -7,6 +7,8 @@ import 'package:flutter_pecha/core/widgets/network_circle_avatar.dart';
 import 'package:flutter_pecha/core/widgets/destructive_confirmation_dialog.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
+import 'package:flutter_pecha/features/comment_safety/blocked_people.dart';
+import 'package:flutter_pecha/features/comment_safety/comment_safety_actions.dart';
 import 'package:flutter_pecha/features/connect/domain/entities/connect_post_comment.dart';
 import 'package:flutter_pecha/features/connect/presentation/providers/connect_post_comments_providers.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_comment_utils.dart';
@@ -110,6 +112,13 @@ class _ConnectPostCommentTileState
                           ? AppColors.textTertiaryDark
                           : AppColors.textSecondary,
                   onDelete: () => _confirmDelete(comment),
+                )
+              else if (ref.watch(commentSafetyEnabledProvider))
+                CommentSafetyMenu(
+                  target: ReportTarget.postComment,
+                  commentId: comment.id,
+                  author: authorKey(email: comment.user.email),
+                  name: displayName,
                 ),
             ],
           ),

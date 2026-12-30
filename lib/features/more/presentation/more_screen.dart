@@ -1,5 +1,7 @@
 import 'package:flutter_pecha/core/analytics/clarity/clarity.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/features/comment_safety/blocked_people_screen.dart';
+import 'package:flutter_pecha/features/comment_safety/blocked_people.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/config/locale/content_language_analytics.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
@@ -106,6 +108,18 @@ class MoreScreen extends ConsumerWidget {
                     source: HelpContactSource.settings,
                   ),
             ),
+            if (ref.watch(commentSafetyEnabledProvider))
+              _buildSettingsRow(
+                context,
+                icon: AppAssets.prohibit,
+                title: localizations.blocked_people_title,
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const BlockedPeopleScreen(),
+                      ),
+                    ),
+              ),
             const SizedBox(height: 24),
 
             // Account Section

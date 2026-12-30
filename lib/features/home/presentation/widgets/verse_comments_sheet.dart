@@ -7,6 +7,8 @@ import 'package:flutter_pecha/core/widgets/error_state_widget.dart';
 import 'package:flutter_pecha/features/auth/presentation/providers/state_providers.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/guest_name_sheet.dart';
 import 'package:flutter_pecha/features/auth/presentation/widgets/login_drawer.dart';
+import 'package:flutter_pecha/features/comment_safety/blocked_people.dart';
+import 'package:flutter_pecha/features/comment_safety/comment_safety_actions.dart';
 import 'package:flutter_pecha/features/connect/presentation/utils/connect_comment_utils.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_action_menu.dart';
 import 'package:flutter_pecha/features/connect/presentation/widgets/connect_comments_skeleton.dart';
@@ -284,11 +286,20 @@ class _VerseCommentsSheetState extends ConsumerState<VerseCommentsSheet> {
       userProvider.select((state) => state.user?.id),
     );
 
+    final comments = withoutBlocked(
+      state.comments,
+      blocked: ref.watch(hiddenAuthorsProvider),
+      idOf: (comment) => comment.id,
+      parentIdOf: (comment) => comment.parentCommentId,
+      authorOf: (comment) => authorKey(userId: comment.userId),
+    );
+    final hasSafety = ref.watch(commentSafetyEnabledProvider);
+
     return ListView(
       controller: scrollController,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       children: [
-        if (state.comments.isEmpty && state.hasLoaded)
+        if (comments.isEmpty && state.hasLoaded)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
@@ -303,11 +314,12 @@ class _VerseCommentsSheetState extends ConsumerState<VerseCommentsSheet> {
             ),
           )
         else
-          for (final item in threadVerseComments(state.comments))
+          for (final item in threadVerseComments(comments))
             _VerseCommentTile(
               comment: item.comment,
               isDark: isDark,
               isReply: item.isReply,
+              hasSafety: hasSafety,
               isOwn:
                   currentUserId != null && item.comment.userId == currentUserId,
               onLike: () => _toggleLike(item.comment),
@@ -369,6 +381,7 @@ class _VerseCommentTile extends StatelessWidget {
     required this.isDark,
     required this.isReply,
     required this.isOwn,
+    required this.hasSafety,
     required this.onLike,
     required this.onReply,
     required this.onDelete,
@@ -378,6 +391,7 @@ class _VerseCommentTile extends StatelessWidget {
   final bool isDark;
   final bool isReply;
   final bool isOwn;
+  final bool hasSafety;
   final VoidCallback onLike;
   final VoidCallback onReply;
   final VoidCallback onDelete;
@@ -450,6 +464,14 @@ class _VerseCommentTile extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         onDelete: onDelete,
+                      )
+                    else if (hasSafety)
+                      CommentSafetyMenu(
+                        target: ReportTarget.verseComment,
+                        commentId: comment.id,
+                        author: authorKey(userId: comment.userId),
+                        name: displayName,
+                        iconColor: muted,
                       ),
                   ],
                 ),
