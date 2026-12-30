@@ -984,6 +984,10 @@ player.playVideo();
     );
   }
 
+  /// Listening only. In a browser sound starts on a tap on the video itself,
+  /// so the video stays.
+  bool get _hidesVideo => widget.audioOnly && !kIsWeb;
+
   Widget _buildPlayer(double width) {
     return KeyedSubtree(
       key: _playerKey,
@@ -1071,7 +1075,7 @@ player.playVideo();
             // Always mounted; audio mode clips it to a strip so sound continues.
             SizedBox(
               width: width,
-              height: widget.audioOnly ? 1 : playerHeight,
+              height: _hidesVideo ? 1 : playerHeight,
               child: ClipRect(
                 child: OverflowBox(
                   alignment: Alignment.topCenter,
@@ -1085,8 +1089,11 @@ player.playVideo();
                 ),
               ),
             ),
-            if (widget.audioOnly)
+            if (_hidesVideo)
               _buildAudioRow(context, isDark)
+            else if (kIsWeb)
+              // YouTube's own controls: nothing over them but the loader.
+              _buildVideoOverlays().first
             else
               ..._buildVideoOverlays(),
           ],

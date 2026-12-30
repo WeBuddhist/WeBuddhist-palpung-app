@@ -451,7 +451,8 @@ class RecordingPreviewPlayer extends ChangeNotifier {
       if (state.processingState == ProcessingState.completed) stop();
     });
     try {
-      if (isFile) {
+      // A browser plays a recording from its address, like any other sound.
+      if (isFile && !kIsWeb) {
         await player.setFilePath(source);
       } else {
         await player.setUrl(source);

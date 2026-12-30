@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../enums/thumbnail_quality.dart';
@@ -10,6 +11,7 @@ import '../utils/youtube_meta_data.dart';
 import '../utils/youtube_player_controller.dart';
 import '../utils/youtube_player_flags.dart';
 import '../widgets/widgets.dart';
+import 'browser_youtube_frame.dart';
 import 'raw_youtube_player.dart';
 
 /// A widget to play or stream YouTube videos using the official [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference).
@@ -289,6 +291,12 @@ class _YoutubePlayerState extends State<YoutubePlayer> {
   }
 
   Widget _buildPlayer({required Widget errorWidget}) {
+    if (kIsWeb) {
+      return AspectRatio(
+        aspectRatio: _aspectRatio,
+        child: BrowserYoutubeFrame(controller: controller),
+      );
+    }
     return AspectRatio(
       aspectRatio: _aspectRatio,
       child: Stack(

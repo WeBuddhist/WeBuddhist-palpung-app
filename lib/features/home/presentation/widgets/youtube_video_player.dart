@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
@@ -34,7 +35,8 @@ class _YoutubeVideoPlayerState extends State<YoutubeVideoPlayer> {
   @override
   void initState() {
     super.initState();
-    _isShort = ConnectPostLinkUtils.isYoutubeShort(widget.videoUrl);
+    // A browser shows YouTube's own controls, on the normal page.
+    _isShort = !kIsWeb && ConnectPostLinkUtils.isYoutubeShort(widget.videoUrl);
     if (!_isShort) return;
     // Hide status bar and navigation bar for a true full-screen experience
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -144,7 +146,10 @@ class _YoutubeVideoPlayerState extends State<YoutubeVideoPlayer> {
         alignment: Alignment.topCenter,
         child: ReusableYoutubePlayer(
           videoUrl: widget.videoUrl,
-          aspectRatio: 16 / 9,
+          aspectRatio:
+              ConnectPostLinkUtils.isYoutubeShort(widget.videoUrl)
+                  ? 9 / 16
+                  : 16 / 9,
           autoPlay: true,
           mute: false,
           loop: false,

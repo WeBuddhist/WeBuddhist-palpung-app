@@ -56,6 +56,23 @@ void main() {
       expect(controller.buttonState, PlanAudioButtonState.pause);
     });
 
+    test('sound the browser refuses shows Play, and a tap starts it', () async {
+      final (:controller, :player, :asks) = chant();
+      player.refusesPlay = true;
+      await controller.maybeAutoPlay();
+      await pumpEventQueue();
+      expect(controller.buttonState, PlanAudioButtonState.play);
+      expect(player.playing, isFalse);
+
+      player.refusesPlay = false;
+      await controller.toggle();
+      await pumpEventQueue();
+
+      expect(controller.buttonState, PlanAudioButtonState.pause);
+      expect(player.playing, isTrue);
+      expect(asks, [1], reason: 'it was loaded already');
+    });
+
     test('pause and play keep the same link', () async {
       final (:controller, :player, :asks) = chant();
       await controller.maybeAutoPlay();

@@ -256,8 +256,7 @@ class PlanSegmentAudioController extends ChangeNotifier {
       // At the end, the guard's last moments would play out at once and
       // finish the slice — a plan task would move on. Pause there instead.
       // Repeat loops back to the start rather than finishing, so it plays on.
-      final atEnd =
-          !preferredRepeat && elapsed >= length - planSeekEndGuard;
+      final atEnd = !preferredRepeat && elapsed >= length - planSeekEndGuard;
       try {
         if (atEnd) {
           _pauseRequested = true;
@@ -322,9 +321,27 @@ class PlanSegmentAudioController extends ChangeNotifier {
         _hasCompleted = false;
         _positionSub?.cancel();
         _positionSub = _player!.positionStream.listen(_onPosition);
-        _player!.play(); // fire-and-forget
+        _play(_player!);
         _setButtonState(PlanAudioButtonState.pause);
     }
+  }
+
+  /// Fire-and-forget: [AudioPlayer.play] completes only when playback stops.
+  ///
+  /// It fails when a browser refuses sound the person did not just tap for (an
+  /// iPhone does). The button then shows Play instead of claiming to play, and
+  /// a tap on it starts the sound, which is loaded by then.
+  void _play(AudioPlayer player) {
+    final sessionId = _audioSessionId;
+    unawaited(
+      player.play().catchError((Object _) async {
+        if (_isDisposed || sessionId != _audioSessionId) return;
+        _setButtonState(PlanAudioButtonState.play);
+        try {
+          await player.pause();
+        } catch (_) {}
+      }),
+    );
   }
 
   /// Load [url], seek to [startMs], and begin playback.
@@ -403,8 +420,7 @@ class PlanSegmentAudioController extends ChangeNotifier {
         );
       }
 
-      // Fire-and-forget: play() completes only when playback stops.
-      _player!.play();
+      _play(_player!);
 
       _setButtonState(PlanAudioButtonState.pause);
     } catch (_) {
@@ -536,9 +552,8 @@ class PlanSegmentAudioController extends ChangeNotifier {
         }
         final landed = player.position.inMilliseconds;
         final end = endMs;
-        final stillPastSlice = end != null
-            ? landed >= end
-            : landed > start + 1000;
+        final stillPastSlice =
+            end != null ? landed >= end : landed > start + 1000;
         if (stillPastSlice) {
           _fireSegmentComplete();
           return;

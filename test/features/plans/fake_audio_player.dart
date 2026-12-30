@@ -12,6 +12,9 @@ class FakeAudioPlayer implements AudioPlayer {
   final List<Duration?> seeks = [];
   int playCalls = 0;
 
+  /// A browser that refuses sound without a tap.
+  bool refusesPlay = false;
+
   final _state = StreamController<PlayerState>.broadcast();
   final _positions = StreamController<Duration>.broadcast();
   final _durations = StreamController<Duration?>.broadcast();
@@ -74,6 +77,7 @@ class FakeAudioPlayer implements AudioPlayer {
   Future<void> play() {
     playCalls++;
     _playing = true;
+    if (refusesPlay) return Future.error(Exception('NotAllowedError'));
     return Completer<void>().future;
   }
 

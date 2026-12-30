@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -168,7 +169,10 @@ class _UploadRecordingSheetState extends ConsumerState<UploadRecordingSheet> {
   Future<void> _measure() async {
     final player = AudioPlayer();
     try {
-      final duration = await player.setFilePath(widget.path);
+      final duration =
+          await (kIsWeb
+              ? player.setUrl(widget.path)
+              : player.setFilePath(widget.path));
       if (mounted) setState(() => _duration = duration);
     } catch (e) {
       _logger.warning('Could not read the recording\'s length: $e');

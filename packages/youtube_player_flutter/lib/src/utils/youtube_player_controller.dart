@@ -170,7 +170,32 @@ class YoutubePlayerController extends ValueNotifier<YoutubePlayerValue> {
         ?.controller;
   }
 
+  /// Sends a command to the player in a browser, which is a frame with
+  /// YouTube's own page; see `BrowserYoutubeFrame`. Null on a phone.
+  void Function(String message)? browserCommand;
+
+  /// What the player's page is told for the script call [methodString].
+  @visibleForTesting
+  static String browserMessage(String methodString) {
+    final open = methodString.indexOf('(');
+    final name = methodString.substring(0, open);
+    final args = methodString.substring(open + 1, methodString.length - 1);
+    return '{"event":"command",'
+        '"func":"${switch (name) {
+      'play' => 'playVideo',
+      'pause' => 'pauseVideo',
+      _ => name,
+    }}",'
+        '"args":[$args]}';
+  }
+
   void _callMethod(String methodString) {
+    final toBrowser = browserCommand;
+    if (toBrowser != null) {
+      // Loading another video takes a setting the page does not read.
+      if (!methodString.contains('{')) toBrowser(browserMessage(methodString));
+      return;
+    }
     if (value.isReady) {
       value.webViewController?.evaluateJavascript(source: methodString);
     } else {
