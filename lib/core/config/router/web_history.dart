@@ -46,18 +46,20 @@ RouterConfig<Object> webRouterConfig(Ref ref, GoRouter router, Uri startedAt) {
     // Not while the first frame builds.
     unawaited(
       Future<void>(() {
-        final index = start.tab;
-        if (index != null) {
-          ref.read(mainNavigationIndexProvider.notifier).state = index;
-        }
-        final page = start.page;
-        if (page == null) return;
         runWhenOffSplash(router, () {
           // Signed out, or still in onboarding: that comes first.
           final base = router.routerDelegate.currentConfiguration.uri.path;
           if (base != AppRoutes.home) return;
-          // After the change that took the splash away has gone through.
-          scheduleMicrotask(() => router.push(page));
+          // After the change that took the splash away has gone through: the
+          // start of a session picks the Home tab (userSessionBootstrap).
+          scheduleMicrotask(() {
+            final index = start.tab;
+            if (index != null) {
+              ref.read(mainNavigationIndexProvider.notifier).state = index;
+            }
+            final page = start.page;
+            if (page != null) router.push(page);
+          });
         });
       }),
     );
