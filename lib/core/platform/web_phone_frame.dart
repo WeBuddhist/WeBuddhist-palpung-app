@@ -14,7 +14,15 @@ class WebPhoneFrame extends StatelessWidget {
   /// The browser tab's title. It names the server, so testers can tell
   /// preview.webuddhist.com (testing server) from prod-preview.webuddhist.com
   /// (prod server). [environment] is the `.env` file's `ENVIRONMENT`.
-  static String tabTitle(String appName, String environment) {
+  ///
+  /// A web app that is out for members ([launched]) shows its name only. Build
+  /// it with `--dart-define=WEB_LAUNCHED=true`.
+  static String tabTitle(
+    String appName,
+    String environment, {
+    bool launched = const bool.fromEnvironment('WEB_LAUNCHED'),
+  }) {
+    if (launched && environment == 'production') return appName;
     final String server = switch (environment) {
       'production' => 'prod',
       'staging' => 'test',

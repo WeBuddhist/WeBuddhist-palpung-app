@@ -16,6 +16,18 @@ void main() {
       );
     });
 
+    test('is the name only once the web app is out for members', () {
+      expect(
+        WebPhoneFrame.tabTitle('Palpung Academy', 'production', launched: true),
+        'Palpung Academy',
+      );
+      // Never hides that a build is on the testing server.
+      expect(
+        WebPhoneFrame.tabTitle('Palpung Academy', 'staging', launched: true),
+        'Palpung Academy preview · test server',
+      );
+    });
+
     test('calls any other environment the dev server', () {
       expect(
         WebPhoneFrame.tabTitle('WeBuddhist', 'development'),
