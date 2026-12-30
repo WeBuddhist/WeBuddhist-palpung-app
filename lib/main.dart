@@ -21,6 +21,7 @@ import 'package:flutter_pecha/core/cache/screen_cache/screen_cache_store.dart';
 import 'package:flutter_pecha/core/config/app_feature_flags.dart';
 import 'package:flutter_pecha/core/config/router/app_router.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/config/router/web_history.dart';
 import 'package:flutter_pecha/core/deep_linking/app_links_deep_link_service.dart';
 import 'package:flutter_pecha/core/error/crash_reporting/crash_reporter.dart';
 import 'package:flutter_pecha/core/network/connectivity_service.dart';
@@ -121,9 +122,6 @@ void main() async {
 /// otherwise replace the test binding's own and hide errors from the test.
 Future<ProviderContainer> initServices({bool reportCrashes = true}) async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Flutter web draws to a canvas; this adds the hidden DOM tree that screen
-  // readers and browser-driving AI agents read (web preview).
-  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   // Covers from every tab share this budget; the 100 MB default evicts them
   // between tab switches and they come back through a placeholder.
   PaintingBinding.instance.imageCache.maximumSizeBytes = 200 << 20;
@@ -357,6 +355,15 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   bool _hasRegisteredDeepLinkRouters = false;
   bool _hasDrainedInitialAppLink = false;
   bool _hasConsumedLaunchNotification = false;
+
+  // Made once: a new one on each build would start with an empty cache.
+  final _queryClient = QueryClient(
+    defaultQueryOptions: DefaultQueryOptions(
+      staleDuration: const Duration(minutes: 5),
+      cacheDuration: const Duration(minutes: 10),
+      retryCount: 3,
+    ),
+  );
 
   @override
   void initState() {
@@ -629,17 +636,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
     // Add QueryClient provider wrapper
     return QueryClientProvider(
-      queryClient: QueryClient(
-        defaultQueryOptions: DefaultQueryOptions(
-          staleDuration: const Duration(
-            minutes: 5,
-          ), // Data stays fresh for 5 minutes
-          cacheDuration: const Duration(
-            minutes: 10,
-          ), // Cache persists for 10 minutes
-          retryCount: 3, // Retry failed queries 3 times
-        ),
-      ),
+      queryClient: _queryClient,
       child: PostHogAnalyticsService.wrap(
         MaterialApp.router(
           // On web this is the tab title, which names the server.
@@ -663,8 +660,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
           ],
           supportedLocales: L10n.all,
           debugShowCheckedModeBanner: false,
-          // routerConfig: router,
-          routerConfig: router,
+          routerConfig: ref.watch(appRouterConfigProvider),
           builder: (context, child) {
             final Widget app = child ?? const SizedBox.shrink();
             // The web previews always run the latest main: no store update

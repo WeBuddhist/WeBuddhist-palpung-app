@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/config/locale/locale_notifier.dart';
 import 'package:flutter_pecha/core/config/router/app_router.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
+import 'package:flutter_pecha/core/config/router/recheck_access.dart';
 import 'package:flutter_pecha/core/deep_linking/space_entry_link.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
@@ -313,7 +314,7 @@ class SpaceEntryCoordinator {
       leaveMissingSpaceEntryEvent(context, AppRoutes.home);
       return;
     }
-    _container.read(appRouterProvider).refresh();
+    _container.read(appRouterProvider).recheckAccess();
   }
 }
 

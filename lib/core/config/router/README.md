@@ -20,11 +20,17 @@
   delivered by `AppLinksDeepLinkService` / `AirbridgeDeepLinkService` (wired in
   `main.dart`), not by go_router's platform launch URL, so a cold-start link is
   not inserted twice.
-- `refreshListenable: GoRouterRefreshStream(authProvider.notifier.stream)` —
-  redirect re-runs on every auth state change.
+- Redirect re-runs on every auth state change, through `router.recheckAccess()`
+  (`recheck_access.dart`). Don't use `refreshListenable` or `router.refresh()`:
+  they build the open pages again without their `extra`.
+- In a browser the app runs on `appRouterConfigProvider` (`web_history.dart`):
+  the browser's Back closes what is on top, and a reload returns to the tab and,
+  for the paths in `reopenablePath`, to the page. A new page that opens from its
+  address alone can be added there.
 - `redirect` always reads the latest `authProvider` (never captured) and kicks
   `refreshOnboardingStatusIfNeeded()` (fire-and-forget).
-- `errorBuilder` renders `MainNavigationScreen` for unknown paths.
+- An unknown path, or a page opened without the `extra` it needs, shows
+  `MissingPageData`, which closes itself (back, or to Home).
 - Analytics route observers are attached to both the root navigator and the
   shell navigator.
 
@@ -103,7 +109,7 @@ Top level (root navigator):
 | `/practice/plans/preview` | practice-plan-preview | `PlanPreviewDetails` (extra `plan: Plan` required) |
 | `/practice/plans/info` | practice-plan-info | `PlanInfo` (extra `plan: Plan` required) |
 | `/practice/plans/info/details` | practice-plan-info-details | `PlanDetails` |
-| `/plan-text/:subtaskId` | plan-text | `PlanTextScreen` (extra `NavigationContext`; falls back to `MainNavigationScreen` without it) |
+| `/plan-text/:subtaskId` | plan-text | `PlanTextScreen` (extra `NavigationContext`; closes itself without it) |
 | `/reader/:textId` | reader | `ReaderScreen` (`?segment=`/`?segmentId=`; extra `NavigationContext` or map) |
 
 Shell routes (`ShellRoute` → `HomeShellScaffold`, persistent bottom nav).
@@ -140,9 +146,8 @@ above the shell:
 | `/privacy-policy` | privacy-policy | `PrivacyPolicyScreen` |
 | `/delete-account` | delete-account | `DeleteAccountScreen` |
 
-Routes whose builder throws on a missing `extra` (`Missing required
-parameters` / `Missing preset timer`) cannot be opened from a URL — only via
-`push(..., extra:)`.
+Routes whose builder returns `MissingPageData` cannot be opened from a URL —
+only via `push(..., extra:)`.
 
 ## Adding a route
 

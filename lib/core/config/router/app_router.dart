@@ -1,7 +1,8 @@
-import 'dart:async';
 import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/analytics/clarity/clarity.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/config/router/missing_page_data.dart';
+import 'package:flutter_pecha/core/config/router/recheck_access.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/config/router/page_transitions.dart';
 import 'package:flutter_pecha/core/config/router/route_guard.dart';
@@ -100,11 +101,6 @@ final shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 /// - Preserves deep links for post-login redirection
 /// - Automatically refreshes when auth state changes
 final appRouterProvider = Provider<GoRouter>((ref) {
-  // Re-evaluate redirect whenever auth state or the launch splash hold changes.
-  final refresh = GoRouterRefreshStream(ref.read(authProvider.notifier).stream);
-  ref.listen(splashHoldProvider, (_, __) => refresh.notifyListener());
-  ref.onDispose(refresh.dispose);
-
   // The screen the launch splash exits to fades in over it (Figma).
   final splashExit = SplashExitTransition();
   Page<void> splashExitPage(GoRouterState state, Widget child) =>
@@ -120,7 +116,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         child: child,
       );
 
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.home,
     // App links are consumed explicitly by AppLinksDeepLinkService. If
@@ -132,8 +128,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...ref.read(analyticsServiceProvider).routeObservers,
       splashExit.observer,
     ],
-
-    refreshListenable: refresh,
 
     // Route guard for authentication and authorization.
     // Always reads the latest auth state — do NOT capture it in the closure.
@@ -328,7 +322,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       final plan = extra?['plan'] as Plan?;
                       final seriesId = extra?['seriesId'] as String?;
                       if (plan == null) {
-                        throw Exception('Missing required parameters');
+                        return const MissingPageData();
                       }
                       return PlanPreviewDetails(plan: plan, seriesId: seriesId);
                     },
@@ -550,7 +544,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       }
                       final timer = extra as PresetTimer?;
                       if (timer == null) {
-                        throw Exception('Missing preset timer');
+                        return const MissingPageData();
                       }
                       return ActiveTimerScreen(presetTimer: timer);
                     },
@@ -570,7 +564,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) {
                       final timer = state.extra as PresetTimer?;
                       if (timer == null) {
-                        throw Exception('Missing timer to edit');
+                        return const MissingPageData();
                       }
                       return NewTimerScreen(timer: timer);
                     },
@@ -742,7 +736,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final startDate = extra?['startDate'] as DateTime?;
           final seriesId = extra?['seriesId'] as String?;
           if (plan == null) {
-            throw Exception('Missing required parameters');
+            return const MissingPageData();
           }
           return PlanDetails(
             plan: plan,
@@ -761,7 +755,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final seriesId = extra?['seriesId'] as String?;
           final selectedDay = extra?['selectedDay'] as int?;
           if (plan == null) {
-            throw Exception('Missing required parameters');
+            return const MissingPageData();
           }
           return PlanPreviewDetails(
             plan: plan,
@@ -777,7 +771,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final extra = state.extra as Map<String, dynamic>?;
           final plan = extra?['plan'] as Plan?;
           if (plan == null) {
-            throw Exception('Missing required parameters');
+            return const MissingPageData();
           }
           return PlanInfo(plan: plan);
         },
@@ -792,7 +786,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               final startDate = extra?['startDate'] as DateTime?;
               final seriesId = extra?['seriesId'] as String?;
               if (plan == null) {
-                throw Exception('Missing required parameters');
+                return const MissingPageData();
               }
               return PlanDetails(
                 plan: plan,
@@ -816,8 +810,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               'plan-text route called without NavigationContext extra',
             );
             return MaterialPage(
+              key: state.pageKey,
               name: state.name,
-              child: const MainNavigationScreen(),
+              child: const MissingPageData(),
             );
           }
 
@@ -959,25 +954,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     // Error handling for invalid routes
     errorBuilder: (context, state) {
       _logger.warning('Route error: ${state.error}');
-      return const MainNavigationScreen();
+      return const MissingPageData();
     },
   );
+
+  // Re-evaluate redirect whenever auth state or the launch splash hold changes.
+  // Not with `refreshListenable`: see [RecheckAccess].
+  final authChanges = ref
+      .read(authProvider.notifier)
+      .stream
+      .listen((_) => router.recheckAccess());
+  ref.listen(splashHoldProvider, (_, _) => router.recheckAccess());
+  ref.onDispose(authChanges.cancel);
+  return router;
 });
-
-/// This allows the router to automatically refresh when auth state changes,
-/// triggering redirect logic to re-evaluate route access permissions.
-class GoRouterRefreshStream extends ChangeNotifier {
-  GoRouterRefreshStream(Stream<dynamic> stream) {
-    notifyListener = () => notifyListeners();
-    _subscription = stream.asBroadcastStream().listen((_) => notifyListener());
-  }
-
-  late final void Function() notifyListener;
-  late final StreamSubscription<dynamic> _subscription;
-
-  @override
-  void dispose() {
-    _subscription.cancel();
-    super.dispose();
-  }
-}
