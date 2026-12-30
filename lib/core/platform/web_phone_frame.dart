@@ -2,9 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Web preview only: shows the app at phone size (390×844) in the middle of
-/// the browser window, so it lays out like a phone however wide the window
-/// is. Browser-driving AI agents can't resize the window themselves.
+/// Web only: in a computer's browser, shows the app at phone size (390×844)
+/// in the middle of the window, so it lays out like a phone however wide the
+/// window is. Browser-driving AI agents can't resize the window themselves.
+/// In a phone's browser ([isPhone]) the app fills the screen.
 class WebPhoneFrame extends StatelessWidget {
   const WebPhoneFrame({super.key, required this.child});
 
@@ -22,11 +23,15 @@ class WebPhoneFrame extends StatelessWidget {
     return '$appName preview · $server server';
   }
 
+  /// Wider than any phone held upright, narrower than any tablet.
+  static bool isPhone(Size window) => window.width < 600;
+
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final MediaQueryData media = MediaQuery.of(context);
+    if (isPhone(media.size)) return child;
     final Size size = Size(
       math.min(phoneSize.width, media.size.width),
       math.min(phoneSize.height, media.size.height),

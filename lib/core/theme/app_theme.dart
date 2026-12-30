@@ -12,12 +12,27 @@
 // - English: Inter for system UI and EB Garamond for content
 // - Chinese: Inter for system UI and EB Garamond for content
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/constants/app_config.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'app_colors.dart';
 import 'font_config.dart';
+
+/// In a browser, pages open without the iPhone's own slide and its swipe from
+/// the edge: Safari has that swipe for Back already, and both at once would
+/// go back twice. Null keeps the platform's own.
+@visibleForTesting
+PageTransitionsTheme? webPageTransitions({required bool isWeb}) =>
+    isWeb
+        ? PageTransitionsTheme(
+          builders: {
+            for (final platform in TargetPlatform.values)
+              platform: const FadeUpwardsPageTransitionsBuilder(),
+          },
+        )
+        : null;
 
 class AppTheme {
   static ThemeData lightTheme([Locale? locale]) {
@@ -27,6 +42,7 @@ class AppTheme {
     final baseTheme = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      pageTransitionsTheme: webPageTransitions(isWeb: kIsWeb),
       fontFamily: systemFontFamily,
       textTheme: fontConfig.textTheme,
       scaffoldBackgroundColor: AppColors.surfaceLight,
@@ -227,6 +243,7 @@ class AppTheme {
     final baseTheme = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      pageTransitionsTheme: webPageTransitions(isWeb: kIsWeb),
       fontFamily: systemFontFamily,
       textTheme: fontConfig.textTheme,
       scaffoldBackgroundColor: AppColors.backgroundDark,
