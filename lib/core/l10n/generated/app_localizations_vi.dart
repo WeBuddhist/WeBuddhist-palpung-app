@@ -6375,116 +6375,116 @@ class AppLocalizationsVi extends AppLocalizations {
   String get home_practice_start => 'Bắt đầu';
 
   @override
-  String get simple_practice_title => 'Practice';
+  String get simple_practice_title => 'Tu tập';
 
   @override
   String simple_practice_day(String day, String total) {
-    return 'Day $day of $total';
+    return 'Ngày $day trên $total';
   }
 
   @override
   String simple_practice_day_number(String day) {
-    return 'Day $day';
+    return 'Ngày $day';
   }
 
   @override
   String simple_practice_day_done(String day) {
-    return 'Day $day: done';
+    return 'Ngày $day: đã xong';
   }
 
   @override
-  String get simple_practice_start => 'START';
+  String get simple_practice_start => 'Bắt đầu';
 
   @override
-  String get simple_practice_continue => 'Continue';
+  String get simple_practice_continue => 'Tiếp tục';
 
   @override
-  String get simple_practice_done => 'Done for today';
+  String get simple_practice_done => 'Hôm nay đã xong';
 
   @override
-  String get simple_practice_again => 'Listen again';
+  String get simple_practice_again => 'Nghe lại';
 
   @override
-  String get simple_practice_next => 'Next';
+  String get simple_practice_next => 'Tiếp';
 
   @override
-  String get simple_practice_back => 'Back';
+  String get simple_practice_back => 'Quay lại';
 
   @override
-  String get simple_practice_finish => 'Finish';
+  String get simple_practice_finish => 'Kết thúc';
 
   @override
-  String get simple_practice_play => 'Play';
+  String get simple_practice_play => 'Phát';
 
   @override
-  String get simple_practice_pause => 'Pause';
+  String get simple_practice_pause => 'Tạm dừng';
 
   @override
-  String get simple_practice_more => 'More practices';
+  String get simple_practice_more => 'Thêm pháp tu';
 
   @override
-  String get simple_practice_earlier => 'Earlier days';
+  String get simple_practice_earlier => 'Những ngày trước';
 
   @override
   String simple_practice_starts_on(String date) {
-    return 'Starts on $date';
+    return 'Bắt đầu vào $date';
   }
 
   @override
-  String get simple_practice_over => 'This practice has ended.';
+  String get simple_practice_over => 'Pháp tu này đã kết thúc.';
 
   @override
-  String get simple_practice_empty => 'There is no practice yet.';
+  String get simple_practice_empty => 'Chưa có pháp tu nào.';
 
   @override
-  String get simple_practice_nothing => 'There is nothing to do on this day.';
+  String get simple_practice_nothing => 'Ngày này không có gì để thực hành.';
 
   @override
-  String get simple_practice_locked => 'This day is not open yet.';
+  String get simple_practice_locked => 'Ngày này chưa mở.';
 
   @override
   String get simple_practice_load_failed =>
-      'Could not open the practice. Please check your internet.';
+      'Không mở được pháp tu. Vui lòng kiểm tra kết nối Internet.';
 
   @override
   String get help_contact_footer_no_chat =>
-      'Your message goes to the WeBuddhist Team.';
+      'Tin nhắn của bạn được gửi đến đội ngũ WeBuddhist.';
 
   @override
   String get help_contact_sent_body_no_chat =>
-      'Thanks. The WeBuddhist Team has your message.';
+      'Cảm ơn bạn. Đội ngũ WeBuddhist đã nhận được tin nhắn của bạn.';
 
   @override
   String help_contact_reply_email(String email) {
-    return 'If you need a reply, write to $email.';
+    return 'Nếu cần trả lời, hãy viết thư đến $email.';
   }
 
   @override
-  String get comment_block => 'Block this person';
+  String get comment_block => 'Chặn người này';
 
   @override
   String comment_block_title(String name) {
-    return 'Block $name?';
+    return 'Chặn $name?';
   }
 
   @override
   String get comment_block_message =>
-      'You won\'t see their comments on this phone. They won\'t be told.';
+      'Bạn sẽ không thấy bình luận của họ trên điện thoại này. Họ sẽ không được thông báo.';
 
   @override
-  String get comment_block_confirm => 'Block';
+  String get comment_block_confirm => 'Chặn';
 
   @override
   String comment_blocked(String name) {
-    return '$name is blocked';
+    return 'Đã chặn $name';
   }
 
   @override
-  String get blocked_people_title => 'Blocked people';
+  String get blocked_people_title => 'Những người đã chặn';
 
   @override
-  String get blocked_people_empty => 'You haven\'t blocked anyone.';
+  String get blocked_people_empty => 'Bạn chưa chặn ai.';
 
   @override
-  String get blocked_people_unblock => 'Unblock';
+  String get blocked_people_unblock => 'Bỏ chặn';
 }

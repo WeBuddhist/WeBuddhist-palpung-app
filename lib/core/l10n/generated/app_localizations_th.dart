@@ -6307,116 +6307,116 @@ class AppLocalizationsTh extends AppLocalizations {
   String get home_practice_start => 'เริ่ม';
 
   @override
-  String get simple_practice_title => 'Practice';
+  String get simple_practice_title => 'ปฏิบัติ';
 
   @override
   String simple_practice_day(String day, String total) {
-    return 'Day $day of $total';
+    return 'วันที่ $day จาก $total';
   }
 
   @override
   String simple_practice_day_number(String day) {
-    return 'Day $day';
+    return 'วันที่ $day';
   }
 
   @override
   String simple_practice_day_done(String day) {
-    return 'Day $day: done';
+    return 'วันที่ $day: เสร็จแล้ว';
   }
 
   @override
-  String get simple_practice_start => 'START';
+  String get simple_practice_start => 'เริ่ม';
 
   @override
-  String get simple_practice_continue => 'Continue';
+  String get simple_practice_continue => 'ดำเนินการต่อ';
 
   @override
-  String get simple_practice_done => 'Done for today';
+  String get simple_practice_done => 'วันนี้เสร็จแล้ว';
 
   @override
-  String get simple_practice_again => 'Listen again';
+  String get simple_practice_again => 'ฟังอีกครั้ง';
 
   @override
-  String get simple_practice_next => 'Next';
+  String get simple_practice_next => 'ถัดไป';
 
   @override
-  String get simple_practice_back => 'Back';
+  String get simple_practice_back => 'กลับ';
 
   @override
-  String get simple_practice_finish => 'Finish';
+  String get simple_practice_finish => 'เสร็จสิ้น';
 
   @override
-  String get simple_practice_play => 'Play';
+  String get simple_practice_play => 'เล่น';
 
   @override
-  String get simple_practice_pause => 'Pause';
+  String get simple_practice_pause => 'หยุดชั่วคราว';
 
   @override
-  String get simple_practice_more => 'More practices';
+  String get simple_practice_more => 'การปฏิบัติอื่นๆ';
 
   @override
-  String get simple_practice_earlier => 'Earlier days';
+  String get simple_practice_earlier => 'วันก่อนหน้า';
 
   @override
   String simple_practice_starts_on(String date) {
-    return 'Starts on $date';
+    return 'เริ่มวันที่ $date';
   }
 
   @override
-  String get simple_practice_over => 'This practice has ended.';
+  String get simple_practice_over => 'การปฏิบัตินี้สิ้นสุดแล้ว';
 
   @override
-  String get simple_practice_empty => 'There is no practice yet.';
+  String get simple_practice_empty => 'ยังไม่มีการปฏิบัติ';
 
   @override
-  String get simple_practice_nothing => 'There is nothing to do on this day.';
+  String get simple_practice_nothing => 'วันนี้ไม่มีสิ่งที่ต้องทำ';
 
   @override
-  String get simple_practice_locked => 'This day is not open yet.';
+  String get simple_practice_locked => 'วันนี้ยังไม่เปิด';
 
   @override
   String get simple_practice_load_failed =>
-      'Could not open the practice. Please check your internet.';
+      'เปิดการปฏิบัติไม่ได้ โปรดตรวจสอบอินเทอร์เน็ตของคุณ';
 
   @override
   String get help_contact_footer_no_chat =>
-      'Your message goes to the WeBuddhist Team.';
+      'ข้อความของคุณจะส่งถึงทีม WeBuddhist';
 
   @override
   String get help_contact_sent_body_no_chat =>
-      'Thanks. The WeBuddhist Team has your message.';
+      'ขอบคุณ ทีม WeBuddhist ได้รับข้อความของคุณแล้ว';
 
   @override
   String help_contact_reply_email(String email) {
-    return 'If you need a reply, write to $email.';
+    return 'หากต้องการคำตอบ โปรดเขียนถึง $email';
   }
 
   @override
-  String get comment_block => 'Block this person';
+  String get comment_block => 'บล็อกคนนี้';
 
   @override
   String comment_block_title(String name) {
-    return 'Block $name?';
+    return 'บล็อก $name ไหม';
   }
 
   @override
   String get comment_block_message =>
-      'You won\'t see their comments on this phone. They won\'t be told.';
+      'คุณจะไม่เห็นความคิดเห็นของเขาบนโทรศัพท์เครื่องนี้ และเขาจะไม่ได้รับแจ้ง';
 
   @override
-  String get comment_block_confirm => 'Block';
+  String get comment_block_confirm => 'บล็อก';
 
   @override
   String comment_blocked(String name) {
-    return '$name is blocked';
+    return 'บล็อก $name แล้ว';
   }
 
   @override
-  String get blocked_people_title => 'Blocked people';
+  String get blocked_people_title => 'คนที่บล็อกไว้';
 
   @override
-  String get blocked_people_empty => 'You haven\'t blocked anyone.';
+  String get blocked_people_empty => 'คุณยังไม่ได้บล็อกใคร';
 
   @override
-  String get blocked_people_unblock => 'Unblock';
+  String get blocked_people_unblock => 'เลิกบล็อก';
 }

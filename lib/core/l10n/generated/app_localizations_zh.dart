@@ -6075,118 +6075,114 @@ class AppLocalizationsZh extends AppLocalizations {
   String get home_practice_start => '開始';
 
   @override
-  String get simple_practice_title => 'Practice';
+  String get simple_practice_title => '修持';
 
   @override
   String simple_practice_day(String day, String total) {
-    return 'Day $day of $total';
+    return '第 $day 天，共 $total 天';
   }
 
   @override
   String simple_practice_day_number(String day) {
-    return 'Day $day';
+    return '第 $day 天';
   }
 
   @override
   String simple_practice_day_done(String day) {
-    return 'Day $day: done';
+    return '第 $day 天：已完成';
   }
 
   @override
-  String get simple_practice_start => 'START';
+  String get simple_practice_start => '開始';
 
   @override
-  String get simple_practice_continue => 'Continue';
+  String get simple_practice_continue => '繼續';
 
   @override
-  String get simple_practice_done => 'Done for today';
+  String get simple_practice_done => '今天已完成';
 
   @override
-  String get simple_practice_again => 'Listen again';
+  String get simple_practice_again => '再聽一次';
 
   @override
-  String get simple_practice_next => 'Next';
+  String get simple_practice_next => '下一步';
 
   @override
-  String get simple_practice_back => 'Back';
+  String get simple_practice_back => '上一步';
 
   @override
-  String get simple_practice_finish => 'Finish';
+  String get simple_practice_finish => '完成';
 
   @override
-  String get simple_practice_play => 'Play';
+  String get simple_practice_play => '播放';
 
   @override
-  String get simple_practice_pause => 'Pause';
+  String get simple_practice_pause => '暫停';
 
   @override
-  String get simple_practice_more => 'More practices';
+  String get simple_practice_more => '更多修持';
 
   @override
-  String get simple_practice_earlier => 'Earlier days';
+  String get simple_practice_earlier => '之前的日子';
 
   @override
   String simple_practice_starts_on(String date) {
-    return 'Starts on $date';
+    return '$date 開始';
   }
 
   @override
-  String get simple_practice_over => 'This practice has ended.';
+  String get simple_practice_over => '此修持已結束。';
 
   @override
-  String get simple_practice_empty => 'There is no practice yet.';
+  String get simple_practice_empty => '目前還沒有修持。';
 
   @override
-  String get simple_practice_nothing => 'There is nothing to do on this day.';
+  String get simple_practice_nothing => '這一天沒有要做的修持。';
 
   @override
-  String get simple_practice_locked => 'This day is not open yet.';
+  String get simple_practice_locked => '這一天尚未開放。';
 
   @override
-  String get simple_practice_load_failed =>
-      'Could not open the practice. Please check your internet.';
+  String get simple_practice_load_failed => '無法開啟修持。請檢查網路連線。';
 
   @override
-  String get help_contact_footer_no_chat =>
-      'Your message goes to the WeBuddhist Team.';
+  String get help_contact_footer_no_chat => '你的訊息會傳送給 WeBuddhist 團隊。';
 
   @override
-  String get help_contact_sent_body_no_chat =>
-      'Thanks. The WeBuddhist Team has your message.';
+  String get help_contact_sent_body_no_chat => '謝謝。WeBuddhist 團隊已收到你的訊息。';
 
   @override
   String help_contact_reply_email(String email) {
-    return 'If you need a reply, write to $email.';
+    return '如需回覆，請寫信至 $email。';
   }
 
   @override
-  String get comment_block => 'Block this person';
+  String get comment_block => '封鎖此人';
 
   @override
   String comment_block_title(String name) {
-    return 'Block $name?';
+    return '要封鎖 $name 嗎？';
   }
 
   @override
-  String get comment_block_message =>
-      'You won\'t see their comments on this phone. They won\'t be told.';
+  String get comment_block_message => '你在這支手機上不會再看到對方的留言。對方不會收到通知。';
 
   @override
-  String get comment_block_confirm => 'Block';
+  String get comment_block_confirm => '封鎖';
 
   @override
   String comment_blocked(String name) {
-    return '$name is blocked';
+    return '已封鎖 $name';
   }
 
   @override
-  String get blocked_people_title => 'Blocked people';
+  String get blocked_people_title => '已封鎖的人';
 
   @override
-  String get blocked_people_empty => 'You haven\'t blocked anyone.';
+  String get blocked_people_empty => '你沒有封鎖任何人。';
 
   @override
-  String get blocked_people_unblock => 'Unblock';
+  String get blocked_people_unblock => '解除封鎖';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -12258,4 +12254,114 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get home_practice_start => '开始';
+
+  @override
+  String get simple_practice_title => '修持';
+
+  @override
+  String simple_practice_day(String day, String total) {
+    return '第 $day 天，共 $total 天';
+  }
+
+  @override
+  String simple_practice_day_number(String day) {
+    return '第 $day 天';
+  }
+
+  @override
+  String simple_practice_day_done(String day) {
+    return '第 $day 天：已完成';
+  }
+
+  @override
+  String get simple_practice_start => '开始';
+
+  @override
+  String get simple_practice_continue => '继续';
+
+  @override
+  String get simple_practice_done => '今天已完成';
+
+  @override
+  String get simple_practice_again => '再听一次';
+
+  @override
+  String get simple_practice_next => '下一步';
+
+  @override
+  String get simple_practice_back => '上一步';
+
+  @override
+  String get simple_practice_finish => '完成';
+
+  @override
+  String get simple_practice_play => '播放';
+
+  @override
+  String get simple_practice_pause => '暂停';
+
+  @override
+  String get simple_practice_more => '更多修持';
+
+  @override
+  String get simple_practice_earlier => '之前的日子';
+
+  @override
+  String simple_practice_starts_on(String date) {
+    return '$date 开始';
+  }
+
+  @override
+  String get simple_practice_over => '此修持已结束。';
+
+  @override
+  String get simple_practice_empty => '目前还没有修持。';
+
+  @override
+  String get simple_practice_nothing => '这一天没有要做的修持。';
+
+  @override
+  String get simple_practice_locked => '这一天尚未开放。';
+
+  @override
+  String get simple_practice_load_failed => '无法打开修持。请检查网络连接。';
+
+  @override
+  String get help_contact_footer_no_chat => '你的消息会发送给 WeBuddhist 团队。';
+
+  @override
+  String get help_contact_sent_body_no_chat => '谢谢。WeBuddhist 团队已收到你的消息。';
+
+  @override
+  String help_contact_reply_email(String email) {
+    return '如需回复，请写信至 $email。';
+  }
+
+  @override
+  String get comment_block => '屏蔽此人';
+
+  @override
+  String comment_block_title(String name) {
+    return '要屏蔽 $name 吗？';
+  }
+
+  @override
+  String get comment_block_message => '你在这部手机上不会再看到对方的留言。对方不会收到通知。';
+
+  @override
+  String get comment_block_confirm => '屏蔽';
+
+  @override
+  String comment_blocked(String name) {
+    return '已屏蔽 $name';
+  }
+
+  @override
+  String get blocked_people_title => '已屏蔽的人';
+
+  @override
+  String get blocked_people_empty => '你没有屏蔽任何人。';
+
+  @override
+  String get blocked_people_unblock => '取消屏蔽';
 }

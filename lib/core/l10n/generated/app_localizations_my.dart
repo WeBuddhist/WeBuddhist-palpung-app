@@ -6432,116 +6432,116 @@ class AppLocalizationsMy extends AppLocalizations {
   String get home_practice_start => 'စတင်ရန်';
 
   @override
-  String get simple_practice_title => 'Practice';
+  String get simple_practice_title => 'ကျင့်ကြံ';
 
   @override
   String simple_practice_day(String day, String total) {
-    return 'Day $day of $total';
+    return '$total ရက်အနက် ရက် $day';
   }
 
   @override
   String simple_practice_day_number(String day) {
-    return 'Day $day';
+    return 'ရက် $day';
   }
 
   @override
   String simple_practice_day_done(String day) {
-    return 'Day $day: done';
+    return 'ရက် $day: ပြီးပါပြီ';
   }
 
   @override
-  String get simple_practice_start => 'START';
+  String get simple_practice_start => 'စတင်ရန်';
 
   @override
-  String get simple_practice_continue => 'Continue';
+  String get simple_practice_continue => 'ဆက်လက်ရန်';
 
   @override
-  String get simple_practice_done => 'Done for today';
+  String get simple_practice_done => 'ယနေ့အတွက် ပြီးပါပြီ';
 
   @override
-  String get simple_practice_again => 'Listen again';
+  String get simple_practice_again => 'ထပ်မံ နားထောင်ရန်';
 
   @override
-  String get simple_practice_next => 'Next';
+  String get simple_practice_next => 'ရှေ့ဆက်ရန်';
 
   @override
-  String get simple_practice_back => 'Back';
+  String get simple_practice_back => 'နောက်သို့';
 
   @override
-  String get simple_practice_finish => 'Finish';
+  String get simple_practice_finish => 'ပြီးဆုံးရန်';
 
   @override
-  String get simple_practice_play => 'Play';
+  String get simple_practice_play => 'ဖွင့်ရန်';
 
   @override
-  String get simple_practice_pause => 'Pause';
+  String get simple_practice_pause => 'ခေတ္တရပ်ရန်';
 
   @override
-  String get simple_practice_more => 'More practices';
+  String get simple_practice_more => 'နောက်ထပ် ကျင့်စဉ်များ';
 
   @override
-  String get simple_practice_earlier => 'Earlier days';
+  String get simple_practice_earlier => 'ယခင်ရက်များ';
 
   @override
   String simple_practice_starts_on(String date) {
-    return 'Starts on $date';
+    return '$date တွင် စတင်မည်';
   }
 
   @override
-  String get simple_practice_over => 'This practice has ended.';
+  String get simple_practice_over => 'ဤကျင့်စဉ် ပြီးဆုံးသွားပါပြီ။';
 
   @override
-  String get simple_practice_empty => 'There is no practice yet.';
+  String get simple_practice_empty => 'ကျင့်စဉ် မရှိသေးပါ။';
 
   @override
-  String get simple_practice_nothing => 'There is nothing to do on this day.';
+  String get simple_practice_nothing => 'ဤရက်တွင် လုပ်ဆောင်ရန် မရှိပါ။';
 
   @override
-  String get simple_practice_locked => 'This day is not open yet.';
+  String get simple_practice_locked => 'ဤရက်ကို မဖွင့်သေးပါ။';
 
   @override
   String get simple_practice_load_failed =>
-      'Could not open the practice. Please check your internet.';
+      'ကျင့်စဉ်ကို ဖွင့်၍ မရပါ။ သင့်အင်တာနက်ကို စစ်ဆေးပါ။';
 
   @override
   String get help_contact_footer_no_chat =>
-      'Your message goes to the WeBuddhist Team.';
+      'သင့်စာသည် WeBuddhist အဖွဲ့ထံ ရောက်ရှိပါမည်။';
 
   @override
   String get help_contact_sent_body_no_chat =>
-      'Thanks. The WeBuddhist Team has your message.';
+      'ကျေးဇူးတင်ပါသည်။ WeBuddhist အဖွဲ့က သင့်စာကို လက်ခံရရှိပါပြီ။';
 
   @override
   String help_contact_reply_email(String email) {
-    return 'If you need a reply, write to $email.';
+    return 'အကြောင်းပြန်စာ လိုအပ်ပါက $email သို့ ရေးပါ။';
   }
 
   @override
-  String get comment_block => 'Block this person';
+  String get comment_block => 'ဤသူကို ပိတ်ဆို့ရန်';
 
   @override
   String comment_block_title(String name) {
-    return 'Block $name?';
+    return '$name ကို ပိတ်ဆို့မလား။';
   }
 
   @override
   String get comment_block_message =>
-      'You won\'t see their comments on this phone. They won\'t be told.';
+      'ဤဖုန်းတွင် ထိုသူ၏ မှတ်ချက်များကို သင် မမြင်ရတော့ပါ။ ထိုသူကို အသိပေးမည် မဟုတ်ပါ။';
 
   @override
-  String get comment_block_confirm => 'Block';
+  String get comment_block_confirm => 'ပိတ်ဆို့ရန်';
 
   @override
   String comment_blocked(String name) {
-    return '$name is blocked';
+    return '$name ကို ပိတ်ဆို့ပြီးပါပြီ';
   }
 
   @override
-  String get blocked_people_title => 'Blocked people';
+  String get blocked_people_title => 'ပိတ်ဆို့ထားသူများ';
 
   @override
-  String get blocked_people_empty => 'You haven\'t blocked anyone.';
+  String get blocked_people_empty => 'သင် မည်သူ့ကိုမျှ ပိတ်ဆို့မထားပါ။';
 
   @override
-  String get blocked_people_unblock => 'Unblock';
+  String get blocked_people_unblock => 'ပိတ်ဆို့မှု ဖြုတ်ရန်';
 }

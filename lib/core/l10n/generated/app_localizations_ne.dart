@@ -6413,116 +6413,116 @@ class AppLocalizationsNe extends AppLocalizations {
   String get home_practice_start => 'सुरु गर्नुहोस्';
 
   @override
-  String get simple_practice_title => 'Practice';
+  String get simple_practice_title => 'अभ्यास';
 
   @override
   String simple_practice_day(String day, String total) {
-    return 'Day $day of $total';
+    return '$total मध्ये दिन $day';
   }
 
   @override
   String simple_practice_day_number(String day) {
-    return 'Day $day';
+    return 'दिन $day';
   }
 
   @override
   String simple_practice_day_done(String day) {
-    return 'Day $day: done';
+    return 'दिन $day: पूरा भयो';
   }
 
   @override
-  String get simple_practice_start => 'START';
+  String get simple_practice_start => 'सुरु गर्नुहोस्';
 
   @override
-  String get simple_practice_continue => 'Continue';
+  String get simple_practice_continue => 'जारी राख्नुहोस्';
 
   @override
-  String get simple_practice_done => 'Done for today';
+  String get simple_practice_done => 'आजको अभ्यास पूरा भयो';
 
   @override
-  String get simple_practice_again => 'Listen again';
+  String get simple_practice_again => 'फेरि सुन्नुहोस्';
 
   @override
-  String get simple_practice_next => 'Next';
+  String get simple_practice_next => 'अर्को';
 
   @override
-  String get simple_practice_back => 'Back';
+  String get simple_practice_back => 'पछाडि';
 
   @override
-  String get simple_practice_finish => 'Finish';
+  String get simple_practice_finish => 'समाप्त';
 
   @override
-  String get simple_practice_play => 'Play';
+  String get simple_practice_play => 'प्ले गर्नुहोस्';
 
   @override
-  String get simple_practice_pause => 'Pause';
+  String get simple_practice_pause => 'पज गर्नुहोस्';
 
   @override
-  String get simple_practice_more => 'More practices';
+  String get simple_practice_more => 'थप अभ्यासहरू';
 
   @override
-  String get simple_practice_earlier => 'Earlier days';
+  String get simple_practice_earlier => 'अघिल्ला दिनहरू';
 
   @override
   String simple_practice_starts_on(String date) {
-    return 'Starts on $date';
+    return '$date मा सुरु हुन्छ';
   }
 
   @override
-  String get simple_practice_over => 'This practice has ended.';
+  String get simple_practice_over => 'यो अभ्यास सकिएको छ।';
 
   @override
-  String get simple_practice_empty => 'There is no practice yet.';
+  String get simple_practice_empty => 'अहिलेसम्म कुनै अभ्यास छैन।';
 
   @override
-  String get simple_practice_nothing => 'There is nothing to do on this day.';
+  String get simple_practice_nothing => 'यो दिन गर्नुपर्ने केही छैन।';
 
   @override
-  String get simple_practice_locked => 'This day is not open yet.';
+  String get simple_practice_locked => 'यो दिन अझै खुलेको छैन।';
 
   @override
   String get simple_practice_load_failed =>
-      'Could not open the practice. Please check your internet.';
+      'अभ्यास खोल्न सकिएन। कृपया आफ्नो इन्टरनेट जाँच्नुहोस्।';
 
   @override
   String get help_contact_footer_no_chat =>
-      'Your message goes to the WeBuddhist Team.';
+      'तपाईंको सन्देश WeBuddhist टोलीमा जान्छ।';
 
   @override
   String get help_contact_sent_body_no_chat =>
-      'Thanks. The WeBuddhist Team has your message.';
+      'धन्यवाद। WeBuddhist टोलीले तपाईंको सन्देश पाएको छ।';
 
   @override
   String help_contact_reply_email(String email) {
-    return 'If you need a reply, write to $email.';
+    return 'जवाफ चाहिएमा $email मा लेख्नुहोस्।';
   }
 
   @override
-  String get comment_block => 'Block this person';
+  String get comment_block => 'यो व्यक्तिलाई ब्लक गर्नुहोस्';
 
   @override
   String comment_block_title(String name) {
-    return 'Block $name?';
+    return '$name लाई ब्लक गर्ने?';
   }
 
   @override
   String get comment_block_message =>
-      'You won\'t see their comments on this phone. They won\'t be told.';
+      'यो फोनमा तपाईंले उहाँका टिप्पणीहरू देख्नुहुने छैन। उहाँलाई यसबारे जानकारी दिइने छैन।';
 
   @override
-  String get comment_block_confirm => 'Block';
+  String get comment_block_confirm => 'ब्लक गर्नुहोस्';
 
   @override
   String comment_blocked(String name) {
-    return '$name is blocked';
+    return '$name लाई ब्लक गरियो';
   }
 
   @override
-  String get blocked_people_title => 'Blocked people';
+  String get blocked_people_title => 'ब्लक गरिएका व्यक्तिहरू';
 
   @override
-  String get blocked_people_empty => 'You haven\'t blocked anyone.';
+  String get blocked_people_empty => 'तपाईंले कसैलाई पनि ब्लक गर्नुभएको छैन।';
 
   @override
-  String get blocked_people_unblock => 'Unblock';
+  String get blocked_people_unblock => 'अनब्लक गर्नुहोस्';
 }
