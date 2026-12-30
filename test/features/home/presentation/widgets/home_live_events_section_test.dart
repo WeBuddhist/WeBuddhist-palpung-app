@@ -226,6 +226,24 @@ void main() {
       );
     });
 
+    testWidgets('the first one opened again comes back into view', (
+      tester,
+    ) async {
+      final container = await pumpEvents(tester, [event('a'), event('b')]);
+      final opened = container.read(recentlyOpenedEventsProvider.notifier);
+      unawaited(opened.opened('a'));
+      await tester.pump();
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(card(tester).event.id, 'b');
+
+      unawaited(opened.opened('a'));
+      await tester.pump();
+      await tester.pump();
+      expect(card(tester).event.id, 'a');
+    });
+
     testWidgets('the last one ending shows the one before', (tester) async {
       final container = await pumpEvents(tester, [event('a'), event('b')]);
       await tester.drag(find.byType(PageView), const Offset(-500, 0));

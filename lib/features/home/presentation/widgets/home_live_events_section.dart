@@ -58,8 +58,9 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
   /// Whether one of the events was joined at the last build.
   bool? _hadJoined;
 
-  /// The event opened last, as of the last build.
-  String? _lastOpened;
+  /// The events opened, as of the last build. A new list each time one is
+  /// opened, the same one again included.
+  List<String>? _recentlyOpened;
 
   /// Sound stays as the user left it from one card to the next.
   bool _muted = true;
@@ -126,16 +127,16 @@ class _HomeLiveEventsSectionState extends ConsumerState<HomeLiveEventsSection> {
     // Looked at again every minute: a session that ends goes at once.
     final events = ref.watch(homeLiveNowProvider);
     final hasJoined = ref.watch(homeJoinedLiveNowProvider);
-    final lastOpened = ref.watch(recentlyOpenedEventsProvider).firstOrNull;
+    final recentlyOpened = ref.watch(recentlyOpenedEventsProvider);
     // The section leads Home now that the user has joined a live event, or
     // an event was opened: it is first, so start from the first card.
     if (hasJoined && _hadJoined == false ||
-        lastOpened != _lastOpened &&
-            events.any((event) => event.id == lastOpened)) {
+        !identical(recentlyOpened, _recentlyOpened) &&
+            events.any((event) => event.id == recentlyOpened.firstOrNull)) {
       _shownId = null;
     }
     _hadJoined = hasJoined;
-    _lastOpened = lastOpened;
+    _recentlyOpened = recentlyOpened;
     if (events.isEmpty) {
       _page = 0;
       _shownId = null;

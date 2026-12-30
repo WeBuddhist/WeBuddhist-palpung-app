@@ -1386,6 +1386,11 @@ void main() {
         expect(_mode(tester), GroupEventMode.video);
         expect(page.backend.joins, isEmpty);
         expect(page.storage.values['recently_opened_events'], _eventId);
+
+        // Picking a way to follow it here is what makes them online.
+        await tester.tap(find.byIcon(AppAssets.headphones));
+        await _settle(tester);
+        expect(page.backend.joins, [GroupEventParticipationType.online]);
       });
     }
 
