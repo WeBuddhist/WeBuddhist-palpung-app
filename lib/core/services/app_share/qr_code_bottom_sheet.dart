@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/brand/brand.dart';
 import 'package:flutter_pecha/core/analytics/share_analytics.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
@@ -106,7 +107,7 @@ Or visit: $url''';
       final shareText = _getShareText(platform);
       final result = await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(tempFile.path)],
+          files: [await shareFile(tempFile.path)],
           text: shareText,
           subject: 'Download ${Brand.appName} on $platform',
         ),

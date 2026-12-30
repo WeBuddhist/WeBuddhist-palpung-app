@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/error/load_error_kind.dart';
 import 'package:flutter_pecha/core/network/token_provider.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
@@ -63,7 +64,7 @@ class SpeechToTextRemoteDatasource {
       return dio.postUri<Object?>(
         uri,
         data: FormData.fromMap({
-          'audio': await MultipartFile.fromFile(
+          'audio': await uploadFile(
             filePath,
             filename: 'prayer.m4a',
             contentType: DioMediaType('audio', 'm4a'),

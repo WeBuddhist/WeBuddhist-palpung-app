@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_pecha/core/utils/url_opener.dart';
+import 'package:flutter_pecha/features/more/presentation/privacy_policy_screen.dart';
+import 'package:flutter_pecha/features/more/presentation/terms_of_service_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/config/router/shell_push.dart';
@@ -38,18 +44,38 @@ class LegalScreen extends StatelessWidget {
               context,
               icon: AppAssets.fileText,
               title: l10n.legal_terms_of_service,
-              onTap: () => context.pushInShell(AppRoutes.termsOfService),
+              onTap:
+                  () => _open(
+                    context,
+                    AppRoutes.termsOfService,
+                    TermsOfServiceScreen.pageUrl,
+                  ),
             ),
             _buildLegalRow(
               context,
               icon: AppAssets.fileText,
               title: l10n.legal_privacy_policy,
-              onTap: () => context.pushInShell(AppRoutes.privacyPolicy),
+              onTap:
+                  () => _open(
+                    context,
+                    AppRoutes.privacyPolicy,
+                    PrivacyPolicyScreen.pageUrl,
+                  ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// In the app on a phone. A browser cannot show another page inside the
+  /// app, so there it opens in a new tab.
+  void _open(BuildContext context, String route, String url) {
+    if (kIsWeb) {
+      unawaited(openUrl(url));
+    } else {
+      context.pushInShell(route);
+    }
   }
 
   Widget _buildLegalRow(

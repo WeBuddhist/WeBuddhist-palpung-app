@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/config/router/app_routes.dart';
 import 'package:flutter_pecha/core/config/router/shell_push.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
@@ -323,7 +323,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final tmpDir = await getTemporaryDirectory();
     final destPath =
         '${tmpDir.path}/avatar_normalized_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    final result = await FlutterImageCompress.compressAndGetFile(
+    final result = await compressToFile(
       sourcePath,
       destPath,
       quality: 90,

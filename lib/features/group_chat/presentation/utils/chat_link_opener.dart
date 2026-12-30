@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_pecha/core/config/router/app_router.dart';
 import 'package:flutter_pecha/core/deep_linking/app_links_deep_link_service.dart';
@@ -14,7 +15,8 @@ Future<bool> openChatLink(String url, {NavigatorState? navigator}) async {
 
   final isWeb = uri.scheme == 'http' || uri.scheme == 'https';
   final nav = navigator ?? rootNavigatorKey.currentState;
-  if (isWeb && nav != null) {
+  // A browser cannot show another page inside the app: it opens in a new tab.
+  if (isWeb && nav != null && !kIsWeb) {
     await showChatWebView(nav, uri);
     return true;
   }

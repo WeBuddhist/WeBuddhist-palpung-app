@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/features/auth/data/models/user_model.dart';
 import 'package:flutter_pecha/features/auth/domain/entities/username_update_result.dart';
 
@@ -57,13 +58,11 @@ class AuthRemoteDatasourceImpl extends AuthRemoteDataSource {
         '/users/username',
         data: {'username': username},
       );
-      final confirmed =
-          response.data['username'] as String? ?? username;
+      final confirmed = response.data['username'] as String? ?? username;
       return UsernameUpdateResult.success(confirmed);
     } on DioException catch (e) {
       if (e.response?.statusCode == 409) {
-        final detail =
-            e.response?.data['detail'] as Map<String, dynamic>?;
+        final detail = e.response?.data['detail'] as Map<String, dynamic>?;
         final raw = detail?['suggestions'] as List?;
         final suggestions =
             raw?.map((s) => s.toString()).toList() ?? const <String>[];
@@ -76,10 +75,7 @@ class AuthRemoteDatasourceImpl extends AuthRemoteDataSource {
   @override
   Future<String> uploadAvatar(File file) async {
     final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(
-        file.path,
-        filename: file.path.split('/').last,
-      ),
+      'file': await uploadFile(file.path, filename: file.path.split('/').last),
     });
 
     final response = await _dio.post('/users/upload', data: formData);

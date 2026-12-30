@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/config/api_config.dart';
 import 'package:flutter_pecha/core/network/interceptors/retry_interceptor.dart';
 import 'package:flutter_pecha/features/practice/data/models/space_chant_book_admin_models.dart';
@@ -122,7 +123,7 @@ class SpaceChantBookAdminRemoteDatasource {
   }) async {
     final trimmedTitle = title?.trim() ?? '';
     final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(
+      'file': await uploadFile(
         file.path,
         filename: file.path.split(Platform.pathSeparator).last,
       ),

@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_pecha/core/platform/web_files.dart';
 import 'package:flutter_pecha/core/platform/web_phone_frame.dart';
 import 'package:flutter_pecha/firebase_options.dart';
 import 'package:flutter_pecha/core/analytics/install_attribution_analytics.dart';
@@ -78,7 +79,6 @@ import 'core/theme/app_theme.dart';
 import 'core/localization/material_localizations_bo.dart';
 import 'core/localization/cupertino_localizations_bo.dart';
 import 'package:flutter_pecha/core/services/upgrade/force_update_gate.dart';
-import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:airbridge_flutter_sdk/airbridge_flutter_sdk.dart';
@@ -122,6 +122,7 @@ void main() async {
 /// otherwise replace the test binding's own and hide errors from the test.
 Future<ProviderContainer> initServices({bool reportCrashes = true}) async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) installWebFiles();
   // Covers from every tab share this budget; the 100 MB default evicts them
   // between tab switches and they come back through a placeholder.
   PaintingBinding.instance.imageCache.maximumSizeBytes = 200 << 20;

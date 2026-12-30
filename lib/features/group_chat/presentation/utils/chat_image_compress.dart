@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 
 /// Pixel size of an encoded image, read from its header without decoding
@@ -47,7 +48,7 @@ Future<({File file, int width, int height})?> compressChatImage(
     // Two passes at most: when the source's size couldn't be read, the
     // first pass shows the shape and the second hits the edge exactly.
     for (var pass = 0; pass < 2; pass++) {
-      final out = await FlutterImageCompress.compressAndGetFile(
+      final out = await compressToFile(
         source.path,
         destPath,
         quality: quality,

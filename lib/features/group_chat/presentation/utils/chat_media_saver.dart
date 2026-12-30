@@ -1,10 +1,13 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_pecha/core/utils/url_opener.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 
-enum ChatMediaSaveOutcome { saved, denied, failed }
+/// [opened]: shown in a new tab of the browser, to save from there.
+enum ChatMediaSaveOutcome { saved, opened, denied, failed }
 
 /// Downloads a chat photo or video and adds it to the device's photos.
 ///
@@ -15,6 +18,12 @@ Future<ChatMediaSaveOutcome> saveChatMediaToGallery({
   required bool isVideo,
   Dio? dio,
 }) async {
+  if (kIsWeb) {
+    // No photo library to add to: a new tab, where the browser can save it.
+    return await openUrl(url)
+        ? ChatMediaSaveOutcome.opened
+        : ChatMediaSaveOutcome.failed;
+  }
   File? temp;
   try {
     if (!await Gal.hasPermission() && !await Gal.requestPermission()) {

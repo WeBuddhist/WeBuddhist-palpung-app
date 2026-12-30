@@ -9,6 +9,7 @@ class PrivacyPolicyScreen extends StatefulWidget {
   const PrivacyPolicyScreen({super.key});
 
   static const String routeName = '/privacy-policy';
+  static const String pageUrl = 'https://webuddhist.com/privacy-policy';
 
   @override
   State<PrivacyPolicyScreen> createState() => _PrivacyPolicyScreenState();
@@ -79,7 +80,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
           },
         ),
       )
-      ..loadRequest(Uri.parse('https://webuddhist.com/privacy-policy'));
+      ..loadRequest(Uri.parse(PrivacyPolicyScreen.pageUrl));
   }
 
   @override

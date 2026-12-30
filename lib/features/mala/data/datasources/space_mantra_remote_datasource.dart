@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/config/api_config.dart';
 import 'package:flutter_pecha/core/error/exceptions.dart';
 import 'package:flutter_pecha/core/network/interceptors/retry_interceptor.dart';
@@ -58,7 +59,7 @@ class SpaceMantraRemoteDatasource {
   /// WebP, up to 5 MB) and returns its key, for `background_image_key`.
   Future<String> uploadRequestImage(String spaceId, File file) async {
     final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(
+      'file': await uploadFile(
         file.path,
         filename: file.path.split(Platform.pathSeparator).last,
       ),

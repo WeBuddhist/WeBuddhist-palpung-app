@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/features/group_profile/domain/entities/group_event_draft.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -33,7 +33,7 @@ class GroupEventCoverPicker {
       final tmpDir = await getTemporaryDirectory();
       final destPath =
           '${tmpDir.path}/group_event_cover_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final result = await FlutterImageCompress.compressAndGetFile(
+      final result = await compressToFile(
         picked.path,
         destPath,
         quality: 85,

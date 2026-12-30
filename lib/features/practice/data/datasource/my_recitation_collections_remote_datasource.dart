@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/config/api_config.dart';
 import 'package:flutter_pecha/core/network/interceptors/retry_interceptor.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
@@ -39,7 +40,7 @@ class MyRecitationCollectionsRemoteDatasource {
     File file,
   ) async {
     final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(
+      'file': await uploadFile(
         file.path,
         filename: file.path.split(Platform.pathSeparator).last,
       ),

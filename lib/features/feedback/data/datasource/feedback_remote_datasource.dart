@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/error/exceptions.dart';
 import 'package:flutter_pecha/core/network/interceptors/retry_interceptor.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
@@ -103,7 +104,7 @@ class FeedbackRemoteDatasource {
       form.files.add(
         MapEntry(
           'images',
-          await MultipartFile.fromFile(
+          await uploadFile(
             path,
             filename: name,
             contentType: _mediaTypeFor(name),

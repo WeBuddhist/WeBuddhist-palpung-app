@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/error/exceptions.dart';
 import 'package:flutter_pecha/core/utils/app_logger.dart';
 import 'package:flutter_pecha/features/connect/data/models/connect_post_model.dart';
@@ -87,7 +88,7 @@ class GroupPostRemoteDatasource {
   Future<GroupMediaUploadResponse> uploadMedia(File file) async {
     try {
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(
+        'file': await uploadFile(
           file.path,
           filename: file.path.split(Platform.pathSeparator).last,
         ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/deep_linking/deep_link_url_builder.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
 import 'package:flutter_pecha/core/services/share_url/share_url_service.dart';
@@ -61,7 +62,7 @@ Future<bool> sharePlanDayImage({
 
     final result = await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(tempFile.path)],
+        files: [await shareFile(tempFile.path)],
         text: '$shareMessage\n\n$planLink',
         sharePositionOrigin: sharePositionOrigin,
       ),

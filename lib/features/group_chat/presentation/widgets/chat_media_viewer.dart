@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_pecha/core/analytics/clarity/clarity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pecha/core/cache/app_image_cache_manager.dart';
@@ -199,10 +200,12 @@ class _ChatMediaViewerState extends State<ChatMediaViewer>
     );
     if (!mounted) return;
     setState(() => _saving = false);
+    if (outcome == ChatMediaSaveOutcome.opened) return;
     messenger.showSnackBar(
       SnackBar(
         content: Text(switch (outcome) {
-          ChatMediaSaveOutcome.saved => l10n.group_chat_media_saved,
+          ChatMediaSaveOutcome.saved ||
+          ChatMediaSaveOutcome.opened => l10n.group_chat_media_saved,
           ChatMediaSaveOutcome.denied => l10n.group_chat_media_save_denied,
           ChatMediaSaveOutcome.failed => l10n.group_chat_media_save_failed,
         }),
@@ -837,7 +840,9 @@ class _VideoPageState extends State<_VideoPage> with WidgetsBindingObserver {
     } catch (_) {}
     final local = ChatLocalMediaCache.instance[widget.media.id]?.video;
     if (local != null && await local.exists()) {
-      return VideoPlayerController.file(local);
+      return kIsWeb
+          ? VideoPlayerController.networkUrl(Uri.parse(local.path))
+          : VideoPlayerController.file(local);
     }
     return VideoPlayerController.networkUrl(uri);
   }

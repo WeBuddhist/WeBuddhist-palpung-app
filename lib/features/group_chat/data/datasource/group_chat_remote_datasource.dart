@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/config/api_config.dart';
 import 'package:flutter_pecha/core/error/exceptions.dart';
 import 'package:flutter_pecha/features/group_chat/data/models/chat_message_dto.dart';
@@ -719,14 +720,11 @@ class GroupChatRemoteDatasource {
     unawaited(cancellation?.whenCancelled.then((_) => cancelToken.cancel()));
     try {
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: filename),
+        'file': await uploadFile(filePath, filename: filename),
         'media_type': mediaType,
         'quality': quality,
         if (posterPath != null)
-          'poster': await MultipartFile.fromFile(
-            posterPath,
-            filename: posterFilename,
-          ),
+          'poster': await uploadFile(posterPath, filename: posterFilename),
         if (width != null) 'width': width,
         if (height != null) 'height': height,
       });

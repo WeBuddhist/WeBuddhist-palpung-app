@@ -9,6 +9,7 @@ class TermsOfServiceScreen extends StatefulWidget {
   const TermsOfServiceScreen({super.key});
 
   static const String routeName = '/terms-of-service';
+  static const String pageUrl = 'https://www.webuddhist.com/terms-of-service';
 
   @override
   State<TermsOfServiceScreen> createState() => _TermsOfServiceScreenState();
@@ -80,9 +81,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
               },
             ),
           )
-          ..loadRequest(
-            Uri.parse('https://www.webuddhist.com/terms-of-service'),
-          );
+          ..loadRequest(Uri.parse(TermsOfServiceScreen.pageUrl));
   }
 
   @override
@@ -108,9 +107,9 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
         elevation: 0,
         title: Text(
           l10n.legal_terms_of_service,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         centerTitle: true,
         actions: [

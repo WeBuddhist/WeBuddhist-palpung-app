@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/analytics/clarity/clarity.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
@@ -898,7 +898,7 @@ class _ComposerPhoto {
       final tmpDir = await getTemporaryDirectory();
       final destPath =
           '${tmpDir.path}/group_post_${DateTime.now().millisecondsSinceEpoch}_$index.jpg';
-      final result = await FlutterImageCompress.compressAndGetFile(
+      final result = await compressToFile(
         picked.path,
         destPath,
         quality: 85,

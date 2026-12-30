@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/analytics/share_analytics.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/deep_linking/deep_link_url_builder.dart';
@@ -88,7 +89,10 @@ class VerseSharePreview extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              VerseShareCard(verseOfDay: verseOfDay, languageCode: languageCode),
+              VerseShareCard(
+                verseOfDay: verseOfDay,
+                languageCode: languageCode,
+              ),
               const SizedBox(height: 24),
               const VerseShareBranding(
                 logoSize: 32,
@@ -145,7 +149,7 @@ Future<void> shareVerseOfDayQuote(
     final shareCounts = container.read(shareCountsProvider.notifier);
     final result = await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(tempFile.path)],
+        files: [await shareFile(tempFile.path)],
         text: shareText,
         sharePositionOrigin: sharePositionOrigin,
       ),
@@ -301,7 +305,11 @@ class _VerseShareSheetState extends State<VerseShareSheet> {
                 child: IconButton(
                   onPressed: () => Navigator.of(context).pop(),
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  icon: Icon(AppAssets.x, size: 22, color: colorScheme.onSurface),
+                  icon: Icon(
+                    AppAssets.x,
+                    size: 22,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
               ),
             ),
@@ -336,8 +344,7 @@ class _VerseShareSheetState extends State<VerseShareSheet> {
                     foregroundColor: colorScheme.onSurface,
                     shape: const StadiumBorder(),
                     side: BorderSide(
-                      color:
-                          isDark ? AppColors.grey800 : AppColors.grey300,
+                      color: isDark ? AppColors.grey800 : AppColors.grey300,
                     ),
                   ),
                   icon:

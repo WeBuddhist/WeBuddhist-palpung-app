@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/analytics/share_analytics.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/deep_linking/deep_link_url_builder.dart';
@@ -253,7 +254,7 @@ Future<void> shareGroupAccumulatorSession(
     ).read(shareAnalyticsProvider);
     final result = await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(tempFile.path)],
+        files: [await shareFile(tempFile.path)],
         text: shareText,
         sharePositionOrigin: sharePositionOrigin,
       ),

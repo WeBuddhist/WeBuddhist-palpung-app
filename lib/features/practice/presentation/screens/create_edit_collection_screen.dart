@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_pecha/core/platform/device_files.dart';
 import 'package:flutter_pecha/core/constants/app_assets.dart';
 import 'package:flutter_pecha/core/error/failures.dart';
 import 'package:flutter_pecha/core/extensions/context_ext.dart';
@@ -15,7 +16,6 @@ import 'package:flutter_pecha/features/practice/presentation/providers/practice_
 import 'package:flutter_pecha/features/practice/presentation/screens/add_chants_to_collection_screen.dart';
 import 'package:flutter_pecha/features/practice/presentation/widgets/collection_name_dialog.dart';
 import 'package:flutter_pecha/features/recitation/data/models/recitation_model.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_pecha/features/practice/presentation/utils/practice_analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart' show Either;
@@ -263,7 +263,7 @@ class _CreateEditCollectionScreenState
     final tmpDir = await getTemporaryDirectory();
     final destPath =
         '${tmpDir.path}/collection_cover_normalized_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    final result = await FlutterImageCompress.compressAndGetFile(
+    final result = await compressToFile(
       sourcePath,
       destPath,
       quality: 90,
@@ -396,8 +396,7 @@ class _CreateEditCollectionScreenState
 
     // Counted before the steps below change what is known about the server.
     final submitted = _chants.map((c) => c.textId).toList();
-    final removedCount =
-        _originalTextIds.difference(submitted.toSet()).length;
+    final removedCount = _originalTextIds.difference(submitted.toSet()).length;
     final addedCount =
         submitted.where((id) => !_originalTextIds.contains(id)).length;
     final renamed = _name.trim() != collection.name.trim();
