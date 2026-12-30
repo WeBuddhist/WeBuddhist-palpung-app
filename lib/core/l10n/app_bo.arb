@@ -2824,7 +2824,7 @@
   "notification_mala_body": "{count, plural, =0 {ཕྲེང་བ་བགྲང་བའི་དུས་ལ་བབས།} other {ཕྲེང་བ་བགྲང་བའི་དུས་ལ་བབས། དེ་མིན་ {count} ཡོད།}}",
   "notification_group_accumulation_body": "{count, plural, =0 {ཚོགས་པའི་བསགས་གྲངས་གསོག་པའི་དུས་ལ་བབས།} other {ཚོགས་པའི་བསགས་གྲངས་གསོག་པའི་དུས་ལ་བབས། དེ་མིན་ {count} ཡོད།}}",
   "notification_chant_practice_body": "ཞལ་འདོན་གནང་བའི་དུས་ལ་བབས།",
-  "notification_timer_start_body": "ཁྱེད་ཀྱིས་དུས་ཚོད་ {duration} བསྒྲིགས་འདུག འགོ་འཛུགས་པར་འདིར་གནོན།",
+  "notification_timer_start_body": "ཁྱེད་ཀྱིས་སྒོམ་ཡུན་ {duration} བསྒྲིགས་འདུག འགོ་འཛུགས་པར་འདིར་གནོན།",
   "notification_duration_minutes": "{count, plural, other {སྐར་མ་ {count}}}",
   "home_ongoing_events": "ད་ལྟ་འཚོགས་བཞིན་པའི་བྱེད་སྒོ།",
   "home_upcoming_events": "འབྱུང་འགྱུར་གྱི་བྱེད་སྒོ།",

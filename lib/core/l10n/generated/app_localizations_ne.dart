@@ -6177,7 +6177,7 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'तपाईंले $duration को टाइमर सेट गर्नुभएको छ, सुरु गर्न यहाँ थिच्नुहोस्।';
+    return 'तपाईंले टाइमर सेट गर्नुभएको छ ($duration), सुरु गर्न यहाँ थिच्नुहोस्।';
   }
 
   @override

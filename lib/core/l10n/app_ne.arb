@@ -2826,7 +2826,7 @@
   "notification_mala_body": "{count, plural, =0 {तपाईंको माला अभ्यासको समय भयो} other {तपाईंको माला अभ्यास र थप {count} को समय भयो}}",
   "notification_group_accumulation_body": "{count, plural, =0 {तपाईंको स्पेस संचयको समय भयो} other {तपाईंको स्पेस संचय र थप {count} को समय भयो}}",
   "notification_chant_practice_body": "तपाईंको पाठ गर्ने समय भयो",
-  "notification_timer_start_body": "तपाईंले {duration} को टाइमर सेट गर्नुभएको छ, सुरु गर्न यहाँ थिच्नुहोस्।",
+  "notification_timer_start_body": "तपाईंले टाइमर सेट गर्नुभएको छ ({duration}), सुरु गर्न यहाँ थिच्नुहोस्।",
   "notification_duration_hours": "{count, plural, other {{count} घण्टा}}",
   "notification_duration_minutes": "{count, plural, other {{count} मिनेट}}",
   "home_ongoing_events": "जारी कार्यक्रमहरू",

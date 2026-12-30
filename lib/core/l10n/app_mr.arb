@@ -3446,7 +3446,7 @@
   "notification_mala_body": "{count, plural, =0 {तुमच्या माळ साधनेची वेळ झाली} other {तुमच्या माळ साधनेची आणि आणखी {count} ची वेळ झाली}}",
   "notification_group_accumulation_body": "{count, plural, =0 {तुमच्या स्पेस संचयाची वेळ झाली} other {तुमच्या स्पेस संचयाची आणि आणखी {count} ची वेळ झाली}}",
   "notification_chant_practice_body": "तुमच्या पठणाची वेळ झाली",
-  "notification_timer_start_body": "तुम्ही {duration} चा टायमर लावला आहे, सुरू करण्यासाठी येथे दाबा.",
+  "notification_timer_start_body": "तुम्ही टायमर लावला आहे ({duration}), सुरू करण्यासाठी येथे दाबा.",
   "notification_duration_hours": "{count, plural, other {{count} तास}}",
   "notification_duration_minutes": "{count, plural, =1 {{count} मिनिट} other {{count} मिनिटे}}",
   "home_ongoing_events": "सुरू असलेले कार्यक्रम",

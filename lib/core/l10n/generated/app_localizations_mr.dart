@@ -6160,7 +6160,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'तुम्ही $duration चा टायमर लावला आहे, सुरू करण्यासाठी येथे दाबा.';
+    return 'तुम्ही टायमर लावला आहे ($duration), सुरू करण्यासाठी येथे दाबा.';
   }
 
   @override

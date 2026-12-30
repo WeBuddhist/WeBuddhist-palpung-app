@@ -6185,7 +6185,7 @@ class AppLocalizationsBo extends AppLocalizations {
 
   @override
   String notification_timer_start_body(String duration) {
-    return 'ཁྱེད་ཀྱིས་དུས་ཚོད་ $duration བསྒྲིགས་འདུག འགོ་འཛུགས་པར་འདིར་གནོན།';
+    return 'ཁྱེད་ཀྱིས་སྒོམ་ཡུན་ $duration བསྒྲིགས་འདུག འགོ་འཛུགས་པར་འདིར་གནོན།';
   }
 
   @override
