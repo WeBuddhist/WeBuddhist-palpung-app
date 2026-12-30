@@ -289,7 +289,8 @@ class PrayerRequestsState extends Equatable {
   /// requests the viewer has not been shown.
   final String? fetchedRoomId;
 
-  /// The room's own mantra to float on a prayer; null uses the built-in one.
+  /// The room's own mantra to float on a prayer, as
+  /// [ChatRoomMantraDTO.prayerText] gives it; null uses the built-in one.
   final String? mantra;
 
   /// Prayer requests only, in the order of [filter].
@@ -431,6 +432,7 @@ class PrayerRequestsNotifier extends StateNotifier<PrayerRequestsState> {
     return PrayerRequestsState(
       roomStatus: PrayerRoomStatus.ready,
       roomId: stored.roomId,
+      mantra: stored.mantra,
       requests: page.messages,
       total: page.total,
       hasLoaded: true,
@@ -569,6 +571,7 @@ class PrayerRequestsNotifier extends StateNotifier<PrayerRequestsState> {
       state = state.copyWith(
         roomId: stored.roomId,
         roomStatus: PrayerRoomStatus.ready,
+        mantra: stored.mantra,
         clearError: true,
       );
       _applyFirstPage(stored.page);
@@ -594,13 +597,13 @@ class PrayerRequestsNotifier extends StateNotifier<PrayerRequestsState> {
     if (room == null) return;
 
     final roomId = room.id;
-    final pronunciation = room.mantra?.pronunciation.trim() ?? '';
+    final mantra = room.mantra?.prayerText;
     // A retry after the room lost its mantra must drop the old text too.
     state = state.copyWith(
       roomId: roomId,
       roomStatus: PrayerRoomStatus.ready,
-      mantra: pronunciation.isEmpty ? null : pronunciation,
-      clearMantra: pronunciation.isEmpty,
+      mantra: mantra,
+      clearMantra: mantra == null,
     );
     await _loadFirstPage(roomId);
   }
@@ -694,7 +697,11 @@ class PrayerRequestsNotifier extends StateNotifier<PrayerRequestsState> {
               .save(
                 source.key,
                 jsonEncode(
-                  PrayerRoomSnapshot(roomId: roomId, page: page).toJson(),
+                  PrayerRoomSnapshot(
+                    roomId: roomId,
+                    mantra: state.mantra,
+                    page: page,
+                  ).toJson(),
                 ),
               )
               .catchError((Object _) => false),
