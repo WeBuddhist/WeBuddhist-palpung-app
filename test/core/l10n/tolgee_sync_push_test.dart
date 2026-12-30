@@ -6,6 +6,7 @@ import '../../../tool/tolgee_sync.dart'
     show
         RemoteCatalog,
         localTranslations,
+        stillEmpty,
         tolgeeSyncLanguageTags,
         translationsToFill,
         untranslatedTags;
@@ -63,5 +64,20 @@ void main() {
         'empty': {'hi': 'ours'},
       },
     );
+  });
+
+  test('fill leaves a text written since its first read', () {
+    const current = RemoteCatalog(
+      names: {'key'},
+      translations: {
+        'hi': {'key': 'a translator just wrote this'},
+        'th': {},
+      },
+    );
+
+    expect(stillEmpty('key', const {'hi': 'ours', 'th': 'ours'}, current), {
+      'th': 'ours',
+    });
+    expect(stillEmpty('deleted', const {'th': 'ours'}, current), isEmpty);
   });
 }

@@ -389,10 +389,19 @@ Future<void> _runFill(Directory root, {required bool dryRun}) async {
       return;
     }
 
+    int filled = 0;
     for (final MapEntry<String, Map<String, String>> entry in empty.entries) {
-      await api.setTranslations(projectId, entry.key, entry.value);
+      // Read again: a translator may have written one since the first read.
+      final Map<String, String> values = stillEmpty(
+        entry.key,
+        entry.value,
+        await api.fetchCatalog(projectId, keyName: entry.key),
+      );
+      if (values.isEmpty) continue;
+      await api.setTranslations(projectId, entry.key, values);
+      filled++;
     }
-    stdout.writeln('Filled ${empty.length} key(s).');
+    stdout.writeln('Filled $filled key(s).');
     stdout.writeln('Publish Tolgee Content Delivery to send them to the app.');
   } finally {
     api.close();
@@ -623,6 +632,18 @@ Map<String, Map<String, String>> translationsToFill(
   });
   return result;
 }
+
+/// The part of [values] (by Tolgee language tag) for which [current] holds no
+/// text of [key], or nothing when Tolgee no longer has the key.
+Map<String, String> stillEmpty(
+  String key,
+  Map<String, String> values,
+  RemoteCatalog current,
+) => <String, String>{
+  if (current.names.contains(key))
+    for (final MapEntry<String, String> value in values.entries)
+      if (current.translations[value.key]?[key] == null) value.key: value.value,
+};
 
 File _arbFile(Directory root, String locale) {
   return File(
@@ -998,7 +1019,8 @@ class TolgeeApi {
     return names;
   }
 
-  Future<RemoteCatalog> fetchCatalog(int projectId) async {
+  /// Every key with its translations, or only [keyName].
+  Future<RemoteCatalog> fetchCatalog(int projectId, {String? keyName}) async {
     final Map<String, Map<String, String>> translations =
         <String, Map<String, String>>{
           for (final String tag in tolgeeSyncLanguageTags.values)
@@ -1012,6 +1034,7 @@ class TolgeeApi {
         'GET',
         _apiUri('/v2/projects/$projectId/translations', <String, Object>{
           'languages': tolgeeSyncLanguageTags.values.toList(),
+          if (keyName != null) 'filterKeyName': keyName,
           'page': '$page',
           'size': '1000',
         }),
